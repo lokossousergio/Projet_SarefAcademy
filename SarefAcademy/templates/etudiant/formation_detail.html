@@ -46,9 +46,9 @@
                     class="hero-chip {% if candidat.statut == 'accepte' %}light{% endif %}"
                   >
                     <i
-                      class="bi {% if candidat.statut == 'accepte' %}bi-check-circle-fill{% else %}bi-hourglass-split{% endif %}"
+                      class="bi {% if resultat %}bi-award-fill{% elif candidat.statut == 'accepte' %}bi-check-circle-fill{% else %}bi-hourglass-split{% endif %}"
                     ></i>
-                    {{ candidat.get_statut_display }}
+                    {% if resultat %}{{ resultat.get_decision_display }}{% elif candidat.statut == 'accepte' %}Formation en cours{% else %}{{ candidat.get_statut_display }}{% endif %}
                   </span>
                   <span class="hero-chip">
                     <i class="bi bi-calendar3"></i>
@@ -98,6 +98,25 @@
               </div>
             </div>
           </section>
+          {% if resultat %}
+          <section class="s-card s-card-pad mb-4" aria-label="Résultat final de la formation">
+            <span class="eyebrow-s">Résultat final</span>
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mt-2">
+              <div>
+                <h2 class="s-card-title mb-1">{{ resultat.get_decision_display }}</h2>
+                <p class="small text-secondary mb-0">Votre résultat final pour cette formation a été enregistré.</p>
+              </div>
+              {% if resultat.attestation %}
+              <a class="btn-s btn-primary-s" href="{{ resultat.attestation.url }}" target="_blank" rel="noopener">
+                <i class="bi bi-award me-1"></i>
+                Télécharger mon attestation
+              </a>
+              {% elif resultat.decision == 'admis' %}
+              <span class="small text-secondary">Votre attestation n’a pas encore été déposée.</span>
+              {% endif %}
+            </div>
+          </section>
+          {% endif %}
           <div class="row g-4">
             <div class="col-xl-8" id="programme">
               <div class="d-flex justify-content-between align-items-end mb-3">

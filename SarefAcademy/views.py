@@ -129,6 +129,18 @@ def _formateur_connecte(request):
     return formateur
 
 
+def _formation_en_cours(etudiant, exclure_candidature_id=None):
+    """Retourne l'inscription acceptée la plus récente sans résultat final."""
+    inscriptions = Candidats.objects.filter(
+        etudiant=etudiant,
+        statut="accepte",
+        resultat__isnull=True,
+    ).select_related("formation")
+    if exclure_candidature_id is not None:
+        inscriptions = inscriptions.exclude(pk=exclure_candidature_id)
+    return inscriptions.order_by("-date_candidature").first()
+
+
 def formateur_requis(view):
     """Laisse entrer uniquement un formateur connecté et actif."""
     @wraps(view)
@@ -290,19 +302,57 @@ def changer_mot_de_passe(request):
 # Candidatures
 # -----------------------------------------------------------------------------
 
-@etudiant_requis
 def candidature_formation(request):
-    """Gère l'enregistrement d'une candidature pour l'étudiant connecté."""
-    etudiant = request.etudiant
+    """Crée si nécessaire le compte étudiant et enregistre sa candidature."""
+    etudiant = None
+    etudiant_id = request.session.get("etudiant_id")
+    if etudiant_id:
+        etudiant = Etudiants.objects.filter(pk=etudiant_id).first()
+        if etudiant is None:
+            request.session.pop("etudiant_id", None)
+    formation_en_cours = _formation_en_cours(etudiant) if etudiant else None
 
     if request.method == "POST":
+        if formation_en_cours:
+            messages.error(
+                request,
+                f"Vous suivez actuellement la formation « {formation_en_cours.formation.nom} ». "
+                "Terminez-la avant de candidater à une autre formation.",
+            )
+            return redirect("candidature-formation")
+
         donnees = {
             "formation": request.POST.get("formation", "").strip(),
             "motivation": request.POST.get("motivation", "").strip(),
             "niveau_etudes": request.POST.get("niveau_etudes", "").strip(),
+            "nom": request.POST.get("nom", "").strip(),
+            "prenom": request.POST.get("prenom", "").strip(),
+            "email": request.POST.get("email", "").strip().lower(),
+            "telephone": request.POST.get("telephone", "").strip(),
         }
-        cv = request.FILES.get("cv")
+        cv_files = request.FILES.getlist("cv")
+        cv = cv_files[0] if len(cv_files) == 1 else None
         erreurs = []
+
+        # Un visiteur crée son compte dans le même formulaire que sa candidature.
+        mot_de_passe = request.POST.get("password", "")
+        confirmation_mot_de_passe = request.POST.get("password_confirmation", "")
+        if not etudiant:
+            for champ, libelle in (("nom", "nom"), ("prenom", "prénom"), ("email", "adresse e-mail"), ("telephone", "numéro de téléphone")):
+                if not donnees[champ]:
+                    erreurs.append(f"Veuillez renseigner votre {libelle}.")
+            if donnees["email"]:
+                try:
+                    validate_email(donnees["email"])
+                except ValidationError:
+                    erreurs.append("Saisissez une adresse e-mail valide.")
+                else:
+                    if Etudiants.objects.filter(email__iexact=donnees["email"]).exists():
+                        erreurs.append("Cette adresse e-mail possède déjà un compte. Connectez-vous pour candidater.")
+            if not mot_de_passe_valide(mot_de_passe):
+                erreurs.append("Le mot de passe doit contenir au moins 8 caractères, une lettre et un chiffre.")
+            if mot_de_passe != confirmation_mot_de_passe:
+                erreurs.append("Les deux mots de passe ne correspondent pas.")
 
         # 1. Vérification de la vague en cours
         vague_courante = ConfigVague.objects.filter(est_courante=True).first()
@@ -332,7 +382,9 @@ def candidature_formation(request):
             erreurs.append("Votre motivation ne doit pas dépasser 255 caractères.")
 
         # 5. Vérification du CV (PDF, max 5 Mo)
-        if not cv:
+        if len(cv_files) > 1:
+            erreurs.append("Ajoutez un seul CV au format PDF.")
+        elif not cv:
             erreurs.append("Ajoutez votre CV au format PDF.")
         elif cv.size > 5 * 1024 * 1024:
             erreurs.append("Le CV ne doit pas dépasser 5 Mo.")
@@ -343,7 +395,7 @@ def candidature_formation(request):
             erreurs.append("Le CV doit être un fichier PDF.")
 
         # 6. Vérification si déjà postulé à cette formation
-        if formation and Candidats.objects.filter(
+        if etudiant and formation and Candidats.objects.filter(
             etudiant=etudiant,
             formation=formation,
         ).exists():
@@ -355,7 +407,7 @@ def candidature_formation(request):
             request.session["candidature_form_data"] = donnees
             return redirect("candidature-formation")
 
-        # 7. Enregistrement dans la table Candidats et mise à jour niveau_etudes
+        # Le compte et la candidature sont validés et enregistrés dans une même transaction.
         try:
             with transaction.atomic():
                 vague_active = ConfigVague.objects.select_for_update().filter(
@@ -365,6 +417,33 @@ def candidature_formation(request):
                     messages.error(request, "La vague vient d’être fermée. Votre candidature n’a pas été envoyée.")
                     request.session["candidature_form_data"] = donnees
                     return redirect("candidature-formation")
+
+                if etudiant:
+                    # Verrouille l'étudiant afin d'éviter deux candidatures simultanées.
+                    etudiant = Etudiants.objects.select_for_update().get(pk=etudiant.pk)
+                    formation_en_cours = _formation_en_cours(etudiant)
+                    if formation_en_cours:
+                        messages.error(
+                            request,
+                            f"Vous suivez actuellement la formation « {formation_en_cours.formation.nom} ». "
+                            "Terminez-la avant de candidater à une autre formation.",
+                        )
+                        request.session["candidature_form_data"] = donnees
+                        return redirect("candidature-formation")
+                else:
+                    # Vérification répétée dans la transaction pour éviter un doublon concurrent.
+                    if Etudiants.objects.filter(email__iexact=donnees["email"]).exists():
+                        messages.error(request, "Cette adresse e-mail possède déjà un compte. Connectez-vous pour candidater.")
+                        request.session["candidature_form_data"] = donnees
+                        return redirect("candidature-formation")
+                    etudiant = Etudiants.objects.create(
+                        nom=donnees["nom"],
+                        prenom=donnees["prenom"],
+                        email=donnees["email"],
+                        telephone=donnees["telephone"],
+                        niveau_etudes=donnees["niveau_etudes"],
+                        mot_de_passe=make_password(mot_de_passe),
+                    )
 
                 if Candidats.objects.filter(etudiant=etudiant, formation=formation).exists():
                     messages.error(request, "Vous avez déjà postulé à cette formation.")
@@ -384,19 +463,24 @@ def candidature_formation(request):
                     cv=cv,
                 )
 
+            # La connexion n'est créée qu'après validation complète de la candidature.
+            if not request.session.get("etudiant_id"):
+                request.session.cycle_key()
+                request.session["etudiant_id"] = etudiant.pk
             messages.success(request, "Votre candidature a été envoyée à l’équipe pédagogique.")
             return redirect("etudiant_dashboard")
 
         except IntegrityError:
-            messages.error(request, "Vous avez déjà postulé à cette formation.")
+            if not Etudiants.objects.filter(pk=getattr(etudiant, "pk", None)).exists() and donnees["email"]:
+                messages.error(request, "Cette adresse e-mail possède déjà un compte. Connectez-vous pour candidater.")
+            else:
+                messages.error(request, "Vous avez déjà postulé à cette formation.")
             request.session["candidature_form_data"] = donnees
             return redirect("candidature-formation")
 
     donnees = request.session.pop("candidature_form_data", None)
     vague_courante = ConfigVague.objects.filter(est_courante=True).first()
-    candidatures_existantes = Candidats.objects.filter(
-        etudiant=etudiant
-    ).select_related("formation", "configVague")
+    candidatures_existantes = Candidats.objects.filter(etudiant=etudiant).select_related("formation", "configVague") if etudiant else Candidats.objects.none()
     formations_postulees_ids = list(candidatures_existantes.values_list("formation_id", flat=True))
     formations_deja_choisies = Formation.objects.filter(
         pk__in=formations_postulees_ids
@@ -422,6 +506,8 @@ def candidature_formation(request):
         "formations_deja_choisies": formations_deja_choisies,
         "toutes_postulees": toutes_postulees,
         "donnees": donnees,
+        "formation_en_cours": formation_en_cours,
+        "niveau_etudes_etudiant": etudiant.niveau_etudes if etudiant else "",
     })
 
 
@@ -959,9 +1045,22 @@ def formateur_chapitre_detail(request, formation_id, chapitre_id):
 @etudiant_requis
 def etudiant_dashboard(request):
     etudiant = request.etudiant
-    candidatures = etudiant.candidats.select_related("formation", "configVague").order_by("-date_candidature")
-    # Formations ouvertes : candidature acceptée et accès non bloqué par l'administration.
-    candidatures_acceptees = [c for c in candidatures if c.a_acces]
+    candidatures = list(
+        etudiant.candidats.select_related("formation", "configVague")
+        .prefetch_related("resultat")
+        .order_by("-date_candidature")
+    )
+    for candidature in candidatures:
+        candidature.dernier_resultat = max(
+            candidature.resultat.all(),
+            key=lambda resultat: resultat.pk,
+            default=None,
+        )
+    # Formations en cours : acceptées, sans résultat final et non bloquées.
+    candidatures_acceptees = [
+        c for c in candidatures
+        if c.a_acces and not c.dernier_resultat
+    ]
     return render(request, "etudiant/dashboard.html", {
         "etudiant": etudiant,
         "candidatures": candidatures,
@@ -973,9 +1072,19 @@ def etudiant_dashboard(request):
 def etudiant_formations(request):
     etudiant = request.etudiant
     # Toutes les candidatures de l'étudiant
-    candidatures = etudiant.candidats.select_related("formation", "configVague").order_by("-date_candidature")
+    candidatures = list(
+        etudiant.candidats.select_related("formation", "configVague")
+        .prefetch_related("resultat")
+        .order_by("-date_candidature")
+    )
+    for candidature in candidatures:
+        candidature.dernier_resultat = max(
+            candidature.resultat.all(),
+            key=lambda resultat: resultat.pk,
+            default=None,
+        )
     # IDs des formations déjà postulées (pour ne pas les proposer en "disponibles")
-    formations_postulees_ids = candidatures.values_list("formation_id", flat=True)
+    formations_postulees_ids = {candidature.formation_id for candidature in candidatures}
     # Formations actives auxquelles il n'a pas encore postulé
     formations_disponibles = Formation.objects.filter(statut="active").exclude(pk__in=formations_postulees_ids)
     return render(request, "etudiant/formations.html", {
@@ -994,10 +1103,13 @@ def etudiant_formation_detail(request, pk):
     if candidat.est_bloque:
         # Accès bloqué par l'administration : aucun module n'est affiché.
         modules = Modules.objects.none()
-    elif candidat.statut == "accepte":
+    elif candidat.a_acces:
         modules = formation.modules.prefetch_related("chapitres").filter(est_active=True)
+    elif candidat.resultat.exists():
+        modules = Modules.objects.none()
     else:
         modules = formation.modules.prefetch_related("chapitres")
+    resultat = candidat.resultat.order_by("-pk").first()
     # Chapitres terminés par cet étudiant pour cette candidature
     chapitres_termines_ids = set(
         ChapitreTermine.objects.filter(candidats=candidat).values_list("chapitre_id", flat=True)
@@ -1012,6 +1124,7 @@ def etudiant_formation_detail(request, pk):
         "chapitres_termines": chapitres_termines_ids,
         "nb_chapitres": nb_chapitres,
         "progression": progression,
+        "resultat": resultat,
     })
 
 
@@ -1413,6 +1526,24 @@ def admin_candidature_detail(request, pk):
         commentaire = request.POST.get("commentaire_admin", "").strip()
 
         with transaction.atomic():
+            if nouveau_statut == "accepte":
+                # Une seule formation peut être suivie à la fois, même si
+                # plusieurs candidatures étaient déjà en attente.
+                Etudiants.objects.select_for_update().get(pk=candidat.etudiant_id)
+                autre_formation = _formation_en_cours(
+                    candidat.etudiant,
+                    exclure_candidature_id=candidat.pk,
+                )
+                if autre_formation:
+                    messages.error(
+                        request,
+                        f"Impossible d’accepter cette candidature : l’étudiant suit déjà "
+                        f"la formation « {autre_formation.formation.nom} ». "
+                        "Il pourra être accepté dans une autre formation après l’enregistrement "
+                        "de son résultat final.",
+                    )
+                    return redirect("admin_candidature_detail", pk=candidat.pk)
+
             if nouveau_statut in ["accepte", "refuse", "en_attente"]:
                 candidat.statut = nouveau_statut
                 candidat.date_decision = timezone.now()

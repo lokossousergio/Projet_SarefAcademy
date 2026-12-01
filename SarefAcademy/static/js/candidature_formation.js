@@ -7,6 +7,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const previous = form.querySelector("[data-previous]");
   const next = form.querySelector("[data-next]");
   const finish = form.querySelector("[data-finish]");
+  const currentStepLabel = document.querySelector(".stepper-current-label");
   let currentStep = 0;
 
   const setStep = (index) => {
@@ -21,6 +22,10 @@ document.addEventListener("DOMContentLoaded", () => {
         indicator.setAttribute("aria-current", "step");
       else indicator.removeAttribute("aria-current");
     });
+    if (currentStepLabel) {
+      const label = indicators[index]?.querySelector("b")?.textContent.trim() || "";
+      currentStepLabel.textContent = `Étape ${index + 1} sur ${steps.length} : ${label}`;
+    }
     previous.hidden = currentStep === 0;
     next.hidden = currentStep === steps.length - 1;
     finish.hidden = currentStep !== steps.length - 1;
@@ -35,6 +40,11 @@ document.addEventListener("DOMContentLoaded", () => {
         return false;
       }
       if (field.type === "file") {
+        if (field.files.length > 1) {
+          field.setCustomValidity("Ajoutez un seul CV.");
+          field.reportValidity();
+          return false;
+        }
         const file = field.files[0];
         const isPdf =
           !file ||
@@ -54,6 +64,19 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       }
     }
+    const password = form.elements.password;
+    const passwordConfirmation = form.elements.password_confirmation;
+    if (password && passwordConfirmation && index === steps.length - 1) {
+      passwordConfirmation.setCustomValidity(
+        password.value === passwordConfirmation.value
+          ? ""
+          : "Les deux mots de passe ne correspondent pas.",
+      );
+      if (!passwordConfirmation.checkValidity()) {
+        passwordConfirmation.reportValidity();
+        return false;
+      }
+    }
     return true;
   };
 
@@ -69,12 +92,11 @@ document.addEventListener("DOMContentLoaded", () => {
     if (sideFormation) {
       sideFormation.textContent = label || "Aucune formation sélectionnée";
     }
-    document.querySelector("#review-name").textContent =
-      form.elements.nom_prenom.value || "—";
-    document.querySelector("#review-email").textContent =
-      form.elements.email.value || "—";
-    document.querySelector("#review-phone").textContent =
-      form.elements.telephone.value || "—";
+    const fullName = form.elements.nom_prenom?.value ||
+      [form.elements.prenom?.value, form.elements.nom?.value].filter(Boolean).join(" ");
+    document.querySelector("#review-name").textContent = fullName || "—";
+    document.querySelector("#review-email").textContent = form.elements.email?.value || "—";
+    document.querySelector("#review-phone").textContent = form.elements.telephone?.value || "—";
     const niveauSelect = document.getElementById("candidate-niveau") || form.elements.niveau_etudes;
     const reviewNiveau = document.querySelector("#review-niveau");
     if (reviewNiveau && niveauSelect) {
@@ -83,8 +105,14 @@ document.addEventListener("DOMContentLoaded", () => {
         reviewNiveau.textContent = selectedOption ? selectedOption.text.trim() : niveauSelect.value;
       }
     }
-    document.querySelector("#review-cv").textContent =
-      form.elements.cv.files[0]?.name || "À joindre";
+    const selectedCv = form.elements.cv.files[0];
+    const cvLabel = document.querySelector("#candidate-cv-selection");
+    if (cvLabel) {
+      cvLabel.textContent = selectedCv?.name || "Choisir un fichier";
+      cvLabel.title = selectedCv?.name || "";
+    }
+    const reviewCv = document.querySelector("#review-cv");
+    if (reviewCv) reviewCv.textContent = selectedCv?.name || "À joindre";
   };
 
   form.addEventListener("input", updateSummary);
@@ -100,6 +128,21 @@ document.addEventListener("DOMContentLoaded", () => {
   if (niveauEl) {
     niveauEl.addEventListener("change", updateSummary);
   }
+  form.querySelectorAll("[data-toggle-password]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const passwordField = form.querySelector(button.dataset.togglePassword);
+      if (!passwordField) return;
+      const showPassword = passwordField.type === "password";
+      passwordField.type = showPassword ? "text" : "password";
+      button.querySelector("i").className = showPassword
+        ? "bi bi-eye-slash"
+        : "bi bi-eye";
+      button.setAttribute(
+        "aria-label",
+        showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe",
+      );
+    });
+  });
   next.addEventListener("click", () => {
     if (validateStep(currentStep)) {
       updateSummary();
@@ -110,7 +153,7 @@ document.addEventListener("DOMContentLoaded", () => {
     setStep(Math.max(currentStep - 1, 0)),
   );
   finish.addEventListener("click", () => {
-    for (let index = 0; index < steps.length - 1; index += 1) {
+    for (let index = 0; index < steps.length; index += 1) {
       if (!validateStep(index)) {
         setStep(index);
         return;

@@ -35,17 +35,15 @@
     />
     <link rel="stylesheet" href="{% static 'css/auth.css' %}" />
     <link rel="stylesheet" href="{% static 'css/formation.css' %}" />
-    <link rel="stylesheet" href="{% static 'css/footer.css' %}" />
     <!-- Doit rester en dernier pour surcharger les autres feuilles -->
     <link
       rel="stylesheet"
       href="{% static 'css/candidature_formation.css' %}"
     />
-    <script src="{% static 'js/candidature_formation.js' %}?v=2" defer></script>
+    <script src="{% static 'js/candidature_formation.js' %}?v=4" defer></script>
     <!-- Barre de navigation + pied de page communs du site -->
     <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
-    <link rel="stylesheet" href="{% static 'css/site_footer.css' %}" />
   </head>
   <body id="top" class="formation-page application-page">
     {% include "partials/feedback_modal.html" %}
@@ -100,10 +98,10 @@
         </p>
         <h2>Candidater à une formation</h2>
         <p class="intro">
-          {% if vague_courante %}Préparez votre dossier en suivant les étapes ci-dessous.{% else %}Les candidatures ouvriront avec la prochaine vague de formation.{% endif %}
+          {% if formation_en_cours %}Vous pourrez candidater à une autre formation après avoir terminé votre formation actuelle.{% elif vague_courante %}Préparez votre dossier en suivant les étapes ci-dessous.{% else %}Les candidatures ouvriront avec la prochaine vague de formation.{% endif %}
         </p>
       </header>
-      {% if vague_courante %}
+      {% if vague_courante and not formation_en_cours %}
       <ol class="stepper" aria-label="Étapes de candidature">
         <li
           class="stepper-item is-current"
@@ -121,16 +119,49 @@
           <span>3</span>
           <b>CV</b>
         </li>
+        {% if not etudiant %}
+        <li class="stepper-item" data-step-indicator="3">
+          <span>4</span>
+          <b>Compte</b>
+        </li>
+        <li class="stepper-item" data-step-indicator="4">
+          <span>5</span>
+          <b>Récapitulatif</b>
+        </li>
+        {% else %}
         <li class="stepper-item" data-step-indicator="3">
           <span>4</span>
           <b>Récapitulatif</b>
         </li>
+        {% endif %}
       </ol>
+      <p class="stepper-current-label" aria-live="polite"></p>
       {% endif %}
       <div class="content-grid application-content-grid">
-        {% if vague_courante %}
+        {% if formation_en_cours %}
+        <div class="candidatures-fermees" role="status">
+          <span class="candidatures-fermees-icon">
+            <i class="bi bi-mortarboard" aria-hidden="true"></i>
+          </span>
+          <h2>Une formation est déjà en cours</h2>
+          <p>
+            Vous suivez actuellement « {{ formation_en_cours.formation.nom }} ».
+            Terminez cette formation pour pouvoir candidater à une autre.
+          </p>
+          <a href="{% url 'etudiant_formation_detail' formation_en_cours.pk %}" class="button button-primary">
+            <i class="bi bi-journals me-1" aria-hidden="true"></i>
+            Suivre ma formation
+          </a>
+        </div>
+        {% elif vague_courante %}
         <form class="application-form" method="post" action="{% url 'candidature-formation' %}" enctype="multipart/form-data" novalidate>
           {% csrf_token %}
+          {% if not etudiant %}
+          <p class="text-secondary small mb-4">
+            Vos informations et votre compte seront créés avec l’envoi de votre candidature.
+            <a href="{% url 'connexion-etudiant' %}?next={% url 'candidature-formation' %}">Déjà inscrit(e) ? Connectez-vous.</a>
+          </p>
+          {% endif %}
           <!-- Étape 1 -->
           <section
             class="form-step"
@@ -212,8 +243,8 @@
                 <p>Comment cette formation vous aidera-t-elle à avancer ?</p>
               </div>
             </div>
-            <!-- Identité : déjà connue, l'étudiant est connecté.
-                 Champs masqués conservés pour le JS (récapitulatif) et l'envoi. -->
+            <!-- Les coordonnées du compte sont saisies ici pour les nouveaux candidats. -->
+            {% if etudiant %}
             <input
               type="hidden"
               id="candidate-name"
@@ -232,6 +263,8 @@
               name="telephone"
               value="{{ etudiant.telephone }}"
             />
+            {% else %}
+            {% endif %}
             <div class="fields-grid">
               <div class="field field-wide">
                 <label for="candidate-niveau">
@@ -244,10 +277,10 @@
                   class="form-select"
                   required
                 >
-                  <option value="" disabled {% if not etudiant.niveau_etudes or etudiant.niveau_etudes == "Non renseigné" and not donnees.niveau_etudes %}selected{% endif %}>
+                  <option value="" disabled {% if not donnees.niveau_etudes %}{% if not niveau_etudes_etudiant or niveau_etudes_etudiant == "Non renseigné" %}selected{% endif %}{% endif %}>
                     Sélectionnez votre niveau d’études…
                   </option>
-                  {% with current_level=donnees.niveau_etudes|default:etudiant.niveau_etudes %}
+                  {% with current_level=donnees.niveau_etudes|default:niveau_etudes_etudiant %}
                   <option value="Baccalauréat" {% if current_level == "Baccalauréat" or current_level == "Bac" %}selected{% endif %}>Baccalauréat (Bac)</option>
                   <option value="Bac +1" {% if current_level == "Bac +1" %}selected{% endif %}>Bac +1</option>
                   <option value="Bac +2 (BTS, DUT...)" {% if current_level == "Bac +2 (BTS, DUT...)" or current_level == "Bac +2" %}selected{% endif %}>Bac +2 (BTS, DUT, DEUG...)</option>
@@ -306,8 +339,8 @@
                   <i class="bi bi-cloud-arrow-up"></i>
                 </span>
                 <div>
-                  <strong>Choisir un fichier</strong>
-                  <small>PDF uniquement · 5 Mo maximum</small>
+                  <strong id="candidate-cv-selection">Choisir un fichier</strong>
+                  <small id="candidate-cv-help">Un seul PDF · 5 Mo maximum</small>
                 </div>
                 <input
                   id="candidate-cv"
@@ -320,52 +353,100 @@
             </div>
             <p class="privacy-note">
               <i class="bi bi-shield-lock" aria-hidden="true"></i>
-              Votre CV reste sur cet appareil et n’est pas transmis.
+              Votre CV sera transmis avec votre candidature à l’équipe pédagogique.
             </p>
           </section>
           <!-- Étape 4 -->
+          {% if not etudiant %}
           <section
             class="form-step"
             data-step="3"
-            aria-labelledby="review-title"
+            aria-labelledby="account-title"
             hidden
           >
             <div class="section-heading">
               <span class="section-index">04</span>
               <div>
-                <h2 id="review-title">Récapitulatif</h2>
-                <p>Vérifiez les informations saisies sur cet appareil.</p>
+                <h2 id="account-title">Créez votre compte étudiant</h2>
+                <p>Ces coordonnées vous permettront de retrouver votre candidature et vos formations.</p>
+              </div>
+            </div>
+            {% if not etudiant %}
+            <div class="fields-grid mb-4">
+              <div class="field">
+                <label for="candidate-prenom">Prénom <span>*</span></label>
+                <div class="input-group">
+                  <span class="input-group-text" aria-hidden="true"><i class="bi bi-person"></i></span>
+                  <input class="form-control" id="candidate-prenom" name="prenom" type="text" maxlength="100" autocomplete="given-name" value="{{ donnees.prenom|default:'' }}" placeholder="Votre prénom" required />
+                </div>
+              </div>
+              <div class="field">
+                <label for="candidate-nom">Nom de famille <span>*</span></label>
+                <div class="input-group">
+                  <span class="input-group-text" aria-hidden="true"><i class="bi bi-person-badge"></i></span>
+                  <input class="form-control" id="candidate-nom" name="nom" type="text" maxlength="100" autocomplete="family-name" value="{{ donnees.nom|default:'' }}" placeholder="Votre nom de famille" required />
+                </div>
+              </div>
+              <div class="field">
+                <label for="candidate-email">Adresse e-mail <span>*</span></label>
+                <div class="input-group">
+                  <span class="input-group-text" aria-hidden="true"><i class="bi bi-envelope"></i></span>
+                  <input class="form-control" id="candidate-email" name="email" type="email" maxlength="254" autocomplete="email" value="{{ donnees.email|default:'' }}" placeholder="vous@exemple.com" required />
+                </div>
+              </div>
+              <div class="field">
+                <label for="candidate-phone">Téléphone <span>*</span></label>
+                <div class="input-group">
+                  <span class="input-group-text" aria-hidden="true"><i class="bi bi-telephone"></i></span>
+                  <input class="form-control" id="candidate-phone" name="telephone" type="tel" maxlength="100" autocomplete="tel" value="{{ donnees.telephone|default:'' }}" placeholder="+229 00 00 00 00" required />
+                </div>
+              </div>
+              <div class="field">
+                <label for="candidate-password">Mot de passe <span>*</span></label>
+                <div class="input-group">
+                  <span class="input-group-text" aria-hidden="true"><i class="bi bi-lock"></i></span>
+                  <input class="form-control" id="candidate-password" name="password" type="password" minlength="8" autocomplete="new-password" placeholder="••••••••" required />
+                  <button class="btn btn-outline-primary" type="button" data-toggle-password="#candidate-password" aria-label="Afficher le mot de passe"><i class="bi bi-eye"></i></button>
+                </div>
+                <small class="field-note">8 caractères minimum, avec une lettre et un chiffre.</small>
+              </div>
+              <div class="field">
+                <label for="candidate-password-confirm">Confirmer le mot de passe <span>*</span></label>
+                <div class="input-group">
+                  <span class="input-group-text" aria-hidden="true"><i class="bi bi-lock-fill"></i></span>
+                  <input class="form-control" id="candidate-password-confirm" name="password_confirmation" type="password" minlength="8" autocomplete="new-password" placeholder="Répétez le mot de passe" required />
+                  <button class="btn btn-outline-primary" type="button" data-toggle-password="#candidate-password-confirm" aria-label="Afficher la confirmation du mot de passe"><i class="bi bi-eye"></i></button>
+                </div>
+              </div>
+            </div>
+            {% endif %}
+          </section>
+          {% endif %}
+          <!-- Dernière étape : récapitulatif pour tous les candidats. -->
+          <section
+            class="form-step"
+            data-step="{% if etudiant %}3{% else %}4{% endif %}"
+            aria-labelledby="review-title"
+            hidden
+          >
+            <div class="section-heading">
+              <span class="section-index">{% if etudiant %}04{% else %}05{% endif %}</span>
+              <div>
+                <h2 id="review-title">Récapitulatif de la candidature</h2>
+                <p>Vérifiez votre dossier avant de l’envoyer à l’équipe pédagogique.</p>
               </div>
             </div>
             <dl class="review-list">
-              <div>
-                <dt>Formation</dt>
-                <dd id="review-formation">Aucune formation choisie</dd>
-              </div>
-              <div>
-                <dt>Nom</dt>
-                <dd id="review-name">—</dd>
-              </div>
-              <div>
-                <dt>E-mail</dt>
-                <dd id="review-email">—</dd>
-              </div>
-              <div>
-                <dt>Téléphone</dt>
-                <dd id="review-phone">—</dd>
-              </div>
-              <div>
-                <dt>Niveau d’études</dt>
-                <dd id="review-niveau">{% if donnees.niveau_etudes %}{{ donnees.niveau_etudes }}{% elif etudiant.niveau_etudes and etudiant.niveau_etudes != "Non renseigné" %}{{ etudiant.niveau_etudes }}{% else %}—{% endif %}</dd>
-              </div>
-              <div>
-                <dt>CV</dt>
-                <dd id="review-cv">À joindre</dd>
-              </div>
+              <div><dt>Formation</dt><dd id="review-formation">Aucune formation choisie</dd></div>
+              <div><dt>Nom</dt><dd id="review-name">{% if etudiant %}{{ etudiant.prenom }} {{ etudiant.nom }}{% else %}{{ donnees.prenom|default:'' }} {{ donnees.nom|default:'' }}{% endif %}</dd></div>
+              <div><dt>E-mail</dt><dd id="review-email">{% if etudiant %}{{ etudiant.email }}{% else %}{{ donnees.email|default:'' }}{% endif %}</dd></div>
+              <div><dt>Téléphone</dt><dd id="review-phone">{% if etudiant %}{{ etudiant.telephone }}{% else %}{{ donnees.telephone|default:'' }}{% endif %}</dd></div>
+              <div><dt>Niveau d’études</dt><dd id="review-niveau">{% if donnees.niveau_etudes %}{{ donnees.niveau_etudes }}{% elif niveau_etudes_etudiant and niveau_etudes_etudiant != "Non renseigné" %}{{ niveau_etudes_etudiant }}{% else %}—{% endif %}</dd></div>
+              <div><dt>CV</dt><dd id="review-cv">À joindre</dd></div>
             </dl>
-              <p class="local-only-note" role="status" tabindex="-1">
+            <p class="local-only-note" role="status" tabindex="-1">
               <i class="bi bi-info-circle" aria-hidden="true"></i>
-              Vérifiez les informations. Votre dossier sera envoyé à l’équipe pédagogique.
+              {% if etudiant %}Vérifiez votre dossier avant son envoi.{% else %}Votre compte et votre candidature seront créés ensemble.{% endif %}
             </p>
           </section>
           <div class="form-footer">
@@ -422,7 +503,6 @@
       </section>
     </main>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    {% include "partials/site_footer.html" %}
   </body>
 </html>
 <style>
@@ -858,6 +938,44 @@
     border-color: var(--brand-blue);
     box-shadow: var(--ring);
   }
+  .formation-page .field .input-group {
+    width: 100%;
+    border-radius: var(--radius-sm);
+  }
+  .formation-page .field .input-group-text {
+    min-height: 3.25rem;
+    padding: 0 0.875rem;
+    color: var(--slate-600);
+    background: var(--blue-25);
+    border: 1.5px solid var(--line-strong);
+    border-right: 0;
+    border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+  }
+  .formation-page .field .input-group .form-control {
+    flex: 1 1 auto;
+    width: 1%;
+    min-width: 0;
+    padding: 0 0.875rem;
+    border-radius: 0;
+  }
+  .formation-page .field .input-group .form-control:first-child {
+    border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+  }
+  .formation-page .field .input-group .btn {
+    min-height: 3.25rem;
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  }
+  .formation-page .field .input-group:focus-within {
+    box-shadow: var(--ring);
+  }
+  .formation-page .field .input-group:focus-within .input-group-text,
+  .formation-page .field .input-group:focus-within .form-control,
+  .formation-page .field .input-group:focus-within .btn {
+    border-color: var(--brand-blue);
+  }
+  .formation-page .field .input-group:focus-within .form-control {
+    box-shadow: none;
+  }
   .formation-page .field input.is-invalid,
   .formation-page .field textarea.is-invalid,
   .formation-page .field input:user-invalid,
@@ -1255,6 +1373,202 @@
   @media (prefers-reduced-motion: reduce) {
     .formation-page * {
       transition: none !important;
+    }
+  }
+
+  /* Mise en page de la page d’admission, tablette et téléphone. */
+  @media (min-width: 851px) {
+    .formation-page.application-page .application-layout {
+      grid-template-columns: minmax(300px, 0.84fr) minmax(0, 1.16fr);
+    }
+    .formation-page.application-page .application-workspace {
+      align-items: flex-start;
+      padding-block: clamp(32px, 4vw, 56px);
+    }
+  }
+
+  .formation-page.application-page .stepper-current-label {
+    display: none;
+  }
+
+  @media (max-width: 850px) {
+    .formation-page.application-page .application-brand {
+      min-height: auto;
+      align-items: flex-start;
+      padding: 26px 24px;
+    }
+    .formation-page.application-page .brand-content {
+      width: min(100%, 900px);
+      max-width: none;
+    }
+    .formation-page.application-page .brand-copy,
+    .formation-page.application-page .auth-perks {
+      display: none;
+    }
+    .formation-page.application-page .brand-name {
+      max-width: 34ch;
+      margin: 0.75rem 0 0;
+      font-size: clamp(1.55rem, 4vw, 2.15rem);
+      line-height: 1.2;
+    }
+    .formation-page.application-page .application-back-link {
+      margin-top: 1rem;
+    }
+    .formation-page.application-page .application-workspace {
+      min-height: 0;
+      align-items: flex-start;
+      padding: 30px 22px 44px;
+    }
+    .formation-page.application-page .page-shell {
+      width: min(100%, 790px);
+    }
+  }
+
+  @media (max-width: 640px) {
+    .formation-page.application-page .application-brand {
+      padding: 18px 16px 20px;
+    }
+    .formation-page.application-page .application-brand .brand-content {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 0.65rem 0.8rem;
+    }
+    .formation-page.application-page .login-brand-lockup .brand-mark {
+      width: 44px;
+      height: 44px;
+    }
+    .formation-page.application-page .login-brand-lockup .brand-mark img {
+      width: 38px;
+      height: 38px;
+    }
+    .formation-page.application-page .brand-badge {
+      display: none;
+    }
+    .formation-page.application-page .login-brand-lockup {
+      grid-column: 1 / -1;
+      grid-row: 1;
+    }
+    .formation-page.application-page .application-brand .brand-name {
+      grid-column: 1 / -1;
+      margin: 0;
+      font-size: 1.15rem;
+      line-height: 1.3;
+    }
+    .formation-page.application-page .application-back-link {
+      grid-column: 1 / -1;
+      margin-top: 0;
+      font-size: 0.8rem;
+    }
+    .formation-page.application-page .application-workspace {
+      padding: 22px 12px 32px;
+    }
+    .formation-page.application-page .page-shell {
+      width: 100%;
+    }
+    .formation-page.application-page .page-header h2 {
+      font-size: 1.55rem;
+    }
+    .formation-page.application-page .intro {
+      font-size: 0.875rem;
+      line-height: 1.5;
+    }
+    .formation-page.application-page .stepper {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
+      gap: 0;
+      margin: 18px 0 4px;
+    }
+    .formation-page.application-page .stepper-item {
+      min-width: 0;
+      flex: initial;
+      justify-content: center;
+    }
+    .formation-page.application-page .stepper-item::after {
+      top: 15px;
+      left: calc(50% + 15px);
+      width: calc(100% - 30px);
+      margin: 0;
+    }
+    .formation-page.application-page .stepper-item span {
+      width: 30px;
+      height: 30px;
+      flex-basis: 30px;
+      padding: 0;
+      background-color: #f6f8fc;
+    }
+    .formation-page.application-page .stepper-item b {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      background: transparent;
+      clip-path: inset(50%);
+    }
+    .formation-page.application-page .stepper-current-label {
+      display: block;
+      margin: 8px 0 16px;
+      color: var(--slate-600);
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-align: center;
+    }
+    .formation-page.application-page .application-form {
+      padding: 18px 14px;
+      border-radius: 14px;
+    }
+    .formation-page.application-page .section-heading {
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+    }
+    .formation-page.application-page .section-index {
+      width: 2.25rem;
+      height: 2.25rem;
+    }
+    .formation-page.application-page .section-heading h2 {
+      font-size: 1.1rem;
+    }
+    .formation-page.application-page .section-heading p {
+      font-size: 0.82rem;
+      line-height: 1.45;
+    }
+    .formation-page.application-page .fields-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1rem;
+    }
+    .formation-page.application-page .course-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .formation-page.application-page .form-footer {
+      flex-wrap: nowrap;
+      gap: 0.6rem;
+    }
+    .formation-page.application-page .footer-spacer {
+      display: none;
+    }
+    .formation-page.application-page .form-footer .button {
+      min-width: 0;
+      flex: 1 1 0;
+      justify-content: center;
+      padding-inline: 0.65rem;
+      font-size: 0.875rem;
+    }
+    .formation-page.application-page .review-list > div {
+      flex-direction: column;
+      gap: 0.2rem;
+      padding: 0.75rem 0.9rem;
+    }
+    .formation-page.application-page .review-list dd {
+      text-align: left;
+    }
+    .formation-page.application-page .upload-control strong {
+      max-width: 100%;
+      overflow-wrap: anywhere;
     }
   }
 </style>

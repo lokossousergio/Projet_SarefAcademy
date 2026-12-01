@@ -136,9 +136,9 @@
                         <td>{{ candidat.date_candidature|date:'d/m/Y' }}</td>
                         <td>
                           <span
-                            class="s-badge {% if candidat.statut == 'accepte' %}b-actif{% elif candidat.statut == 'refuse' %}b-refuse{% else %}b-attente{% endif %}"
+                            class="s-badge {% if candidat.dernier_resultat.decision == 'admis' %}b-actif{% elif candidat.dernier_resultat %}b-refuse{% elif candidat.statut == 'accepte' %}b-actif{% elif candidat.statut == 'refuse' %}b-refuse{% else %}b-attente{% endif %}"
                           >
-                            {{ candidat.get_statut_display }}
+                            {% if candidat.dernier_resultat %}{{ candidat.dernier_resultat.get_decision_display }}{% elif candidat.statut == 'accepte' %}Formation en cours{% else %}{{ candidat.get_statut_display }}{% endif %}
                           </span>
                         </td>
                       </tr>

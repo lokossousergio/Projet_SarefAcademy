@@ -72,9 +72,9 @@
                     {{ candidat.formation.nom }}
                   </span>
                   <span
-                    class="s-badge {% if candidat.statut == 'accepte' %}b-actif{% elif candidat.statut == 'refuse' %}b-refuse{% else %}b-attente{% endif %}"
+                    class="s-badge {% if candidat.dernier_resultat.decision == 'admis' %}b-actif{% elif candidat.dernier_resultat %}b-refuse{% elif candidat.statut == 'accepte' %}b-actif{% elif candidat.statut == 'refuse' %}b-refuse{% else %}b-attente{% endif %}"
                   >
-                    {{ candidat.get_statut_display }}
+                    {% if candidat.dernier_resultat %}{{ candidat.dernier_resultat.get_decision_display }}{% elif candidat.statut == 'accepte' %}Formation en cours{% else %}{{ candidat.get_statut_display }}{% endif %}
                   </span>
                   <small>{{ candidat.configVague.nom }}</small>
                 </div>
@@ -105,6 +105,14 @@
                     <i class="bi bi-slash-circle"></i>
                     Accès bloqué par l’administration
                   </div>
+                  {% elif candidat.dernier_resultat %}
+                  <a
+                    class="btn-s btn-primary-s w-100"
+                    href="{% url 'etudiant_formation_detail' candidat.pk %}"
+                  >
+                    Voir mon résultat
+                    <i class="bi bi-arrow-right ms-1"></i>
+                  </a>
                   {% elif candidat.statut == 'accepte' %}
                   <a
                     class="btn-s btn-primary-s w-100"
@@ -118,6 +126,12 @@
                     <i class="bi bi-lock-fill"></i>
                     Accès au programme en attente
                   </div>
+                  {% endif %}
+                  {% if candidat.dernier_resultat.attestation %}
+                  <a class="btn-s btn-soft-s w-100 mt-2" href="{{ candidat.dernier_resultat.attestation.url }}" target="_blank" rel="noopener">
+                    <i class="bi bi-award me-1"></i>
+                    Télécharger mon attestation
+                  </a>
                   {% endif %}
                 </div>
               </article>

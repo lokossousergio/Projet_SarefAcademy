@@ -931,6 +931,52 @@ h2,
   }
 }
 
+/* Sur téléphone, le bandeau de connexion reste compact au-dessus du formulaire. */
+@media (max-width: 640px) {
+  .member-login-page > .member-login-brand {
+    min-height: 0;
+    align-items: flex-start;
+    padding: 20px 16px;
+  }
+
+  .member-login-brand .brand-content {
+    width: 100%;
+    max-width: none;
+  }
+
+  .member-login-brand .login-brand-lockup {
+    margin-bottom: 14px;
+  }
+
+  .member-login-brand .brand-badge {
+    margin-bottom: 10px;
+    padding: 6px 11px;
+    font-size: 0.62rem;
+    letter-spacing: 0.04em;
+  }
+
+  .member-login-page .member-login-brand .brand-name {
+    max-width: 38ch;
+    margin-bottom: 0;
+    font-size: 1.25rem;
+    line-height: 1.3;
+  }
+
+  .member-login-brand .brand-copy,
+  .member-login-brand .auth-perks {
+    display: none;
+  }
+
+  .member-login-area {
+    min-height: 0;
+    padding: 22px 14px 34px;
+  }
+
+  .member-login-card {
+    width: min(100%, 520px);
+  }
+}
+
 /* Configuration de la vague */
 .wave-config-area {
   padding: clamp(24px, 4vw, 56px);
