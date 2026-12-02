@@ -98,10 +98,10 @@
         </p>
         <h2>Candidater à une formation</h2>
         <p class="intro">
-          {% if formation_en_cours %}Vous pourrez candidater à une autre formation après avoir terminé votre formation actuelle.{% elif vague_courante %}Préparez votre dossier en suivant les étapes ci-dessous.{% else %}Les candidatures ouvriront avec la prochaine vague de formation.{% endif %}
+          {% if etudiant.est_bloque %}Votre compte ne permet pas de candidater pour le moment.{% elif formation_en_cours %}Vous pourrez candidater à une autre formation après avoir terminé votre formation actuelle.{% elif candidature_en_attente %}Vous avez déjà une candidature en attente de décision.{% elif vague_courante %}Préparez votre dossier en suivant les étapes ci-dessous.{% else %}Les candidatures ouvriront avec la prochaine vague de formation.{% endif %}
         </p>
       </header>
-      {% if vague_courante and not formation_en_cours %}
+      {% if vague_courante and not etudiant.est_bloque and not formation_en_cours and not candidature_en_attente %}
       <ol class="stepper" aria-label="Étapes de candidature">
         <li
           class="stepper-item is-current"
@@ -138,7 +138,22 @@
       <p class="stepper-current-label" aria-live="polite"></p>
       {% endif %}
       <div class="content-grid application-content-grid">
-        {% if formation_en_cours %}
+        {% if etudiant.est_bloque %}
+        <div class="candidatures-fermees" role="status">
+          <span class="candidatures-fermees-icon">
+            <i class="bi bi-slash-circle" aria-hidden="true"></i>
+          </span>
+          <h2>Votre compte est bloqué</h2>
+          <p>
+            Vous ne pouvez pas postuler à une formation.
+            Contactez l’administration pour plus d’informations.
+          </p>
+          <a href="{% url 'etudiant_dashboard' %}" class="button button-primary">
+            <i class="bi bi-speedometer2 me-1" aria-hidden="true"></i>
+            Retour à mon tableau de bord
+          </a>
+        </div>
+        {% elif formation_en_cours %}
         <div class="candidatures-fermees" role="status">
           <span class="candidatures-fermees-icon">
             <i class="bi bi-mortarboard" aria-hidden="true"></i>
@@ -153,14 +168,27 @@
             Suivre ma formation
           </a>
         </div>
+        {% elif candidature_en_attente %}
+        <div class="candidatures-fermees" role="status">
+          <span class="candidatures-fermees-icon">
+            <i class="bi bi-hourglass-split" aria-hidden="true"></i>
+          </span>
+          <h2>Une candidature est déjà en attente</h2>
+          <p>
+            Vous avez postulé à « {{ candidature_en_attente.formation.nom }} ».
+            Pour choisir une autre formation, annulez d’abord cette candidature.
+          </p>
+          <a href="{% url 'etudiant_formations' %}" class="button button-primary">
+            <i class="bi bi-folder2-open me-1" aria-hidden="true"></i>
+            Gérer ma candidature
+          </a>
+        </div>
         {% elif vague_courante %}
         <form class="application-form" method="post" action="{% url 'candidature-formation' %}" enctype="multipart/form-data" novalidate>
           {% csrf_token %}
-          {% if not etudiant %}
-          <p class="text-secondary small mb-4">
-            Vos informations et votre compte seront créés avec l’envoi de votre candidature.
-            <a href="{% url 'connexion-etudiant' %}?next={% url 'candidature-formation' %}">Déjà inscrit(e) ? Connectez-vous.</a>
-          </p>
+          {% if etudiant %}
+          <!-- Étudiant connecté : permet de détecter une session expirée à l'envoi -->
+          <input type="hidden" name="compte_connecte" value="1" />
           {% endif %}
           <!-- Étape 1 -->
           <section
@@ -181,11 +209,17 @@
               <i class="bi bi-info-circle-fill fs-4 text-primary"></i>
               <div>
                 <strong>Vous avez déjà candidaté à toutes les formations actuellement ouvertes.</strong>
-                <div class="small text-secondary">Vos candidatures sont en cours d’examen. Vous pouvez suivre leur statut depuis votre tableau de bord.</div>
+                <div class="small text-secondary">Aucune nouvelle candidature n’est possible pour le moment. Vous pouvez suivre vos dossiers depuis votre tableau de bord.</div>
               </div>
             </div>
             {% endif %}
 
+          {% if not etudiant %}
+          <p class="account-note">
+            Vos informations et votre compte seront créés avec l’envoi de votre candidature.
+            <a href="{% url 'connexion-etudiant' %}?next={% url 'candidature-formation' %}">Déjà inscrit(e) ? Connectez-vous.</a>
+          </p>
+          {% endif %}
             <fieldset class="course-grid">
               <legend class="visually-hidden">Formation souhaitée</legend>
               {% for formation in toutes_les_formations %}
@@ -414,7 +448,7 @@
                 <label for="candidate-password-confirm">Confirmer le mot de passe <span>*</span></label>
                 <div class="input-group">
                   <span class="input-group-text" aria-hidden="true"><i class="bi bi-lock-fill"></i></span>
-                  <input class="form-control" id="candidate-password-confirm" name="password_confirmation" type="password" minlength="8" autocomplete="new-password" placeholder="Répétez le mot de passe" required />
+                  <input class="form-control" id="candidate-password-confirm" name="password_confirmation" type="password" minlength="8" autocomplete="new-password" placeholder="••••••••" required />
                   <button class="btn btn-outline-primary" type="button" data-toggle-password="#candidate-password-confirm" aria-label="Afficher la confirmation du mot de passe"><i class="bi bi-eye"></i></button>
                 </div>
               </div>
@@ -560,9 +594,9 @@
     --green-700: #15803d;
     --ink: #0f172a;
     --slate-600: #475569;
-    --slate-500: #64748b;
-    --line: #e2e8f0;
-    --line-strong: #cbd5e1;
+    --slate-500: #526077;
+    --line: #cbd5e1;
+    --line-strong: #7c8ba1;
     --danger: #dc2626;
     --bg-soft: #f8fafc;
 
@@ -640,7 +674,8 @@
     margin: 2rem 0 2.5rem;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-flow: column; /* 4 étapes (connecté) ou 5 (visiteur), toujours sur une ligne */
+    grid-auto-columns: auto;
     gap: 0.5rem;
   }
   .formation-page .stepper-item {
@@ -659,9 +694,9 @@
     height: 2.25rem;
     border-radius: 50%;
     background: #fff;
-    border: 1.5px solid var(--blue-200);
+    border: 1.5px solid var(--line-strong);
     font-weight: 600;
-    color: var(--slate-500);
+    color: var(--slate-600);
     transition:
       background 0.2s,
       border-color 0.2s,
@@ -679,7 +714,7 @@
     height: 2px;
     margin-right: 0.5rem;
     border-radius: 2px;
-    background: var(--blue-100);
+    background: var(--line);
   }
   .formation-page .stepper-item:last-child::after {
     display: none;
@@ -697,8 +732,8 @@
   .formation-page .stepper-item.is-complete span,
   .formation-page .stepper-item.is-done span,
   .formation-page .stepper-item.is-completed span {
-    background: var(--logo-green);
-    border-color: var(--logo-green);
+    background: var(--green-700);
+    border-color: var(--green-700);
     color: #fff;
   }
   .formation-page .stepper-item.is-complete,
@@ -773,7 +808,7 @@
     align-items: center;
     padding: 1rem;
     background: #fff;
-    border: 1.5px solid var(--line);
+    border: 1.5px solid var(--line-strong);
     border-radius: var(--radius-md);
     cursor: pointer;
     transition:
@@ -922,6 +957,11 @@
       border-color 0.2s,
       box-shadow 0.2s;
   }
+  .formation-page .field select.form-select {
+    padding-right: 2.75rem;
+    background: #fff var(--bs-form-select-bg-img) no-repeat right 1rem center / 16px 12px;
+    text-overflow: ellipsis;
+  }
   .formation-page .field textarea {
     min-height: 9rem;
     padding: 0.875rem 1rem;
@@ -961,8 +1001,14 @@
   .formation-page .field .input-group .form-control:first-child {
     border-radius: var(--radius-sm) 0 0 var(--radius-sm);
   }
+  .formation-page .field .input-group .form-control:last-child {
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  }
   .formation-page .field .input-group .btn {
+    min-width: 3rem;
     min-height: 3.25rem;
+    color: var(--slate-600);
+    border: 1.5px solid var(--line-strong);
     border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
   }
   .formation-page .field .input-group:focus-within {
@@ -1059,7 +1105,7 @@
     gap: 1rem;
     padding: 1rem 1.25rem;
     background: var(--blue-25);
-    border: 1.5px dashed var(--blue-200);
+    border: 1.5px dashed var(--line-strong);
     border-radius: var(--radius-md);
     transition:
       border-color 0.2s,
@@ -1162,6 +1208,17 @@
     font-weight: 600;
     text-align: right;
     overflow-wrap: anywhere;
+  }
+
+  .formation-page .account-note {
+    margin: 0 0 1.25rem;
+    color: var(--slate-600);
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+  .formation-page .account-note a {
+    color: var(--blue-700);
+    font-weight: 600;
   }
 
   /* ===== PIED DU FORMULAIRE ET BOUTONS ===== */
@@ -1496,7 +1553,6 @@
       height: 30px;
       flex-basis: 30px;
       padding: 0;
-      background-color: #f6f8fc;
     }
     .formation-page.application-page .stepper-item b {
       position: absolute;
@@ -1569,6 +1625,62 @@
     .formation-page.application-page .upload-control strong {
       max-width: 100%;
       overflow-wrap: anywhere;
+    }
+    /* En-tête court : logo et retour sur une ligne, titre gardé pour les lecteurs d'écran. */
+    .formation-page.application-page .login-brand-lockup {
+      grid-column: 1;
+    }
+    .formation-page.application-page .application-back-link {
+      grid-column: 2;
+      grid-row: 1;
+      align-self: center;
+      margin: 0;
+      padding: 0.6rem 0;
+    }
+    .formation-page.application-page .application-brand {
+      align-items: center;
+      padding: 12px 16px;
+    }
+    .formation-page.application-page .application-brand .login-brand-lockup {
+      margin: 0;
+    }
+    .formation-page.application-page .application-brand .brand-name {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .formation-page.application-page .page-header .eyebrow,
+    .formation-page.application-page .page-header .intro {
+      display: none;
+    }
+    .formation-page.application-page .stepper-current-label {
+      color: var(--ink);
+      font-size: 0.9rem;
+    }
+    .formation-page.application-page .section-index {
+      font-size: 0.875rem;
+    }
+    .formation-page.application-page .section-heading p,
+    .formation-page.application-page .review-list dt {
+      font-size: 0.875rem;
+    }
+    .formation-page.application-page .review-list dd {
+      font-size: 0.95rem;
+    }
+    .formation-page.application-page .form-footer .button {
+      height: auto;
+      min-height: 3rem;
+      line-height: 1.25;
+    }
+    .formation-page.application-page .form-footer .button-secondary {
+      flex: 0 0 auto;
+    }
+    /* Dernière étape : « Envoyer ma candidature » sur toute la largeur. */
+    .formation-page.application-page .form-footer:has([data-finish]:not([hidden])) {
+      flex-direction: column-reverse;
+      align-items: stretch;
     }
   }
 </style>

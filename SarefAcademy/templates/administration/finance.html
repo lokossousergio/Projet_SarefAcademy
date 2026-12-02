@@ -38,20 +38,25 @@
         <main class="app-main">
           <div class="page-head">
             <div>
-              <h1 class="page-title">Finance — Paiements par tranches</h1>
+              <h1 class="page-title">Finance — Paiements</h1>
               <p class="page-sub">
                 {% if vague %}
                   {{ vague.nom }}{% if vague.annee_academique %} · {{ vague.annee_academique }}{% endif %}
-                  {% if est_archivee %} · <span class="t-amber fw-semibold">archivée (lecture seule)</span>{% endif %}
+                  {% if est_archivee %} · <span class="fw-semibold">archivée · paiements toujours possibles</span>{% endif %}
                 {% else %}
-                  Aucune vague n’a encore été créée.
+                  Aucune vague en cours.
                 {% endif %}
               </p>
             </div>
             <div class="d-flex flex-wrap align-items-center gap-2">
-              {% if vagues %}{% include "partials/selecteur_vague.html" %}{% endif %}
-              {% if vague and not est_archivee %}
-              <button class="btn-s btn-primary-s" type="button" data-bs-toggle="modal" data-bs-target="#paiement" {% if not a_encaisser %}disabled title="Tous les étudiants sont soldés"{% endif %}>
+              {% if vague and not vague.est_courante %}
+              <a class="btn-s btn-line-s" href="{% url 'admin_vague_archive' vague.pk %}">
+                <i class="bi bi-arrow-left"></i>
+                Retour à la vague
+              </a>
+              {% endif %}
+              {% if vague %}
+              <button class="btn-s btn-primary-s" type="button" data-payer="" {% if not a_encaisser %}disabled title="Tous les étudiants sont soldés"{% endif %}>
                 <i class="bi bi-plus-lg"></i>
                 Enregistrer un paiement
               </button>
@@ -104,21 +109,20 @@
             </div>
           </div>
 
-          <!-- Plans de paiement des formations de la vague -->
-          {% if plans %}
-          <h2 class="s-card-title">Plans de paiement</h2>
+          <!-- Tarif actuel des formations de la vague -->
+          {% if tarifs %}
+          <h2 class="s-card-title">Tarifs des formations</h2>
           <div class="row g-3 mb-4">
-            {% for plan in plans %}
+            {% for tarif in tarifs %}
             <div class="col-md-6 col-xl-4">
               <div class="s-card s-card-pad h-100">
-                <span class="eyebrow-s">{{ plan.formation.nom }}</span>
+                <span class="eyebrow-s">{{ tarif.formation.nom }}</span>
                 <div class="fs-4 fw-bold">
-                  {{ plan.formation.prix|floatformat:"0g" }}
+                  {{ tarif.formation.prix|floatformat:"0g" }}
                   <small class="fs-6 text-secondary fw-normal">FCFA</small>
                 </div>
                 <div class="small text-secondary">
-                  {{ plan.nb_tranches }} tranche{{ plan.nb_tranches|pluralize }} de {{ plan.montant_tranche|floatformat:"0g" }} FCFA
-                  · {{ plan.nb_inscrits }} inscrit{{ plan.nb_inscrits|pluralize }}
+                  Tarif actuel · {{ tarif.nb_inscrits }} inscrit{{ tarif.nb_inscrits|pluralize }}
                 </div>
               </div>
             </div>
@@ -173,7 +177,7 @@
                     <td>
                       <div class="user-cell">
                         <span class="avatar">{{ inscription.etudiant.prenom|slice:":1"|upper }}{{ inscription.etudiant.nom|slice:":1"|upper }}</span>
-                        <b>{{ inscription.etudiant.prenom }} {{ inscription.etudiant.nom }}</b>
+                        <b>{{ inscription.etudiant.prenom }} {{ inscription.etudiant.nom }}</b>{% if inscription.etudiant.supprime_le %} <span class="s-badge b-archive">Compte supprimé</span>{% endif %}
                       </div>
                     </td>
                     <td>{{ inscription.formation.nom }}</td>
@@ -195,7 +199,12 @@
                       {% endif %}
                     </td>
                     <td class="text-end">
-                      <a class="link-s" href="{% url 'admin_vague_inscription' vague.pk inscription.pk %}">Dossier</a>
+                      <div class="d-flex justify-content-end align-items-center gap-2">
+                        {% if not inscription.finances.solde %}
+                        <button class="btn-s btn-soft-s btn-sm-s" type="button" data-payer="{{ inscription.pk }}">Payer</button>
+                        {% endif %}
+                        <a class="link-s" href="{% url 'admin_vague_inscription' vague.pk inscription.pk %}">Dossier</a>
+                      </div>
                     </td>
                   </tr>
                   {% empty %}
@@ -222,100 +231,18 @@
           {% else %}
           <section class="s-card p-5 text-center text-secondary">
             <i class="bi bi-calendar-x fs-2 d-block mb-2"></i>
-            Aucune vague n’existe encore.
+            Aucune vague n’est en cours.
             <a href="{% url 'admin_configuration_vague' %}">Configurer une vague</a>
+            ou ouvrir une autre vague dans
+            <a href="{% url 'admin_vagues' %}">Vagues &amp; années</a>.
           </section>
           {% endif %}
 
-          {% if vague and not est_archivee %}
-          <!-- Modale : enregistrer un paiement -->
-          <div class="modal fade" id="paiement" tabindex="-1" aria-labelledby="paiement-t" aria-hidden="true">
-            <div class="modal-dialog modal-dialog-centered modal-lg">
-              <form method="post" class="modal-content" style="border-radius: 20px; border: 0">
-                {% csrf_token %}
-                <input type="hidden" name="vague" value="{{ vague.pk }}" />
-                <div class="modal-header border-0 pb-0">
-                  <h2 class="modal-title fs-5 fw-bold d-flex align-items-center" id="paiement-t">
-                    <span class="stat-icon me-2"><i class="bi bi-cash-coin"></i></span>
-                    Enregistrer un paiement
-                  </h2>
-                  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
-                </div>
-                <div class="modal-body">
-                  <div class="row g-3">
-                    <div class="col-12">
-                      <label class="s-label" for="candidat">Étudiant <span class="t-red">*</span></label>
-                      <select id="candidat" name="candidat" class="s-input form-select" required>
-                        <option value="" disabled selected>Choisir un étudiant…</option>
-                        {% for i in a_encaisser %}
-                        <option value="{{ i.pk }}" data-tranches="{{ i.formation.nb_tranches|default:1 }}" data-reste="{{ i.finances.reste|floatformat:0 }}">
-                          {{ i.etudiant.prenom }} {{ i.etudiant.nom }} — {{ i.formation.nom }}
-                        </option>
-                        {% endfor %}
-                      </select>
-                      <small class="text-secondary d-block mt-1" id="resteInfo"></small>
-                    </div>
-                    <div class="col-md-4">
-                      <label class="s-label" for="tranche">Tranche n° <span class="t-red">*</span></label>
-                      <select id="tranche" name="tranche" class="s-input form-select" required>
-                        <option value="1">Tranche 1</option>
-                      </select>
-                    </div>
-                    <div class="col-md-4">
-                      <label class="s-label" for="montant">Montant (FCFA) <span class="t-red">*</span></label>
-                      <input id="montant" name="montant" type="number" min="1" step="1" class="s-input" placeholder="150000" required />
-                    </div>
-                    <div class="col-md-4">
-                      <label class="s-label" for="mode">Mode de paiement <span class="t-red">*</span></label>
-                      <select id="mode" name="mode" class="s-input form-select">
-                        {% for valeur, libelle in modes %}
-                        <option value="{{ valeur }}" {% if valeur == "mobile_money" %}selected{% endif %}>{{ libelle }}</option>
-                        {% endfor %}
-                      </select>
-                    </div>
-                    <div class="col-md-6">
-                      <label class="s-label" for="date">Date du paiement <span class="t-red">*</span></label>
-                      <input id="date" name="date" type="date" class="s-input" value="{{ aujourdhui|date:'Y-m-d' }}" required />
-                    </div>
-                    <div class="col-md-6">
-                      <label class="s-label">Vague</label>
-                      <input class="s-input" value="{{ vague.nom }}" disabled />
-                    </div>
-                  </div>
-                </div>
-                <div class="modal-footer border-0 pt-0">
-                  <button type="button" class="btn-s btn-line-s" data-bs-dismiss="modal">Annuler</button>
-                  <button type="submit" class="btn-s btn-primary-s">Enregistrer le paiement</button>
-                </div>
-              </form>
-            </div>
-          </div>
-          {% endif %}
         </main>
       </div>
     </div>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    <script>
-      // Adapte la liste des tranches et affiche le reste à payer de l’étudiant choisi.
-      (function () {
-        const choix = document.getElementById("candidat");
-        if (!choix) return;
-        const tranche = document.getElementById("tranche");
-        const info = document.getElementById("resteInfo");
-        const montant = document.getElementById("montant");
-        choix.addEventListener("change", function () {
-          const option = choix.selectedOptions[0];
-          const nb = parseInt(option.dataset.tranches || "1", 10);
-          tranche.innerHTML = "";
-          for (let n = 1; n <= nb; n++) {
-            tranche.add(new Option("Tranche " + n, n));
-          }
-          const reste = Number(option.dataset.reste || 0);
-          montant.max = reste;
-          info.textContent = "Reste à payer : " + reste.toLocaleString("fr-FR") + " FCFA";
-        });
-      })();
-    </script>
+    {% if vague %}{% include "partials/modale_paiement.html" %}{% endif %}
     <script src="{% static 'js/espace.js' %}" defer></script>
   </body>
 </html>

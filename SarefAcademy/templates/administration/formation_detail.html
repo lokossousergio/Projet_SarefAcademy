@@ -27,8 +27,8 @@
     <link rel="stylesheet" href="/static/css/espace.css" />
     <style>
       .module-modal-dialog { max-width: 600px; }
-      .module-modal-content { overflow: hidden; border: 1px solid #e3e9f5 !important; border-radius: 1.15rem !important; box-shadow: 0 24px 70px rgba(15, 23, 42, .2); }
-      .module-modal-header { padding: 1.4rem 1.5rem 1.1rem; border-bottom: 1px solid #edf0f6; }
+      .module-modal-content { overflow: hidden; border: 1px solid #cbd5e1 !important; border-radius: 1.15rem !important; box-shadow: 0 24px 70px rgba(15, 23, 42, .2); }
+      .module-modal-header { padding: 1.4rem 1.5rem 1.1rem; border-bottom: 1px solid #cbd5e1; }
       .module-modal-icon { display: grid; width: 42px; height: 42px; place-items: center; border-radius: 12px; background: #ebeffd; color: #335cec; font-size: 1.2rem; }
       .module-modal-body { padding: 1.4rem 1.5rem; }
       .module-modal-footer { padding: 0 1.5rem 1.5rem; }
@@ -1363,11 +1363,11 @@
                   </div>
                   <div class="info-row">
                     <span>Prix</span>
-                    <b>{{ formation.prix }} FCFA</b>
+                    <b>{{ formation.prix|floatformat:"0g" }} FCFA</b>
                   </div>
                   <div class="info-row">
-                    <span>Tranches</span>
-                    <b>{{ formation.nb_tranches }} tranche(s)</b>
+                    <span>Modules créés / prévus</span>
+                    <b>{{ nb_modules }} / {{ formation.nb_modules_prevus|default_if_none:"à renseigner" }}</b>
                   </div>
                   <div class="info-row">
                     <span>Formateur(s)</span>
@@ -1775,7 +1775,7 @@
                         value="{% if formation_edit_data %}{{ formation_edit_data.nom }}{% else %}{{ formation.nom }}{% endif %}"
                       />
                     </div>
-                    <div class="col-md-4">
+                    <div class="col-md-6">
                       <label class="s-label" for="edit-formation-duree">
                         Durée (mois)
                       </label>
@@ -1790,7 +1790,7 @@
                         value="{% if formation_edit_data %}{{ formation_edit_data.duree }}{% else %}{{ formation.duree }}{% endif %}"
                       />
                     </div>
-                    <div class="col-md-4">
+                    <div class="col-md-6">
                       <label class="s-label" for="edit-formation-prix">
                         Prix total (FCFA)
                       </label>
@@ -1802,23 +1802,26 @@
                         min="0"
                         step="0.01"
                         required
-                        value="{% if formation_edit_data %}{{ formation_edit_data.prix }}{% else %}{{ formation.prix }}{% endif %}"
+                        value="{% if formation_edit_data %}{{ formation_edit_data.prix }}{% else %}{{ formation.prix|floatformat:'2u' }}{% endif %}"
                       />
                     </div>
-                    <div class="col-md-4">
-                      <label class="s-label" for="edit-formation-tranches">
-                        Nombre de tranches
+                    <div class="col-12">
+                      <label class="s-label" for="edit-formation-modules">
+                        Nombre de modules prévus
                       </label>
                       <input
                         class="s-input"
-                        id="edit-formation-tranches"
-                        name="nb_tranches"
+                        id="edit-formation-modules"
+                        name="nb_modules_prevus"
                         type="number"
-                        min="1"
+                        min="{% if nb_modules %}{{ nb_modules }}{% else %}1{% endif %}"
+                        max="100"
                         step="1"
+                        placeholder="Ex. 6"
                         required
-                        value="{% if formation_edit_data %}{{ formation_edit_data.nb_tranches }}{% else %}{{ formation.nb_tranches }}{% endif %}"
+                        value="{% if formation_edit_data %}{{ formation_edit_data.nb_modules_prevus }}{% else %}{{ formation.nb_modules_prevus|default_if_none:'' }}{% endif %}"
                       />
+                      <small class="text-secondary">Total sur toute la formation, y compris les modules ajoutés plus tard. Sert à calculer la progression.</small>
                     </div>
                     <div class="col-md-6">
                       <label class="s-label" for="edit-formation-statut">

@@ -62,12 +62,12 @@ class Command(BaseCommand):
 
         web, _ = Formation.objects.get_or_create(
             nom="Développement Web — démonstration",
-            defaults={"duree": 4, "prix": "120000.00", "nb_tranches": 3,
+            defaults={"duree": 4, "prix": "120000.00", "nb_modules_prevus": 4,
                       "description": "Parcours d'exemple pour découvrir la création de sites web.", "statut": "active"},
         )
         marketing, _ = Formation.objects.get_or_create(
             nom="Marketing Digital — démonstration",
-            defaults={"duree": 3, "prix": "90000.00", "nb_tranches": 3,
+            defaults={"duree": 3, "prix": "90000.00", "nb_modules_prevus": 4,
                       "description": "Exemple de formation et de candidature en attente.", "statut": "active"},
         )
         module_web, _ = Modules.objects.get_or_create(
@@ -122,17 +122,18 @@ class Command(BaseCommand):
                       "duree": 18, "est_active": False},
         )
 
-        student, _ = Etudiants.objects.get_or_create(
+        student, _ = Etudiants.actifs.get_or_create(
             email="aicha.demo@example.com",
             defaults={"nom": "Mensah", "prenom": "Aïcha", "telephone": "+229 90 00 00 01", "niveau_etudes": "Licence"},
         )
-        pending_student, _ = Etudiants.objects.get_or_create(
+        pending_student, _ = Etudiants.actifs.get_or_create(
             email="paul.demo@example.com",
             defaults={"nom": "Adjovi", "prenom": "Paul", "telephone": "+229 90 00 00 02", "niveau_etudes": "Baccalauréat"},
         )
         accepted, _ = Candidats.objects.get_or_create(
             etudiant=student, formation=web, configVague=vague,
-            defaults={"motif_inscription": "Je souhaite apprendre à créer des sites web.", "statut": "accepte", "date_decision": now},
+            defaults={"motif_inscription": "Je souhaite apprendre à créer des sites web.", "statut": "accepte", "date_decision": now,
+                      "prix_inscription": web.prix},
         )
         Candidats.objects.get_or_create(
             etudiant=pending_student, formation=marketing, configVague=vague,
@@ -151,10 +152,11 @@ class Command(BaseCommand):
         jean.formations.add(marketing)
         self.ensure_formateur_account(jean)
         ChapitreTermine.objects.get_or_create(candidats=accepted, chapitre=chapter)
-        Paiement.objects.get_or_create(
-            candidats=accepted, tranche=1,
-            defaults={"configVague": vague, "formation": web, "montant": "40000.00", "date": now, "mode": "mobile_money"},
-        )
+        if not Paiement.objects.filter(candidats=accepted).exists():
+            Paiement.objects.create(
+                candidats=accepted, configVague=vague, formation=web,
+                montant="40000.00", date=now, mode="mobile_money",
+            )
         self.stdout.write(self.style.SUCCESS("Données de démonstration ajoutées (ou déjà présentes)."))
 
     def ensure_formateur_account(self, formateur):

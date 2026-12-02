@@ -40,11 +40,10 @@ urlpatterns = [
     path('etudiant/', views.etudiant_dashboard, name='etudiant_dashboard'),
     path('etudiant/formations/', views.etudiant_formations, name='etudiant_formations'),
     path('etudiant/formations/<int:pk>/', views.etudiant_formation_detail, name='etudiant_formation_detail'),
-    path('etudiant/modules/', views.etudiant_modules, name='etudiant_modules'),
+    path('etudiant/candidatures/<int:pk>/annuler/', views.etudiant_annuler_candidature, name='etudiant_annuler_candidature'),
     path('etudiant/modules/<int:pk>/', views.etudiant_module_detail, name='etudiant_module_detail'),
     path('etudiant/paiements/', views.etudiant_paiements, name='etudiant_paiements'),
     path('etudiant/profil/', views.etudiant_profil, name='etudiant_profil'),
-    path('etudiant/parametres/', views.etudiant_parametres, name='etudiant_parametres'),
 
     # ===== Espace Administration =====
     path('configuration-initiale/', views.admin_configuration_initiale, name='admin_configuration_initiale'),

@@ -73,7 +73,7 @@
       .org-stat {
         height: 100%;
         padding: 19px 21px;
-        border: 1px solid #e8ebf3;
+        border: 1px solid #cbd5e1;
         border-radius: 17px;
         background: #fff;
         box-shadow: 0 5px 18px rgba(22, 36, 82, 0.035);
@@ -82,7 +82,7 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        color: #69748c;
+        color: var(--ink-mute);
         font-size: 0.82rem;
         font-weight: 600;
       }
@@ -105,7 +105,7 @@
       }
       .org-stat-note {
         margin-top: 6px;
-        color: #778198;
+        color: var(--ink-mute);
         font-size: 0.78rem;
       }
       .org-section-title {
@@ -123,13 +123,13 @@
       }
       .org-section-title p {
         margin: 4px 0 0;
-        color: #748097;
+        color: var(--ink-mute);
         font-size: 0.84rem;
       }
       .org-step {
         height: 100%;
         padding: 19px;
-        border: 1px solid #e8ebf3;
+        border: 1px solid #cbd5e1;
         border-radius: 17px;
         background: #fff;
         box-shadow: 0 5px 18px rgba(22, 36, 82, 0.035);
@@ -173,7 +173,7 @@
       .org-step p {
         min-height: 60px;
         margin: 0 0 17px;
-        color: #758097;
+        color: var(--ink-mute);
         font-size: 0.82rem;
         line-height: 1.6;
       }
@@ -200,7 +200,7 @@
       .org-course-name small {
         display: block;
         margin-top: 4px;
-        color: #78839a;
+        color: var(--ink-mute);
       }
       @media (max-width: 575.98px) {
         .org-intro {
@@ -360,7 +360,7 @@
                 </div>
                 <h3 class="h6 fw-bold">Créer la formation</h3>
                 <p class="small text-secondary">
-                  Nom, durée, prix, nombre de tranches et lien WhatsApp.
+                  Nom, durée, prix, nombre de modules prévus et lien WhatsApp.
                 </p>
                 <a
                   class="btn-s btn-soft-s btn-sm-s"
@@ -463,10 +463,11 @@
                     <td class="org-course-name">
                       <b>{{ formation.nom }}</b>
                       <small>
-                        {{ formation.duree }} mois · {{ formation.prix }} FCFA
+                        {{ formation.duree }} mois · {{ formation.prix|floatformat:"0g" }} FCFA
                       </small>
                     </td>
                     <td>
+                      <div>
                       <span class="fw-semibold">
                         {{ formation.modules.count }}
                       </span>
@@ -475,8 +476,10 @@
                         {{ formation.nombre_chapitres }}
                       </span>
                       <span class="text-secondary">chapitres</span>
+                      </div>
                     </td>
                     <td>
+                      <div>
                       {% for formateur in formation.formateurs.all %}
                       <span class="d-block">
                         {{ formateur.prenom }} {{ formateur.nom }}
@@ -484,6 +487,7 @@
                       {% empty %}
                       <span class="text-secondary">Non attribué</span>
                       {% endfor %}
+                      </div>
                     </td>
                     <td>
                       <span

@@ -81,7 +81,7 @@
                   </a>
                 </div>
                 <div class="table-responsive">
-                  <table class="s-table">
+                  <table class="s-table s-table-stack">
                     <thead>
                       <tr>
                         <th>Formation</th>
@@ -95,19 +95,19 @@
                       <tr>
                         <td>
                           <b>{{ f.nom }}</b>
-                          <small class="text-secondary d-block">{{ f.duree }} mois · {{ f.prix }} FCFA</small>
+                          <small class="text-secondary d-block">{{ f.duree }} mois · {{ f.prix|floatformat:"0g" }} FCFA</small>
                         </td>
-                        <td>
+                        <td data-label="Modules">
                           <span class="badge bg-light text-dark border">
                             {{ f.modules.count }} module{{ f.modules.count|pluralize }}
                           </span>
                         </td>
-                        <td>
+                        <td data-label="Statut">
                           <span class="s-badge {% if f.statut == 'active' %}b-actif{% elif f.statut == 'brouillon' %}b-brouillon{% else %}b-archive{% endif %}">
                             {{ f.get_statut_display }}
                           </span>
                         </td>
-                        <td class="text-end">
+                        <td class="text-end" data-label="">
                           <a
                             class="btn-s btn-primary-s btn-sm-s"
                             href="{% url 'formateur_formation_detail' f.pk %}"

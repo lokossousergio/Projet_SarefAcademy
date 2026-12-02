@@ -106,7 +106,6 @@
                       <tr>
                         <th>Date</th>
                         <th>Formation</th>
-                        <th>Tranche</th>
                         <th>Montant</th>
                         <th>Mode</th>
                       </tr>
@@ -115,14 +114,20 @@
                       {% for paiement in paiements %}
                       <tr>
                         <td>{{ paiement.date|date:"d/m/Y" }}</td>
-                        <td>{{ paiement.formation.nom }}</td>
-                        <td>{{ paiement.tranche }}</td>
-                        <td class="fw-semibold">{{ paiement.montant }} FCFA</td>
+                        <td>
+                          {{ paiement.formation.nom }}
+                          {% if paiement.annule_le %}
+                          <small class="d-block text-danger">Paiement annulé, non compté</small>
+                          {% elif paiement.candidats.statut != 'accepte' %}
+                          <small class="d-block text-secondary">Non compté dans les totaux (candidature non acceptée)</small>
+                          {% endif %}
+                        </td>
+                        <td class="fw-semibold {% if paiement.annule_le %}text-decoration-line-through text-secondary{% endif %}">{{ paiement.montant }} FCFA</td>
                         <td>{{ paiement.get_mode_display }}</td>
                       </tr>
                       {% empty %}
                       <tr>
-                        <td colspan="5" class="text-center py-5">
+                        <td colspan="4" class="text-center py-5">
                           <i
                             class="bi bi-receipt fs-2 text-primary d-block mb-2"
                           ></i>
@@ -147,11 +152,19 @@
                   <div class="d-flex justify-content-between gap-2">
                     <b>{{ candidat.formation.nom }}</b>
                     <span class="small text-secondary">
-                      {{ candidat.formation.prix }} FCFA
+                      {{ candidat.finances.prix }} FCFA
                     </span>
                   </div>
                   <div class="small text-secondary mt-1">
-                    {{ candidat.paiements.count }} paiement(s) enregistré(s)
+                    {{ candidat.nb_paiements }} paiement(s) enregistré(s)
+                  </div>
+                  <div class="info-row pb-0">
+                    <span>Payé</span>
+                    <b>{{ candidat.finances.total_paye }} FCFA</b>
+                  </div>
+                  <div class="info-row pb-0">
+                    <span>Reste à payer</span>
+                    <b>{{ candidat.finances.reste }} FCFA</b>
                   </div>
                 </div>
                 {% empty %}

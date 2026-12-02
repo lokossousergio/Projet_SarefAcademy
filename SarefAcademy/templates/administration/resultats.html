@@ -42,15 +42,20 @@
               <p class="page-sub">
                 {% if vague %}
                   {{ vague.nom }}{% if vague.annee_academique %} · {{ vague.annee_academique }}{% endif %}
-                  {% if est_archivee %} · <span class="t-amber fw-semibold">archivée (lecture seule)</span>{% else %} · saisissez la décision finale et déposez l’attestation{% endif %}
+                  {% if est_archivee %} · <span class="fw-semibold">archivée · résultats manquants et attestations toujours possibles</span>{% else %} · saisissez la décision finale et déposez l’attestation{% endif %}
                 {% else %}
-                  Aucune vague n’a encore été créée.
+                  Aucune vague en cours.
                 {% endif %}
               </p>
             </div>
             <div class="d-flex flex-wrap align-items-center gap-2">
-              {% if vagues %}{% include "partials/selecteur_vague.html" %}{% endif %}
-              {% if vague and not est_archivee and toutes_inscriptions %}
+              {% if vague and not vague.est_courante %}
+              <a class="btn-s btn-line-s" href="{% url 'admin_vague_archive' vague.pk %}">
+                <i class="bi bi-arrow-left"></i>
+                Retour à la vague
+              </a>
+              {% endif %}
+              {% if vague and inscriptions_modifiables %}
               <button class="btn-s btn-primary-s" type="button" data-saisir-resultat>
                 <i class="bi bi-plus-lg"></i>
                 Saisir un résultat
@@ -130,7 +135,7 @@
                     <td>
                       <div class="user-cell">
                         <span class="avatar">{{ inscription.etudiant.prenom|slice:":1"|upper }}{{ inscription.etudiant.nom|slice:":1"|upper }}</span>
-                        <b>{{ inscription.etudiant.prenom }} {{ inscription.etudiant.nom }}</b>
+                        <b>{{ inscription.etudiant.prenom }} {{ inscription.etudiant.nom }}</b>{% if inscription.etudiant.supprime_le %} <span class="s-badge b-archive">Compte supprimé</span>{% endif %}
                       </div>
                     </td>
                     <td>{{ inscription.formation.nom }}</td>
@@ -154,7 +159,7 @@
                       {% endif %}
                     </td>
                     <td class="text-end text-nowrap">
-                      {% if not est_archivee %}
+                      {% if inscription.resultat_modifiable %}
                       <button
                         class="btn-s btn-soft-s btn-sm-s"
                         type="button"
@@ -162,7 +167,7 @@
                         data-candidat="{{ inscription.pk }}"
                         data-decision="{{ inscription.dernier_resultat.decision|default:'' }}"
                       >
-                        {% if not inscription.dernier_resultat %}Saisir{% elif inscription.statut_resultat == "admis" and not inscription.dernier_resultat.attestation %}Téléverser{% else %}Modifier{% endif %}
+                        {% if not inscription.dernier_resultat %}Saisir{% elif inscription.statut_resultat == "admis" and not inscription.dernier_resultat.attestation %}Téléverser{% elif est_archivee and inscription.dernier_resultat %}Attestation{% else %}Modifier{% endif %}
                       </button>
                       {% endif %}
                       <a class="link-s ms-2" href="{% url 'admin_vague_inscription' vague.pk inscription.pk %}">Dossier</a>
@@ -192,102 +197,18 @@
           {% else %}
           <section class="s-card p-5 text-center text-secondary">
             <i class="bi bi-calendar-x fs-2 d-block mb-2"></i>
-            Aucune vague n’existe encore.
+            Aucune vague n’est en cours.
             <a href="{% url 'admin_configuration_vague' %}">Configurer une vague</a>
+            ou ouvrir une autre vague dans
+            <a href="{% url 'admin_vagues' %}">Vagues &amp; années</a>.
           </section>
           {% endif %}
 
-          {% if vague and not est_archivee %}
-          <!-- Modale : saisir / modifier un résultat -->
-          <div class="modal fade" id="res" tabindex="-1" aria-labelledby="res-t" aria-hidden="true">
-            <div class="modal-dialog modal-dialog-centered modal-lg">
-              <form method="post" enctype="multipart/form-data" class="modal-content" style="border-radius: 20px; border: 0">
-                {% csrf_token %}
-                <input type="hidden" name="vague" value="{{ vague.pk }}" />
-                <div class="modal-header border-0 pb-0">
-                  <h2 class="modal-title fs-5 fw-bold d-flex align-items-center" id="res-t">
-                    <span class="stat-icon me-2"><i class="bi bi-award"></i></span>
-                    Saisir un résultat
-                  </h2>
-                  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
-                </div>
-                <div class="modal-body">
-                  <div class="row g-3">
-                    <div class="col-12">
-                      <label class="s-label" for="candidat">Étudiant <span class="t-red">*</span></label>
-                      <select id="candidat" name="candidat" class="s-input form-select" required>
-                        <option value="" disabled selected>Choisir un étudiant…</option>
-                        {% for i in toutes_inscriptions %}
-                        <option value="{{ i.pk }}">{{ i.etudiant.prenom }} {{ i.etudiant.nom }} — {{ i.formation.nom }} ({{ i.progression }} %)</option>
-                        {% endfor %}
-                      </select>
-                    </div>
-                    <div class="col-md-6">
-                      <label class="s-label" for="decision">Décision <span class="t-red">*</span></label>
-                      <select id="decision" name="decision" class="s-input form-select" required>
-                        {% for valeur, libelle in decisions %}
-                        <option value="{{ valeur }}">{{ libelle }}</option>
-                        {% endfor %}
-                      </select>
-                    </div>
-                    <div class="col-12" id="blocAttestation">
-                      <label class="s-label">Attestation (PDF, facultative)</label>
-                      <label class="drop">
-                        <i class="bi bi-file-earmark-arrow-up"></i>
-                        <b id="nomAttestation">Téléverser l’attestation</b>
-                        <small>Uniquement pour un étudiant admis · PDF · 5 Mo maximum</small>
-                        <input type="file" name="attestation" id="attestation" accept="application/pdf" class="visually-hidden" />
-                      </label>
-                    </div>
-                  </div>
-                </div>
-                <div class="modal-footer border-0 pt-0">
-                  <button type="button" class="btn-s btn-line-s" data-bs-dismiss="modal">Annuler</button>
-                  <button type="submit" class="btn-s btn-primary-s">Enregistrer</button>
-                </div>
-              </form>
-            </div>
-          </div>
-          {% endif %}
         </main>
       </div>
     </div>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    <script>
-      // Ouvre la modale de résultat, pré-remplie avec l’étudiant et la décision de la ligne.
-      (function () {
-        const modale = document.getElementById("res");
-        if (!modale) return;
-        const choix = document.getElementById("candidat");
-        const decision = document.getElementById("decision");
-        const blocAttestation = document.getElementById("blocAttestation");
-        const fichier = document.getElementById("attestation");
-        const nomFichier = document.getElementById("nomAttestation");
-
-        // L’attestation n’a de sens que pour un étudiant admis.
-        function majAttestation() {
-          const admis = decision.value === "admis";
-          blocAttestation.hidden = !admis;
-          if (!admis) { fichier.value = ""; nomFichier.textContent = "Téléverser l’attestation"; }
-        }
-        decision.addEventListener("change", majAttestation);
-        fichier.addEventListener("change", function () {
-          nomFichier.textContent = fichier.files.length ? fichier.files[0].name : "Téléverser l’attestation";
-        });
-
-        document.querySelectorAll("[data-saisir-resultat]").forEach(function (bouton) {
-          bouton.addEventListener("click", function () {
-            choix.value = bouton.dataset.candidat || "";
-            if (!choix.value) choix.selectedIndex = 0;
-            decision.value = bouton.dataset.decision || "admis";
-            fichier.value = "";
-            nomFichier.textContent = "Téléverser l’attestation";
-            majAttestation();
-            bootstrap.Modal.getOrCreateInstance(modale).show();
-          });
-        });
-      })();
-    </script>
+    {% if vague %}{% include "partials/modale_resultat.html" %}{% endif %}
     <script src="{% static 'js/espace.js' %}" defer></script>
   </body>
 </html>

@@ -10,9 +10,7 @@ from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.core.validators import validate_email
 from django.db import IntegrityError
-from decimal import ROUND_DOWN, Decimal
-
-from django.db.models import Count, Q, Sum
+from django.db.models import Count, F, Q, Sum
 from django.db.models.functions import Coalesce
 from django.db import transaction
 from django.http import HttpResponse
@@ -22,6 +20,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 import csv
 import secrets
 import re
+import uuid
 from functools import wraps
 from datetime import datetime, timedelta
 from decimal import Decimal, InvalidOperation
@@ -67,7 +66,7 @@ def etudiant_requis(view):
             login_url = reverse("connexion-etudiant")
             return redirect(f"{login_url}?next={quote(next_url)}")
         try:
-            request.etudiant = Etudiants.objects.get(pk=etudiant_id)
+            request.etudiant = Etudiants.actifs.get(pk=etudiant_id)
         except Etudiants.DoesNotExist:
             # On retire seulement la connexion étudiant (pas celle de l'admin/formateur).
             request.session.pop("etudiant_id", None)
@@ -130,15 +129,197 @@ def _formateur_connecte(request):
 
 
 def _formation_en_cours(etudiant, exclure_candidature_id=None):
-    """Retourne l'inscription acceptée la plus récente sans résultat final."""
+    """Retourne l'inscription acceptée la plus récente sans résultat final valable.
+
+    Une admission suspendue pour impayé ne termine pas la formation.
+    """
     inscriptions = Candidats.objects.filter(
         etudiant=etudiant,
         statut="accepte",
+    ).select_related("formation").order_by("-date_candidature")
+    if exclure_candidature_id is not None:
+        inscriptions = inscriptions.exclude(pk=exclure_candidature_id)
+    return next((i for i in _ajouter_resultats(inscriptions) if i.dernier_resultat is None), None)
+
+
+def _candidature_en_attente(etudiant, exclure_candidature_id=None):
+    """Retourne la candidature en attente la plus récente, toutes vagues confondues."""
+    candidatures = Candidats.objects.filter(
+        etudiant=etudiant,
+        statut="en_attente",
         resultat__isnull=True,
     ).select_related("formation")
     if exclure_candidature_id is not None:
-        inscriptions = inscriptions.exclude(pk=exclure_candidature_id)
-    return inscriptions.order_by("-date_candidature").first()
+        candidatures = candidatures.exclude(pk=exclure_candidature_id)
+    return candidatures.order_by("-date_candidature").first()
+
+
+def _motif_blocage_candidature(etudiant):
+    """Explique pourquoi l'étudiant ne peut pas postuler, ou retourne None.
+
+    Règle : pas de candidature si le compte est bloqué, si une formation est
+    en cours ou si une autre candidature est en attente (sauf si elle est annulée).
+    """
+    if etudiant.est_bloque:
+        return "Votre compte est bloqué : vous ne pouvez pas postuler. Contactez l’administration."
+    en_cours = _formation_en_cours(etudiant)
+    if en_cours:
+        return (
+            f"Vous suivez actuellement la formation « {en_cours.formation.nom} ». "
+            "Terminez-la avant de candidater à une autre formation."
+        )
+    en_attente = _candidature_en_attente(etudiant)
+    if en_attente:
+        return (
+            f"Votre candidature à « {en_attente.formation.nom} » est déjà en attente. "
+            "Annulez-la depuis « Mes formations » pour pouvoir postuler à une autre formation."
+        )
+    return None
+
+
+def _calculer_progressions(inscriptions):
+    """Ajoute à chaque inscription sa progression, calculée en modules.
+
+    - modules_termines : nombre de modules terminés par l'étudiant ;
+    - modules_total : nombre de modules prévus ou, s'il n'est pas renseigné,
+      nombre de modules déjà créés ;
+    - progression : pourcentage, toujours affiché (0 s'il n'y a aucun module).
+
+    Un module est terminé s'il est publié, si tous ses chapitres sont publiés
+    et si l'étudiant les a tous terminés. Un chapitre en brouillon signifie
+    donc que le module n'est pas encore complet.
+    Si plus de modules que prévu ont été créés, le nombre réel sert de total :
+    la progression ne dépasse jamais 100 %.
+    """
+    inscriptions = list(inscriptions)
+
+    # Contenu des formations concernées, chargé en deux requêtes.
+    modules_par_formation = {}
+    for module in Modules.objects.filter(
+        formation_id__in={i.formation_id for i in inscriptions}
+    ).prefetch_related("chapitres"):
+        modules_par_formation.setdefault(module.formation_id, []).append(module)
+
+    # Pour chaque formation : les chapitres à terminer dans chaque module complet.
+    chapitres_requis = {}
+    for formation_id, modules in modules_par_formation.items():
+        chapitres_requis[formation_id] = []
+        for module in modules:
+            chapitres = module.chapitres.all()
+            if module.est_active and chapitres and all(c.est_active for c in chapitres):
+                chapitres_requis[formation_id].append({c.pk for c in chapitres})
+
+    # Chapitres terminés de toutes les inscriptions, en une seule requête.
+    termines = {}
+    for candidat_id, chapitre_id in ChapitreTermine.objects.filter(
+        candidats_id__in=[i.pk for i in inscriptions]
+    ).values_list("candidats_id", "chapitre_id"):
+        termines.setdefault(candidat_id, set()).add(chapitre_id)
+
+    for inscription in inscriptions:
+        faits = termines.get(inscription.pk, set())
+        inscription.modules_termines = sum(
+            1 for requis in chapitres_requis.get(inscription.formation_id, []) if requis <= faits
+        )
+        prevus = inscription.formation.nb_modules_prevus
+        total = max(prevus or 0, len(modules_par_formation.get(inscription.formation_id, [])))
+        inscription.modules_total = total
+        inscription.progression = round(inscription.modules_termines * 100 / total) if total else 0
+    return inscriptions
+
+
+def _message_module_ajoute(formation):
+    """Message après l'ajout d'un module (admin et formateur).
+
+    Au-delà du nombre prévu, le total réel augmente et la progression peut
+    baisser : on prévient pour que l'administration corrige ce nombre.
+    """
+    message = "Le module a été ajouté à cette formation."
+    prevus = formation.nb_modules_prevus
+    nb_crees = formation.modules.count()
+    if prevus and nb_crees > prevus:
+        message += (
+            f" Attention : la formation compte maintenant {nb_crees} modules pour {prevus} prévu(s). "
+            "La progression des étudiants peut baisser : l’administration doit mettre à jour "
+            "le nombre de modules prévus."
+        )
+    return message
+
+
+def _lire_nb_modules_prevus(valeur, nb_modules_crees=0):
+    """Valide le nombre de modules prévus. Retourne (nombre, message d'erreur)."""
+    try:
+        nombre = int(valeur)
+    except (ValueError, TypeError):
+        return None, "Indiquez le nombre de modules prévus (nombre entier)."
+    if not 1 <= nombre <= 100:
+        return None, "Le nombre de modules prévus doit être compris entre 1 et 100."
+    if nombre < nb_modules_crees:
+        return None, (
+            f"Cette formation contient déjà {nb_modules_crees} modules : "
+            "le nombre de modules prévus ne peut pas être inférieur."
+        )
+    return nombre, None
+
+
+def _verrouiller_vague(vague_id):
+    """Verrouille une vague jusqu'à la fin de la transaction et la retourne.
+
+    SQLite ignore select_for_update() : une écriture sans effet prend le
+    verrou. À appeler en premier dans la transaction, avant toute lecture.
+    """
+    if not ConfigVague.objects.filter(pk=vague_id).update(nom=F("nom")):
+        return None
+    return ConfigVague.objects.get(pk=vague_id)
+
+
+def _est_archivee(vague):
+    """Indique si la vague est archivée.
+
+    L'archivage fige les candidatures, les dates et les décisions finales, mais
+    jamais les paiements : un étudiant doit toujours pouvoir solder sa formation.
+    """
+    return Archive.objects.filter(configVague=vague).exists()
+
+
+def _lire_dates_vague(texte_debut, texte_fin, annee_academique):
+    """Valide les dates de la formation. Retourne (début, fin, liste d'erreurs).
+
+    La période va du début du premier jour à la fin du dernier jour.
+    """
+    try:
+        debut = datetime.strptime(texte_debut, "%Y-%m-%d").date()
+        fin = datetime.strptime(texte_fin, "%Y-%m-%d").date()
+    except ValueError:
+        return None, None, ["Choisissez une date d’ouverture et une date de clôture valides."]
+    erreurs = []
+    if fin < debut:
+        erreurs.append("La date de clôture doit être égale ou postérieure à la date d’ouverture.")
+    annee = re.fullmatch(r"(\d{4})-(\d{4})", annee_academique or "")
+    if annee and debut.year not in (int(annee.group(1)), int(annee.group(2))):
+        erreurs.append(f"La date d’ouverture ne correspond pas à l’année académique {annee_academique}.")
+    return (
+        timezone.make_aware(datetime.combine(debut, datetime.min.time())),
+        timezone.make_aware(datetime.combine(fin, datetime.max.time())),
+        erreurs,
+    )
+
+
+def _candidatures_a_gerer(vague_courante):
+    """Candidatures de la vague en cours, et celles en attente des vagues en suivi."""
+    filtre = Q(statut="en_attente") & ~Q(configVague__in=Archive.objects.values("configVague"))
+    if vague_courante:
+        filtre |= Q(configVague=vague_courante)
+    return _sans_attentes_supprimees(Candidats.objects.filter(filtre))
+
+
+def _sans_attentes_supprimees(candidatures):
+    """Retire les candidatures en attente dont l'étudiant a supprimé son compte.
+
+    Il n'y a plus de décision à prendre. Elles restent en base et visibles
+    dans la fiche de l'étudiant, côté administration.
+    """
+    return candidatures.exclude(statut="en_attente", etudiant__supprime_le__isnull=False)
 
 
 def formateur_requis(view):
@@ -303,22 +484,42 @@ def changer_mot_de_passe(request):
 # -----------------------------------------------------------------------------
 
 def candidature_formation(request):
-    """Crée si nécessaire le compte étudiant et enregistre sa candidature."""
+    """Enregistre une candidature, de deux façons :
+
+    - étudiant connecté : son compte en session est utilisé, le formulaire ne
+      redemande pas ses informations ;
+    - visiteur : le formulaire les demande, et le compte est créé en même temps
+      que la candidature. Une adresse déjà utilisée par un compte non supprimé
+      (même bloqué) est refusée.
+    """
     etudiant = None
     etudiant_id = request.session.get("etudiant_id")
     if etudiant_id:
-        etudiant = Etudiants.objects.filter(pk=etudiant_id).first()
+        etudiant = Etudiants.actifs.filter(pk=etudiant_id).first()
         if etudiant is None:
             request.session.pop("etudiant_id", None)
     formation_en_cours = _formation_en_cours(etudiant) if etudiant else None
+    candidature_en_attente = _candidature_en_attente(etudiant) if etudiant else None
 
     if request.method == "POST":
-        if formation_en_cours:
-            messages.error(
+        # Formulaire affiché à un étudiant connecté, mais session terminée depuis :
+        # il n'a pas les champs du compte, il doit donc se reconnecter. Ses réponses
+        # sont gardées (sauf le CV, qu'un navigateur ne peut pas conserver).
+        if request.POST.get("compte_connecte") == "1" and not etudiant:
+            request.session["candidature_form_data"] = {
+                champ: request.POST.get(champ, "").strip()
+                for champ in ("formation", "motivation", "niveau_etudes")
+            }
+            messages.warning(
                 request,
-                f"Vous suivez actuellement la formation « {formation_en_cours.formation.nom} ». "
-                "Terminez-la avant de candidater à une autre formation.",
+                "Votre session a expiré. Reconnectez-vous, puis ajoutez à nouveau votre CV "
+                "pour envoyer votre candidature.",
             )
+            return redirect(f"{reverse('connexion-etudiant')}?next={quote(reverse('candidature-formation'))}")
+
+        motif_blocage = _motif_blocage_candidature(etudiant) if etudiant else None
+        if motif_blocage:
+            messages.error(request, motif_blocage)
             return redirect("candidature-formation")
 
         donnees = {
@@ -347,16 +548,15 @@ def candidature_formation(request):
                 except ValidationError:
                     erreurs.append("Saisissez une adresse e-mail valide.")
                 else:
-                    if Etudiants.objects.filter(email__iexact=donnees["email"]).exists():
+                    if Etudiants.actifs.filter(email__iexact=donnees["email"]).exists():
                         erreurs.append("Cette adresse e-mail possède déjà un compte. Connectez-vous pour candidater.")
             if not mot_de_passe_valide(mot_de_passe):
                 erreurs.append("Le mot de passe doit contenir au moins 8 caractères, une lettre et un chiffre.")
             if mot_de_passe != confirmation_mot_de_passe:
                 erreurs.append("Les deux mots de passe ne correspondent pas.")
 
-        # 1. Vérification de la vague en cours
-        vague_courante = ConfigVague.objects.filter(est_courante=True).first()
-        if not vague_courante:
+        # 1. Vérification de la vague en cours (ses dates sont celles de la formation)
+        if not ConfigVague.objects.filter(est_courante=True).exists():
             erreurs.append("Aucune vague n’est en cours. Les candidatures sont fermées.")
 
         # 2. Vérification de la formation choisie
@@ -394,11 +594,11 @@ def candidature_formation(request):
         ):
             erreurs.append("Le CV doit être un fichier PDF.")
 
-        # 6. Vérification si déjà postulé à cette formation
+        # 6. Vérification si déjà postulé à cette formation (un refus ne bloque pas)
         if etudiant and formation and Candidats.objects.filter(
             etudiant=etudiant,
             formation=formation,
-        ).exists():
+        ).exclude(statut="refuse").exists():
             erreurs.append("Vous avez déjà postulé à cette formation. Une deuxième candidature n’est pas autorisée.")
 
         if erreurs:
@@ -410,9 +610,11 @@ def candidature_formation(request):
         # Le compte et la candidature sont validés et enregistrés dans une même transaction.
         try:
             with transaction.atomic():
-                vague_active = ConfigVague.objects.select_for_update().filter(
-                    est_courante=True
-                ).first()
+                # Verrou en écriture avant toute lecture : SQLite ignore
+                # select_for_update(). Plusieurs envois simultanés (double clic)
+                # passent donc l'un après l'autre, sans « database is locked ».
+                ConfigVague.objects.filter(est_courante=True).update(nom=F("nom"))
+                vague_active = ConfigVague.objects.filter(est_courante=True).first()
                 if not vague_active:
                     messages.error(request, "La vague vient d’être fermée. Votre candidature n’a pas été envoyée.")
                     request.session["candidature_form_data"] = donnees
@@ -420,19 +622,21 @@ def candidature_formation(request):
 
                 if etudiant:
                     # Verrouille l'étudiant afin d'éviter deux candidatures simultanées.
-                    etudiant = Etudiants.objects.select_for_update().get(pk=etudiant.pk)
-                    formation_en_cours = _formation_en_cours(etudiant)
-                    if formation_en_cours:
-                        messages.error(
-                            request,
-                            f"Vous suivez actuellement la formation « {formation_en_cours.formation.nom} ». "
-                            "Terminez-la avant de candidater à une autre formation.",
-                        )
+                    etudiant = Etudiants.actifs.select_for_update().filter(pk=etudiant.pk).first()
+                    if etudiant is None:
+                        # Compte supprimé entre-temps (par exemple dans un autre onglet).
+                        request.session.pop("etudiant_id", None)
+                        messages.error(request, "Ce compte n’existe plus. Votre candidature n’a pas été envoyée.")
+                        return redirect("connexion-etudiant")
+                    # La règle est revérifiée : la situation a pu changer entre-temps.
+                    motif_blocage = _motif_blocage_candidature(etudiant)
+                    if motif_blocage:
+                        messages.error(request, motif_blocage)
                         request.session["candidature_form_data"] = donnees
                         return redirect("candidature-formation")
                 else:
                     # Vérification répétée dans la transaction pour éviter un doublon concurrent.
-                    if Etudiants.objects.filter(email__iexact=donnees["email"]).exists():
+                    if Etudiants.actifs.filter(email__iexact=donnees["email"]).exists():
                         messages.error(request, "Cette adresse e-mail possède déjà un compte. Connectez-vous pour candidater.")
                         request.session["candidature_form_data"] = donnees
                         return redirect("candidature-formation")
@@ -445,7 +649,9 @@ def candidature_formation(request):
                         mot_de_passe=make_password(mot_de_passe),
                     )
 
-                if Candidats.objects.filter(etudiant=etudiant, formation=formation).exists():
+                if Candidats.objects.filter(
+                    etudiant=etudiant, formation=formation
+                ).exclude(statut="refuse").exists():
                     messages.error(request, "Vous avez déjà postulé à cette formation.")
                     request.session["candidature_form_data"] = donnees
                     return redirect("candidature-formation")
@@ -481,7 +687,10 @@ def candidature_formation(request):
     donnees = request.session.pop("candidature_form_data", None)
     vague_courante = ConfigVague.objects.filter(est_courante=True).first()
     candidatures_existantes = Candidats.objects.filter(etudiant=etudiant).select_related("formation", "configVague") if etudiant else Candidats.objects.none()
-    formations_postulees_ids = list(candidatures_existantes.values_list("formation_id", flat=True))
+    # Une formation refusée reste proposée : l'étudiant peut postuler à nouveau.
+    formations_postulees_ids = list(
+        candidatures_existantes.exclude(statut="refuse").values_list("formation_id", flat=True)
+    )
     formations_deja_choisies = Formation.objects.filter(
         pk__in=formations_postulees_ids
     ).order_by("nom")
@@ -507,6 +716,7 @@ def candidature_formation(request):
         "toutes_postulees": toutes_postulees,
         "donnees": donnees,
         "formation_en_cours": formation_en_cours,
+        "candidature_en_attente": candidature_en_attente,
         "niveau_etudes_etudiant": etudiant.niveau_etudes if etudiant else "",
     })
 
@@ -524,7 +734,7 @@ def connexion_etudiant(request):
     if request.method == "POST":
         email = request.POST.get("email", "").strip().lower()
         password = request.POST.get("password", "")
-        etudiant = Etudiants.objects.filter(email__iexact=email).first()
+        etudiant = Etudiants.actifs.filter(email__iexact=email).first()
 
         # Le mot de passe est vérifié directement sur le profil étudiant.
         if etudiant and etudiant.mot_de_passe and check_password(password, etudiant.mot_de_passe):
@@ -559,25 +769,33 @@ def inscription_etudiant(request):
         niveau_etudes = request.POST.get("niveau_etudes", "").strip() or "Non renseigné"
 
         # Vérifie l'e-mail déjà utilisé et la règle minimale du mot de passe.
-        if Etudiants.objects.filter(email__iexact=email).exists():
+        if Etudiants.actifs.filter(email__iexact=email).exists():
             messages.error(request, "Cette adresse e-mail est déjà utilisée.")
         elif not mot_de_passe_valide(password):
             messages.error(request, "Le mot de passe doit contenir au moins 8 caractères, une lettre et un chiffre.")
         else:
-            etudiant = Etudiants.objects.create(
-                nom=nom,
-                prenom=prenom,
-                email=email,
-                telephone=telephone,
-                niveau_etudes=niveau_etudes,
-                mot_de_passe=make_password(password),
-            )
-            request.session.cycle_key()
-            request.session["etudiant_id"] = etudiant.pk
-            messages.success(request, "Votre compte a été créé. Bienvenue sur Saref Academy !")
-            if next_target:
-                return redirect(next_target)
-            return redirect("etudiant_dashboard")
+            try:
+                # atomic : en cas de doublon, seule cette création est annulée.
+                with transaction.atomic():
+                    etudiant = Etudiants.objects.create(
+                        nom=nom,
+                        prenom=prenom,
+                        email=email,
+                        telephone=telephone,
+                        niveau_etudes=niveau_etudes,
+                        mot_de_passe=make_password(password),
+                    )
+            except IntegrityError:
+                # Deux inscriptions simultanées (ex. double clic) : la contrainte
+                # d'unicité de la base a refusé la seconde.
+                messages.error(request, "Cette adresse e-mail est déjà utilisée.")
+            else:
+                request.session.cycle_key()
+                request.session["etudiant_id"] = etudiant.pk
+                messages.success(request, "Votre compte a été créé. Bienvenue sur Saref Academy !")
+                if next_target:
+                    return redirect(next_target)
+                return redirect("etudiant_dashboard")
 
     return render(request, "Espace_etudiants/inscription.html", {"next": next_target})
 
@@ -664,7 +882,7 @@ def mot_de_passe_oublie(request):
             return render(request, page)
 
         # 2. L'adresse doit correspondre à un compte étudiant existant
-        etudiant = Etudiants.objects.filter(email__iexact=email).first()
+        etudiant = Etudiants.actifs.filter(email__iexact=email).first()
         if not etudiant:
             messages.error(request, "Aucun compte étudiant n’est associé à cette adresse e-mail.")
             return render(request, page)
@@ -696,7 +914,7 @@ def renvoyer_code_etudiant(request):
         messages.warning(request, f"Patientez encore {attente} s avant de demander un nouveau code.")
         return redirect("verifier_code_etudiant")
 
-    etudiant = Etudiants.objects.filter(email__iexact=email).first()
+    etudiant = Etudiants.actifs.filter(email__iexact=email).first()
     if not etudiant:
         _vider_session_reset(request)
         messages.error(request, "Ce compte n’existe plus. Recommencez la procédure.")
@@ -743,7 +961,7 @@ def verifier_code_etudiant(request):
         elif password != password2:
             messages.error(request, "Les deux mots de passe ne correspondent pas.")
         else:
-            etudiant = Etudiants.objects.filter(email__iexact=request.session["reset_email"]).first()
+            etudiant = Etudiants.actifs.filter(email__iexact=request.session["reset_email"]).first()
             _vider_session_reset(request)  # code à usage unique
             if not etudiant:
                 messages.error(request, "Aucun compte étudiant associé à cette demande.")
@@ -800,6 +1018,7 @@ def formateur_etudiants(request):
     vagues_passees = ConfigVague.objects.filter(
         candidats__formation__in=formations,
         candidats__statut="accepte",
+        candidats__etudiant__supprime_le__isnull=True,
     ).distinct().order_by("-date_debut")
     if vague_courante:
         vagues_passees = vagues_passees.exclude(pk=vague_courante.pk)
@@ -813,27 +1032,20 @@ def formateur_etudiants(request):
         vague = next((v for v in vagues_passees if str(v.pk) == vague_id), None)
         vague = vague or (vagues_passees[0] if vagues_passees else None)
 
-    # Nombre de chapitres publiés par formation, pour la progression.
-    chapitres_par_formation = dict(
-        Chapitres.objects.filter(est_active=True, modules__est_active=True, modules__formation__in=formations)
-        .values("modules__formation")
-        .annotate(n=Count("id"))
-        .values_list("modules__formation", "n")
-    )
-
     # Une carte par formation, avec ses étudiants inscrits dans la vague affichée.
     q = request.GET.get("q", "").strip()
     groupes = []
     nb_etudiants = 0
     if vague:
         inscriptions = (
-            Candidats.objects.filter(configVague=vague, formation__in=formations, statut="accepte")
+            # Les coordonnées d'un compte supprimé ne sont plus montrées au formateur.
+            Candidats.objects.filter(
+                configVague=vague,
+                formation__in=formations,
+                statut="accepte",
+                etudiant__supprime_le__isnull=True,
+            )
             .select_related("etudiant", "formation", "configVague")
-            .annotate(nb_termines=Count(
-                "chapitres_termines",
-                filter=Q(chapitres_termines__chapitre__est_active=True),
-                distinct=True,
-            ))
             .order_by("etudiant__nom", "etudiant__prenom")
         )
         if q:
@@ -841,9 +1053,7 @@ def formateur_etudiants(request):
                 Q(etudiant__nom__icontains=q) | Q(etudiant__prenom__icontains=q) | Q(etudiant__email__icontains=q)
             )
         par_formation = {}
-        for inscription in inscriptions:
-            total = chapitres_par_formation.get(inscription.formation_id, 0)
-            inscription.progression = min(round(inscription.nb_termines * 100 / total), 100) if total else 0
+        for inscription in _calculer_progressions(inscriptions):
             par_formation.setdefault(inscription.formation_id, []).append(inscription)
         for formation in formations:
             etudiants = par_formation.get(formation.pk, [])
@@ -917,7 +1127,7 @@ def formateur_formation_detail(request, formation_id):
                     description=description,
                     ordre=ordre,
                 )
-                messages.success(request, "Le module a été ajouté à cette formation.")
+                messages.success(request, _message_module_ajoute(formation))
             except (ValueError, IntegrityError):
                 messages.error(request, "Impossible d’ajouter ce module. Vérifiez son ordre.")
 
@@ -973,7 +1183,7 @@ def formateur_formation_detail(request, formation_id):
         "modules": modules,
         "nb_modules": nb_modules,
         "nb_modules_actifs": nb_modules_actifs,
-        "nb_inscrits": formation.candidats.filter(statut="accepte").count(),
+        "nb_inscrits": formation.candidats.filter(statut="accepte", etudiant__supprime_le__isnull=True).count(),
         "prochain_ordre_module": dernier_module.ordre + 1 if dernier_module else 1,
         "pourcentage_modules_actifs": round(nb_modules_actifs * 100 / nb_modules) if nb_modules else 0,
         "nb_chapitres": Chapitres.objects.filter(modules__formation=formation).count(),
@@ -1045,17 +1255,10 @@ def formateur_chapitre_detail(request, formation_id, chapitre_id):
 @etudiant_requis
 def etudiant_dashboard(request):
     etudiant = request.etudiant
-    candidatures = list(
+    candidatures = _ajouter_resultats(
         etudiant.candidats.select_related("formation", "configVague")
-        .prefetch_related("resultat")
         .order_by("-date_candidature")
     )
-    for candidature in candidatures:
-        candidature.dernier_resultat = max(
-            candidature.resultat.all(),
-            key=lambda resultat: resultat.pk,
-            default=None,
-        )
     # Formations en cours : acceptées, sans résultat final et non bloquées.
     candidatures_acceptees = [
         c for c in candidatures
@@ -1065,6 +1268,7 @@ def etudiant_dashboard(request):
         "etudiant": etudiant,
         "candidatures": candidatures,
         "candidatures_acceptees": candidatures_acceptees,
+        "candidature_en_attente": _candidature_en_attente(etudiant),
     })
 
 
@@ -1072,26 +1276,78 @@ def etudiant_dashboard(request):
 def etudiant_formations(request):
     etudiant = request.etudiant
     # Toutes les candidatures de l'étudiant
-    candidatures = list(
+    candidatures = _ajouter_resultats(
         etudiant.candidats.select_related("formation", "configVague")
-        .prefetch_related("resultat")
         .order_by("-date_candidature")
     )
-    for candidature in candidatures:
-        candidature.dernier_resultat = max(
-            candidature.resultat.all(),
-            key=lambda resultat: resultat.pk,
-            default=None,
-        )
-    # IDs des formations déjà postulées (pour ne pas les proposer en "disponibles")
-    formations_postulees_ids = {candidature.formation_id for candidature in candidatures}
-    # Formations actives auxquelles il n'a pas encore postulé
+    # Formations à ne pas proposer : celles avec une candidature non refusée.
+    formations_postulees_ids = {c.formation_id for c in candidatures if c.statut != "refuse"}
+    # Formations actives où il peut postuler, y compris après un refus
     formations_disponibles = Formation.objects.filter(statut="active").exclude(pk__in=formations_postulees_ids)
     return render(request, "etudiant/formations.html", {
         "etudiant": etudiant,
         "candidatures": candidatures,
         "formations_disponibles": formations_disponibles,
+        # Servent à remplacer les boutons « Postuler » quand la règle l'interdit.
+        "formation_en_cours": _formation_en_cours(etudiant),
+        "candidature_en_attente": _candidature_en_attente(etudiant),
     })
+
+
+@etudiant_requis
+def etudiant_annuler_candidature(request, pk):
+    """Annule (supprime) une candidature en attente de l'étudiant connecté.
+
+    POST uniquement. La suppression permet de postuler de nouveau, y compris
+    à la même formation. Une candidature déjà traitée, ou à laquelle sont liés
+    des paiements, un résultat ou une progression, n'est jamais supprimée.
+    """
+    if request.method != "POST":
+        return redirect("etudiant_formations")
+
+    with transaction.atomic():
+        # Même verrou que la candidature et la décision de l'administration.
+        Etudiants.objects.select_for_update().get(pk=request.etudiant.pk)
+        # Le filtre sur l'étudiant empêche d'annuler la candidature d'un autre.
+        candidat = (
+            Candidats.objects.select_for_update()
+            .filter(pk=pk, etudiant_id=request.etudiant.pk)
+            .first()
+        )
+        if candidat is None:
+            messages.error(request, "Cette candidature n’existe pas ou a déjà été annulée.")
+            return redirect("etudiant_formations")
+        if candidat.statut != "en_attente":
+            messages.error(request, "Cette candidature a déjà été traitée : elle ne peut plus être annulée.")
+            return redirect("etudiant_formations")
+        # Cas d'une ancienne inscription remise en attente : on protège son historique.
+        if (
+            candidat.paiements.exists()
+            or candidat.resultat.exists()
+            or candidat.chapitres_termines.exists()
+        ):
+            messages.error(
+                request,
+                "Cette candidature contient déjà un suivi (paiement, résultat ou cours). "
+                "Contactez l’administration pour l’annuler.",
+            )
+            return redirect("etudiant_formations")
+
+        nom_formation = candidat.formation.nom
+        cv_stockage = candidat.cv.storage
+        cv_nom = candidat.cv.name
+        candidat.delete()
+        if cv_nom:
+            # Le CV n'est effacé du disque qu'une fois la suppression validée en
+            # base. Si l'effacement échoue, l'annulation reste valable (robust).
+            transaction.on_commit(lambda: cv_stockage.delete(cv_nom), robust=True)
+
+    messages.success(
+        request,
+        f"Votre candidature à « {nom_formation} » a été annulée. "
+        "Vous pourrez postuler à nouveau lorsque les candidatures sont ouvertes.",
+    )
+    return redirect("etudiant_formations")
 
 
 @etudiant_requis
@@ -1109,45 +1365,15 @@ def etudiant_formation_detail(request, pk):
         modules = Modules.objects.none()
     else:
         modules = formation.modules.prefetch_related("chapitres")
-    resultat = candidat.resultat.order_by("-pk").first()
-    # Chapitres terminés par cet étudiant pour cette candidature
-    chapitres_termines_ids = set(
-        ChapitreTermine.objects.filter(candidats=candidat).values_list("chapitre_id", flat=True)
-    )
-    nb_chapitres = Chapitres.objects.filter(modules__formation=formation, est_active=True).count()
-    progression = round(len(chapitres_termines_ids) / nb_chapitres * 100) if nb_chapitres else 0
+    _ajouter_resultats([candidat])
+    resultat = candidat.dernier_resultat  # sans l'admission si un impayé la suspend
+    _calculer_progressions([candidat])
     return render(request, "etudiant/formation_detail.html", {
         "etudiant": etudiant,
         "candidat": candidat,
         "formation": formation,
         "modules": modules,
-        "chapitres_termines": chapitres_termines_ids,
-        "nb_chapitres": nb_chapitres,
-        "progression": progression,
         "resultat": resultat,
-    })
-
-
-@etudiant_requis
-def etudiant_modules(request):
-    etudiant = request.etudiant
-    # Formations ouvertes : candidature acceptée et accès non bloqué
-    # Étudiant bloqué par l'administration : aucun module n'est affiché.
-    if etudiant.est_bloque:
-        formations_acceptees_ids = set()
-        formations_ids = set()
-    else:
-        formations_acceptees_ids = set(
-            etudiant.candidats.filter(statut="accepte").values_list("formation_id", flat=True)
-        )
-        formations_ids = set(etudiant.candidats.values_list("formation_id", flat=True))
-    modules = Modules.objects.filter(
-        formation_id__in=formations_ids
-    ).select_related("formation").prefetch_related("chapitres").order_by("formation__nom", "ordre")
-    return render(request, "etudiant/modules.html", {
-        "etudiant": etudiant,
-        "modules": modules,
-        "formations_acceptees": formations_acceptees_ids,
     })
 
 
@@ -1155,7 +1381,11 @@ def etudiant_modules(request):
 def etudiant_module_detail(request, pk):
     etudiant = request.etudiant
     module = get_object_or_404(Modules, pk=pk)
-    candidat = Candidats.objects.filter(etudiant=etudiant, formation=module.formation).first()
+    # Il peut y avoir d'anciens refus pour cette formation : on prend la seule
+    # candidature non refusée, sinon un ancien refus bloquerait les cours.
+    candidat = Candidats.objects.filter(
+        etudiant=etudiant, formation=module.formation
+    ).exclude(statut="refuse").first()
     # Accès refusé si la candidature n'est pas acceptée, si l'accès est bloqué
     # par l'administration ou si le module n'est pas publié.
     if candidat is None or not candidat.a_acces or not module.est_active:
@@ -1163,7 +1393,7 @@ def etudiant_module_detail(request, pk):
             messages.error(request, "Votre accès à cette formation a été bloqué par l’administration.")
         else:
             messages.error(request, "Ce module n’est pas accessible.")
-        return redirect("etudiant_modules")
+        return redirect("etudiant_formations")
     # Chapitre à afficher (passé en paramètre GET)
     chapitre_pk = request.GET.get("chapitre")
     if chapitre_pk:
@@ -1172,7 +1402,9 @@ def etudiant_module_detail(request, pk):
         chapitre = module.chapitres.filter(est_active=True).first()
     # Marquer comme terminé si demandé
     if chapitre and request.method == "POST" and request.POST.get("action") == "terminer":
-        ChapitreTermine.objects.get_or_create(candidats=candidat, chapitre=chapitre)
+        _, nouveau = ChapitreTermine.objects.get_or_create(candidats=candidat, chapitre=chapitre)
+        if nouveau:
+            messages.success(request, f"Le chapitre « {chapitre.nom} » est marqué comme terminé.")
         return redirect(f"{request.path}?chapitre={chapitre.pk}")
     # Chapitres terminés pour la navigation
     chapitres_termines_ids = set(
@@ -1191,18 +1423,33 @@ def etudiant_module_detail(request, pk):
 
 @etudiant_requis
 def etudiant_paiements(request):
+    """Paiements de l'étudiant, avec le payé et le reste de chaque formation.
+
+    Les totaux ne portent que sur les candidatures acceptées, avec le même
+    calcul que l'administration. Le reste est calculé par formation : un
+    trop-perçu sur l'une ne réduit pas ce qui est dû pour une autre.
+    """
     etudiant = request.etudiant
-    candidatures_acceptees = etudiant.candidats.filter(
-        statut="accepte"
-    ).select_related("formation", "configVague").prefetch_related("paiements")
-    # Tous les paiements de l'étudiant
-    paiements = Paiement.objects.filter(
-        candidats__etudiant=etudiant
-    ).select_related("formation", "candidats__configVague").order_by("-date")
-    # Montant dû = somme des prix des formations acceptées
-    montant_du = sum(c.formation.prix for c in candidatures_acceptees)
-    total_paye = paiements.aggregate(total=Sum("montant"))["total"] or 0
-    reste_a_payer = max(montant_du - total_paye, 0)
+    candidatures_acceptees = list(
+        etudiant.candidats.filter(statut="accepte")
+        .select_related("formation", "configVague")
+        .annotate(
+            total_paye=TOTAL_PAYE,
+            nb_paiements=Count("paiements", filter=Q(paiements__annule_le__isnull=True)),
+        )
+        .order_by("-date_candidature")
+    )
+    for candidat in candidatures_acceptees:
+        candidat.finances = _situation_financiere(candidat, candidat.total_paye)
+    # L'historique reste complet : les versements hors total y sont signalés.
+    paiements = (
+        Paiement.objects.filter(candidats__etudiant=etudiant)
+        .select_related("formation", "candidats")
+        .order_by("-date", "-pk")
+    )
+    montant_du = sum((c.finances["prix"] for c in candidatures_acceptees), Decimal("0"))
+    total_paye = sum((c.finances["total_paye"] for c in candidatures_acceptees), Decimal("0"))
+    reste_a_payer = sum((c.finances["reste"] for c in candidatures_acceptees), Decimal("0"))
     return render(request, "etudiant/paiements.html", {
         "etudiant": etudiant,
         "candidatures_acceptees": candidatures_acceptees,
@@ -1211,6 +1458,34 @@ def etudiant_paiements(request):
         "total_paye": total_paye,
         "reste_a_payer": reste_a_payer,
     })
+
+
+# Valeurs reconnues par la liste du profil (dont d'anciennes écritures).
+NIVEAUX_ETUDES_RECONNUS = (
+    "Baccalauréat", "Bac", "Bac +1", "Bac +2", "Bac +2 (BTS, DUT...)",
+    "Licence (Bac +3)", "Licence", "Bac +3", "Master (Bac +5)", "Master", "Bac +5",
+    "Doctorat (Bac +8)", "Doctorat", "Autre",
+)
+
+
+def _supprimer_compte_etudiant(etudiant_id):
+    """Ferme définitivement le compte pour l'étudiant (suppression logique).
+
+    Rien n'est effacé de la base, sauf le mot de passe : le dossier et les
+    fichiers restent disponibles pour l'administration. Les sessions encore
+    ouvertes sont refusées, car elles n'acceptent que les comptes actifs.
+
+    C'est définitif : un compte supprimé n'est jamais réactivé. L'étudiant
+    peut revenir avec la même adresse, mais avec un nouveau compte vide.
+    """
+    with transaction.atomic():
+        # Verrou partagé avec les candidatures et les décisions de l'administration.
+        etudiant = Etudiants.actifs.select_for_update().filter(pk=etudiant_id).first()
+        if etudiant is None:
+            return  # déjà supprimé : on garde la première date
+        etudiant.supprime_le = timezone.now()
+        etudiant.mot_de_passe = ""
+        etudiant.save(update_fields=["supprime_le", "mot_de_passe"])
 
 
 @etudiant_requis
@@ -1244,10 +1519,17 @@ def etudiant_profil(request):
                 etudiant.nom = nom
                 etudiant.prenom = prenom
                 etudiant.telephone = telephone
-                etudiant.niveau_etudes = niveau_etudes
+                # « Non renseigné » n'est pas envoyé par le formulaire : sans nouveau
+                # choix, on garde le niveau déjà enregistré.
+                if niveau_etudes:
+                    etudiant.niveau_etudes = niveau_etudes
+                # update_fields : ne jamais réécrire supprime_le ni est_bloque, qui ont
+                # pu changer pendant la modification du profil.
+                champs = ["nom", "prenom", "telephone", "niveau_etudes"]
                 if photo:
                     etudiant.photo = photo
-                etudiant.save()
+                    champs.append("photo")
+                etudiant.save(update_fields=champs)
                 messages.success(request, "Profil mis à jour avec succès.")
                 return redirect("etudiant_profil")
         elif action == "changer_mot_de_passe":
@@ -1265,16 +1547,34 @@ def etudiant_profil(request):
                 etudiant.save(update_fields=["mot_de_passe"])
                 messages.success(request, "Mot de passe modifié avec succès.")
                 return redirect("etudiant_profil")
+        elif action == "supprimer_compte":
+            # Les confirmations sont revérifiées ici : le contrôle de la page ne suffit pas.
+            if request.POST.get("confirmation_suppression", "").strip() != "SUPPRIMER":
+                messages.error(request, "Saisissez SUPPRIMER pour confirmer la suppression du compte.")
+            elif not check_password(request.POST.get("mot_de_passe", ""), etudiant.mot_de_passe):
+                messages.error(request, "Le mot de passe est incorrect. Votre compte n’a pas été supprimé.")
+            else:
+                # Aucune condition : l'étudiant est toujours libre de partir.
+                _supprimer_compte_etudiant(etudiant.pk)
+                # On retire seulement la session étudiant (admin et formateur restent connectés).
+                request.session.pop("etudiant_id", None)
+                request.session.pop("candidature_form_data", None)
+                _vider_session_reset(request)
+                messages.success(request, "Votre compte a été supprimé.")
+                return redirect("connexion-etudiant")
+            return redirect("etudiant_profil")
     candidatures = etudiant.candidats.select_related("formation", "configVague").order_by("-date_candidature")
     return render(request, "etudiant/profil.html", {
         "etudiant": etudiant,
         "candidatures": candidatures,
+        # Un niveau absent de la liste est ajouté aux choix : sinon le navigateur
+        # sélectionnerait « Baccalauréat » à sa place.
+        "niveau_hors_liste": (
+            etudiant.niveau_etudes
+            if etudiant.niveau_etudes not in ("", "Non renseigné") + NIVEAUX_ETUDES_RECONNUS
+            else ""
+        ),
     })
-
-
-@etudiant_requis
-def etudiant_parametres(request):
-    return render(request, "etudiant/parametres.html", {"etudiant": request.etudiant})
 
 
 # -----------------------------------------------------------------------------
@@ -1310,14 +1610,11 @@ def admin_configuration_vague(request):
         if not annee or int(annee.group(2)) != int(annee.group(1)) + 1:
             erreurs.append("L’année doit être au format AAAA-AAAA, par exemple 2026-2027.")
 
-        # Convertit les dates et vérifie leur ordre.
-        try:
-            date_debut = datetime.strptime(donnees["date_debut"], "%Y-%m-%d").date()
-            date_fin = datetime.strptime(donnees["date_fin"], "%Y-%m-%d").date()
-            if date_fin < date_debut:
-                erreurs.append("La date de clôture doit être égale ou postérieure à la date d’ouverture.")
-        except ValueError:
-            erreurs.append("Choisissez une date d’ouverture et une date de clôture valides.")
+        # Vérifie les dates (ordre et année académique).
+        date_debut, date_fin, erreurs_dates = _lire_dates_vague(
+            donnees["date_debut"], donnees["date_fin"], donnees["annee_academique"]
+        )
+        erreurs.extend(erreurs_dates)
 
         if erreurs:
             for erreur in erreurs:
@@ -1335,30 +1632,21 @@ def admin_configuration_vague(request):
                     est_courante=True
                 ).first()
 
-                # Demande toujours une confirmation avant d’archiver l’ancienne.
+                # Demande toujours une confirmation avant de remplacer l’ancienne.
                 if donnees["est_active"] and vague_actuelle and not confirmation_remplacement:
                     confirmation_requise = True
                 else:
                     if donnees["est_active"] and vague_actuelle:
+                        # L'ancienne vague passe en suivi : elle n'est pas archivée,
+                        # car ses étudiants ont encore des paiements et des résultats.
                         vague_actuelle.est_courante = False
                         vague_actuelle.save(update_fields=["est_courante"])
-
-                        # Garde une trace de la date d’archivage.
-                        if not Archive.objects.filter(configVague=vague_actuelle).exists():
-                            Archive.objects.create(
-                                configVague=vague_actuelle,
-                                date=timezone.now(),
-                            )
 
                     ConfigVague.objects.create(
                         nom=donnees["nom"],
                         annee_academique=donnees["annee_academique"],
-                        date_debut=timezone.make_aware(
-                            datetime.combine(date_debut, datetime.min.time())
-                        ),
-                        date_fin=timezone.make_aware(
-                            datetime.combine(date_fin, datetime.max.time())
-                        ),
+                        date_debut=date_debut,
+                        date_fin=date_fin,
                         est_courante=donnees["est_active"],
                     )
 
@@ -1392,18 +1680,18 @@ def admin_configuration_vague(request):
 def admin_dashboard(request):
     vague_courante = ConfigVague.objects.filter(est_courante=True).first()
     if vague_courante:
-        candidatures = Candidats.objects.filter(configVague=vague_courante)
+        candidatures = _sans_attentes_supprimees(Candidats.objects.filter(configVague=vague_courante))
         nb_candidatures = candidatures.count()
-        nb_candidatures_attente = candidatures.filter(statut="en_attente").count()
         nb_etudiants = candidatures.values("etudiant_id").distinct().count()
         candidatures_recentes = candidatures.select_related(
             "etudiant", "formation"
         ).order_by("-date_candidature")[:5]
     else:
         nb_candidatures = 0
-        nb_candidatures_attente = 0
         nb_etudiants = 0
         candidatures_recentes = Candidats.objects.none()
+    # Inclut les candidatures en attente des vagues en suivi, encore à traiter.
+    nb_candidatures_attente = _candidatures_a_gerer(vague_courante).filter(statut="en_attente").count()
 
     return render(request, 'administration/dashboard.html', {
         "vague_courante": vague_courante,
@@ -1422,13 +1710,11 @@ def admin_candidatures(request):
     vague_courante = ConfigVague.objects.filter(est_courante=True).first()
     formations = Formation.objects.all().order_by("nom")
 
-    # Seules les candidatures de la vague en cours sont gérées ici. Celles des
-    # vagues passées se consultent depuis « Vagues & années ».
-    if vague_courante:
-        candidatures_qs = Candidats.objects.filter(configVague=vague_courante)
-    else:
-        candidatures_qs = Candidats.objects.none()
-    candidatures_qs = candidatures_qs.select_related("etudiant", "formation", "configVague")
+    # Candidatures de la vague en cours, plus celles encore en attente dans les
+    # vagues en suivi. Le reste se consulte depuis « Vagues & années ».
+    candidatures_qs = _candidatures_a_gerer(vague_courante).select_related(
+        "etudiant", "formation", "configVague"
+    )
 
     # Statistiques globales en une seule requête SQL optimale
     stats = candidatures_qs.aggregate(
@@ -1503,6 +1789,182 @@ def admin_candidatures(request):
     })
 
 
+def _decision_autorisee(candidature):
+    """Indique si l'état de la vague permet de décider sur cette candidature.
+
+    Vague en cours : oui. En suivi : seulement si la candidature est en attente.
+    Vague archivée : non, il faut d'abord rouvrir son suivi.
+    """
+    vague = candidature.configVague
+    return not _est_archivee(vague) and (vague.est_courante or candidature.statut == "en_attente")
+
+
+def _acceptation_verrouillee(candidature):
+    """Indique si une acceptation ne peut plus être retirée.
+
+    C'est le cas dès qu'il y a un paiement valide ou un résultat : retirer
+    l'inscription les ferait disparaître des comptes.
+    """
+    return candidature.statut == "accepte" and (
+        candidature.paiements.filter(annule_le__isnull=True).exists()
+        or candidature.resultat.exists()
+    )
+
+
+def _a_repostule(candidature):
+    """Indique si l'étudiant a une autre candidature non refusée à la même formation."""
+    return Candidats.objects.filter(
+        etudiant_id=candidature.etudiant_id, formation_id=candidature.formation_id
+    ).exclude(pk=candidature.pk).exclude(statut="refuse").exists()
+
+
+def _enregistrer_decision(request, candidat):
+    """Accepte, refuse ou remet en attente une candidature (message affiché).
+
+    Accepter ou refuser n'est possible que pour une candidature en attente.
+    Pour corriger une erreur, il faut d'abord la remettre en attente. Sans
+    statut, seule la note interne est enregistrée.
+
+    Utilisé par la page de la candidature et la page de la vague. Retourne
+    False si la candidature n'existe plus, True sinon.
+    """
+    pk = candidat.pk
+    compte_supprime = candidat.etudiant.supprime_le is not None
+    decision_possible = not compte_supprime and _decision_autorisee(candidat)
+
+    if compte_supprime:
+        messages.warning(request, "L’étudiant a supprimé son compte : aucune décision ne peut être enregistrée.")
+        return True
+
+    if not decision_possible:
+        messages.warning(
+            request,
+            "Cette candidature est consultable mais ne peut plus être modifiée : "
+            "sa vague est archivée, ou en suivi avec une décision déjà prise.",
+        )
+        return True
+
+    nouveau_statut = request.POST.get("statut", "").strip()
+
+    with transaction.atomic():
+        # Même verrou que les paiements et l'archivage de la vague.
+        _verrouiller_vague(candidat.configVague_id)
+        # On verrouille l'étudiant puis on relit la candidature : il a pu
+        # l'annuler, ou supprimer son compte, pendant l'enregistrement.
+        Etudiants.objects.select_for_update().filter(pk=candidat.etudiant_id).first()
+        candidat = (
+            Candidats.objects.select_for_update()
+            .filter(pk=pk)
+            .first()
+        )
+        if candidat is None:
+            messages.warning(request, "L’étudiant a annulé cette candidature : aucune décision n’a été enregistrée.")
+            return False
+        if candidat.etudiant.supprime_le is not None:
+            messages.warning(request, "L’étudiant a supprimé son compte : aucune décision n’a été enregistrée.")
+            return True
+        if not _decision_autorisee(candidat):
+            messages.warning(request, "La situation de cette vague a changé : aucune décision n’a été enregistrée.")
+            return True
+
+        # Une décision est déjà prise : page restée ouverte, double clic, etc.
+        if nouveau_statut in ("accepte", "refuse") and candidat.statut != "en_attente":
+            messages.warning(
+                request,
+                f"Une décision a déjà été prise ({candidat.get_statut_display().lower()}) : rien n’a été modifié. "
+                "Pour la changer, ouvrez la candidature et utilisez « Corriger une erreur ».",
+            )
+            return True
+
+        if nouveau_statut == "en_attente" and _acceptation_verrouillee(candidat):
+            messages.error(
+                request,
+                "Impossible de retirer cette acceptation : l’étudiant a déjà un paiement ou un "
+                "résultat enregistré. S’il arrête la formation, enregistrez le résultat « Abandon ».",
+            )
+            return True
+
+        # Un ancien refus ne revient pas en attente si l'étudiant a postulé à
+        # nouveau à cette formation : c'est la nouvelle candidature qui compte.
+        if nouveau_statut == "en_attente" and _a_repostule(candidat):
+            messages.error(
+                request,
+                "Impossible de remettre cette candidature en attente : l’étudiant a déjà "
+                "une autre candidature pour cette formation.",
+            )
+            return True
+
+        # Remettre un dossier en attente ne doit pas contourner la règle :
+        # ni autre formation en cours, ni autre candidature en attente.
+        if nouveau_statut == "en_attente" and candidat.statut != "en_attente":
+            autre_dossier = (
+                _formation_en_cours(candidat.etudiant, exclure_candidature_id=candidat.pk)
+                or _candidature_en_attente(candidat.etudiant, exclure_candidature_id=candidat.pk)
+            )
+            if autre_dossier:
+                messages.error(
+                    request,
+                    "Impossible de remettre cette candidature en attente : l’étudiant a déjà "
+                    f"une formation en cours ou une candidature en attente (« {autre_dossier.formation.nom} »).",
+                )
+                return True
+
+        if nouveau_statut == "accepte":
+            # Une seule formation peut être suivie à la fois, même si
+            # plusieurs candidatures étaient déjà en attente.
+            autre_formation = _formation_en_cours(
+                candidat.etudiant,
+                exclure_candidature_id=candidat.pk,
+            )
+            if autre_formation:
+                messages.error(
+                    request,
+                    f"Impossible d’accepter cette candidature : l’étudiant suit déjà "
+                    f"la formation « {autre_formation.formation.nom} ». "
+                    "Il pourra être accepté dans une autre formation après l’enregistrement "
+                    "de son résultat final.",
+                )
+                return True
+
+        # Enregistre le prix à l'acceptation. Il ne change plus ensuite, sauf
+        # correction dans le dossier de l'étudiant.
+        if nouveau_statut == "accepte" and candidat.statut != "accepte":
+            if (
+                candidat.prix_inscription is None
+                or not candidat.paiements.filter(annule_le__isnull=True).exists()
+            ):
+                candidat.prix_inscription = candidat.formation.prix
+
+        if nouveau_statut in ["accepte", "refuse"]:
+            candidat.statut = nouveau_statut
+            candidat.date_decision = timezone.now()
+        elif nouveau_statut == "en_attente":
+            candidat.statut = nouveau_statut
+            candidat.date_decision = None  # plus aucune décision en cours
+
+        # La note interne change seulement si le formulaire la contient.
+        if "commentaire_admin" in request.POST:
+            candidat.commentaire_admin = request.POST["commentaire_admin"].strip()
+        # update_fields : une candidature supprimée n'est jamais recréée.
+        candidat.save(update_fields=["statut", "date_decision", "commentaire_admin", "prix_inscription"])
+
+        if nouveau_statut in ["accepte", "refuse"]:
+            statut_texte = "acceptée" if nouveau_statut == "accepte" else "refusée"
+            Notification.objects.create(
+                etudiant=candidat.etudiant,
+                message=f"Votre candidature pour la formation « {candidat.formation.nom} » a été {statut_texte}.",
+                lien="/etudiant/formations/",
+            )
+
+    if nouveau_statut in ["accepte", "refuse"]:
+        messages.success(request, f"La décision pour la candidature de {candidat.etudiant} a été enregistrée.")
+    elif nouveau_statut == "en_attente":
+        messages.success(request, f"La candidature de {candidat.etudiant} est en attente de décision.")
+    else:
+        messages.success(request, "La note interne a été enregistrée.")
+    return True
+
+
 @admin_requis
 def admin_candidature_detail(request, pk):
     candidat = get_object_or_404(
@@ -1510,57 +1972,13 @@ def admin_candidature_detail(request, pk):
         pk=pk,
     )
 
-    # Les décisions ne sont possibles que pour la vague en cours.
-    decision_possible = candidat.configVague.est_courante
+    compte_supprime = candidat.etudiant.supprime_le is not None
+    decision_possible = not compte_supprime and _decision_autorisee(candidat)
 
     if request.method == "POST":
-        if not decision_possible:
-            messages.warning(
-                request,
-                "Cette candidature appartient à une vague qui n’est plus en cours : "
-                "elle est consultable mais ne peut plus être modifiée.",
-            )
-            return redirect("admin_candidature_detail", pk=candidat.pk)
-
-        nouveau_statut = request.POST.get("statut", "").strip()
-        commentaire = request.POST.get("commentaire_admin", "").strip()
-
-        with transaction.atomic():
-            if nouveau_statut == "accepte":
-                # Une seule formation peut être suivie à la fois, même si
-                # plusieurs candidatures étaient déjà en attente.
-                Etudiants.objects.select_for_update().get(pk=candidat.etudiant_id)
-                autre_formation = _formation_en_cours(
-                    candidat.etudiant,
-                    exclure_candidature_id=candidat.pk,
-                )
-                if autre_formation:
-                    messages.error(
-                        request,
-                        f"Impossible d’accepter cette candidature : l’étudiant suit déjà "
-                        f"la formation « {autre_formation.formation.nom} ». "
-                        "Il pourra être accepté dans une autre formation après l’enregistrement "
-                        "de son résultat final.",
-                    )
-                    return redirect("admin_candidature_detail", pk=candidat.pk)
-
-            if nouveau_statut in ["accepte", "refuse", "en_attente"]:
-                candidat.statut = nouveau_statut
-                candidat.date_decision = timezone.now()
-
-            candidat.commentaire_admin = commentaire
-            candidat.save()
-
-            if nouveau_statut in ["accepte", "refuse"]:
-                statut_texte = "acceptée" if nouveau_statut == "accepte" else "refusée"
-                Notification.objects.create(
-                    etudiant=candidat.etudiant,
-                    message=f"Votre candidature pour la formation « {candidat.formation.nom} » a été {statut_texte}.",
-                    lien="/etudiant/formations/",
-                )
-
-        messages.success(request, f"La décision pour la candidature de {candidat.etudiant} a été enregistrée.")
-        return redirect("admin_candidature_detail", pk=candidat.pk)
+        if _enregistrer_decision(request, candidat):
+            return redirect("admin_candidature_detail", pk=pk)
+        return redirect("admin_candidatures")
 
     autres_candidatures = Candidats.objects.filter(
         etudiant=candidat.etudiant
@@ -1570,6 +1988,20 @@ def admin_candidature_detail(request, pk):
         "candidat": candidat,
         "autres_candidatures": autres_candidatures,
         "decision_possible": decision_possible,
+        # Décision déjà prise, qui peut encore être corrigée en cas d'erreur.
+        "decision_corrigeable": (
+            decision_possible
+            and candidat.statut != "en_attente"
+            and not _acceptation_verrouillee(candidat)
+            and not _a_repostule(candidat)
+        ),
+        "compte_supprime": compte_supprime,
+        # Simple rappel pour l'administration : anciens comptes supprimés ayant
+        # la même adresse e-mail. Il ne bloque aucune décision.
+        "anciens_comptes": Etudiants.objects.filter(
+            email__iexact=candidat.etudiant.email,
+            supprime_le__isnull=False,
+        ).exclude(pk=candidat.etudiant_id).order_by("-supprime_le"),
         "pk": pk,
     })
 
@@ -1579,24 +2011,29 @@ def admin_etudiants(request):
     formations = Formation.objects.all().order_by("nom")
 
     # Statistiques globales
-    total_etudiants = Etudiants.objects.count()
+    # Les statistiques portent sur les comptes non supprimés.
+    total_etudiants = Etudiants.actifs.count()
+    supprimes_count = Etudiants.objects.filter(supprime_le__isnull=False).count()
     une_semaine = timezone.now() - timedelta(days=7)
-    actifs_semaine = Etudiants.objects.filter(
+    actifs_semaine = Etudiants.actifs.filter(
         Q(candidats__chapitres_termines__date__gte=une_semaine)
         | Q(date_inscription__gte=une_semaine)
     ).distinct().count()
 
-    avec_candidature_count = Etudiants.objects.filter(candidats__isnull=False).distinct().count()
+    avec_candidature_count = Etudiants.actifs.filter(candidats__isnull=False).distinct().count()
     sans_candidature_count = total_etudiants - avec_candidature_count
 
-    bloques_count = Etudiants.objects.filter(est_bloque=True).count()
+    bloques_count = Etudiants.actifs.filter(est_bloque=True).count()
 
-    etudiants_qs = Etudiants.objects.annotate(
+    # Les comptes supprimés ont leur propre onglet (?type=supprimes).
+    filtre_type = request.GET.get("type", "").strip()
+    etudiants_qs = Etudiants.objects.filter(
+        supprime_le__isnull=(filtre_type != "supprimes")
+    ).annotate(
         nb_candidatures=Count("candidats", distinct=True),
     )
 
     # Filtre Type (Avec candidature vs Sans candidature)
-    filtre_type = request.GET.get("type", "").strip()
     if filtre_type == "avec":
         etudiants_qs = etudiants_qs.filter(nb_candidatures__gt=0)
     elif filtre_type == "sans":
@@ -1630,7 +2067,7 @@ def admin_etudiants(request):
         nom_fichier = f"etudiants_{filtre_type or 'tous'}.csv"
         response["Content-Disposition"] = f'attachment; filename="{nom_fichier}"'
         writer = csv.writer(response)
-        writer.writerow(["Nom", "Prénom", "Email", "Téléphone", "Niveau d'études", "Candidatures", "Inscrit le", "Statut"])
+        writer.writerow(["Nom", "Prénom", "Email", "Téléphone", "Niveau d'études", "Candidatures", "Inscrit le", "Statut", "Compte supprimé le"])
         for e in etudiants_qs:
             statut = "Bloqué" if e.est_bloque else "Actif"
             writer.writerow([
@@ -1642,6 +2079,7 @@ def admin_etudiants(request):
                 e.nb_candidatures,
                 e.date_inscription.strftime("%d/%m/%Y") if e.date_inscription else "",
                 statut,
+                timezone.localtime(e.supprime_le).strftime("%d/%m/%Y") if e.supprime_le else "",
             ])
         return response
 
@@ -1658,6 +2096,7 @@ def admin_etudiants(request):
         "sans_candidature_count": sans_candidature_count,
         "actifs_semaine": actifs_semaine,
         "bloques_count": bloques_count,
+        "supprimes_count": supprimes_count,
         "filtre_type": filtre_type,
         "filtre_q": q,
         "filtre_formation": formation_filtre,
@@ -1688,10 +2127,22 @@ def admin_etudiant_detail(request, pk):
     nb_acceptees = candidatures.filter(statut="accepte").count()
 
     # Paiements et reste à payer
-    paiements = Paiement.objects.filter(candidats__in=candidatures).select_related("formation", "configVague").order_by("-date")
-    total_paye = paiements.aggregate(total=Sum("montant"))["total"] or Decimal(0)
-    total_du = sum((cand.formation.prix for cand in candidatures if cand.statut == "accepte"), Decimal(0))
-    reste_a_payer = max(Decimal(0), total_du - total_paye)
+    # Même calcul que Finance et l'espace étudiant : seulement les inscriptions
+    # acceptées, sans les paiements annulés. L'historique reste complet.
+    paiements = (
+        Paiement.objects.filter(candidats__etudiant=etudiant)
+        .select_related("formation", "candidats")
+        .order_by("-date", "-pk")
+    )
+    inscriptions = list(candidatures.filter(statut="accepte").annotate(total_paye=TOTAL_PAYE))
+    situations = [_situation_financiere(i, i.total_paye) for i in inscriptions]
+    # Inscriptions non soldées, y compris dans une vague archivée.
+    inscriptions_a_payer = [
+        i for i, situation in zip(inscriptions, situations) if situation["reste"] > 0
+    ]
+    total_paye = sum((s["total_paye"] for s in situations), Decimal("0"))
+    total_du = sum((s["prix"] for s in situations), Decimal("0"))
+    reste_a_payer = sum((s["reste"] for s in situations), Decimal("0"))
 
     # Lien WhatsApp nettoyé
     tel_digits = "".join(c for c in etudiant.telephone if c.isdigit())
@@ -1711,6 +2162,7 @@ def admin_etudiant_detail(request, pk):
         "total_paye": total_paye,
         "total_du": total_du,
         "reste_a_payer": reste_a_payer,
+        "inscriptions_a_payer": inscriptions_a_payer,
         "whatsapp_url": whatsapp_url,
     })
 
@@ -1722,28 +2174,15 @@ def admin_etudiant_detail(request, pk):
 def _vague_selectionnee(request):
     """Retourne la vague à afficher sur les pages Finance et Résultats.
 
-    Ordre de priorité : la vague demandée dans l'URL (?vague=<id>), sinon la
-    vague en cours, sinon la vague la plus récente. Retourne None s'il
-    n'existe encore aucune vague.
+    Par défaut, c'est la vague en cours (None s'il n'y en a pas). Les autres
+    s'ouvrent depuis leur page dans « Vagues & années » (?vague=<id>).
     """
     vague_id = request.GET.get("vague") or request.POST.get("vague")
     if vague_id and str(vague_id).isdigit():
         vague = ConfigVague.objects.filter(pk=vague_id).first()
         if vague:
             return vague
-    return (
-        ConfigVague.objects.filter(est_courante=True).first()
-        or ConfigVague.objects.order_by("-date_debut").first()
-    )
-
-
-def _liste_vagues():
-    """Toutes les vagues (plus récentes d'abord) avec un indicateur « archivée »."""
-    vagues = list(ConfigVague.objects.order_by("-date_debut"))
-    archivees = set(Archive.objects.values_list("configVague_id", flat=True))
-    for v in vagues:
-        v.est_archivee = v.pk in archivees
-    return vagues
+    return ConfigVague.objects.filter(est_courante=True).first()
 
 
 def _redirection_vague(nom_url, vague):
@@ -1751,81 +2190,109 @@ def _redirection_vague(nom_url, vague):
     return redirect(f"{reverse(nom_url)}?vague={vague.pk}")
 
 
-@admin_requis
-def admin_finance(request):
-    """Suivi des paiements des apprenants d'une vague.
+def _enregistrer_paiement(request, vague, candidat_id=None):
+    """Contrôle et enregistre un paiement ; le résultat est affiché par un message.
 
-    GET  : indicateurs, plans de paiement par formation et liste des
-           inscriptions (candidatures acceptées) avec payé / reste.
-    POST : enregistrement d'un paiement (refusé si la vague est archivée).
+    Utilisé par Finance, la page d'une vague et le dossier. Dans le dossier,
+    candidat_id impose l'inscription de la page.
+
+    Le verrou sur la vague est pris avant le calcul du reste à payer : deux
+    paiements simultanés ne peuvent donc pas dépasser le prix.
     """
-    vague = _vague_selectionnee(request)
-    vagues = _liste_vagues()
-    est_archivee = bool(vague) and Archive.objects.filter(configVague=vague).exists()
+    try:
+        jeton = uuid.UUID(request.POST.get("jeton", ""))
+    except ValueError:
+        messages.error(request, "Le formulaire n’est plus valable. Rechargez la page et réessayez.")
+        return
 
-    # --- Enregistrement d'un paiement -----------------------------------------
-    if request.method == "POST" and vague:
-        if est_archivee:
-            messages.warning(request, "Cette vague est archivée : aucun paiement ne peut plus être enregistré.")
-            return _redirection_vague("admin_finance", vague)
+    with transaction.atomic():
+        vague = _verrouiller_vague(vague.pk)
+        if vague is None:
+            messages.error(request, "Cette vague n’existe plus.")
+            return
+        # Même formulaire envoyé deux fois (double clic, page renvoyée).
+        if Paiement.objects.filter(jeton=jeton).exists():
+            messages.info(request, "Ce paiement a déjà été enregistré : il n’a pas été ajouté une deuxième fois.")
+            return
 
-        candidat = Candidats.objects.filter(
-            pk=request.POST.get("candidat"), configVague=vague, statut="accepte"
-        ).select_related("formation", "etudiant").first()
         erreurs = []
+        candidat = None
+        candidat_id = str(candidat_id or request.POST.get("candidat", ""))
+        if re.fullmatch(r"[0-9]{1,18}", candidat_id):
+            candidat = Candidats.objects.filter(
+                pk=candidat_id, configVague=vague, statut="accepte"
+            ).select_related("formation", "etudiant").first()
         if candidat is None:
             erreurs.append("Choisissez un étudiant inscrit à cette vague.")
 
-        # Contrôle de la tranche : entre 1 et le nombre de tranches de la formation.
-        try:
-            tranche = int(request.POST.get("tranche", ""))
-        except ValueError:
-            tranche = 0
-        if candidat and not 1 <= tranche <= (candidat.formation.nb_tranches or 1):
-            erreurs.append("Le numéro de tranche n’est pas valide pour cette formation.")
-
-        # Contrôle du montant : positif et pas plus que le reste à payer.
-        try:
-            montant = Decimal(request.POST.get("montant", "").replace(" ", "").replace(",", "."))
-        except Exception:
-            montant = Decimal("0")
-        if montant <= 0:
-            erreurs.append("Le montant doit être supérieur à 0.")
+        # Montant : en francs entiers, sauf pour solder un reste avec centimes.
+        montant = _lire_prix(request.POST.get("montant"))
+        deja_paye = _total_paye(candidat) if candidat else Decimal("0")
+        if not montant:
+            erreurs.append("Le montant doit être un nombre valide, supérieur à 0.")
         elif candidat:
-            deja_paye = candidat.paiements.aggregate(total=Sum("montant"))["total"]
             reste = _situation_financiere(candidat, deja_paye)["reste"]
             if montant > reste:
                 erreurs.append(f"Le montant dépasse le reste à payer ({reste:,.0f} FCFA).".replace(",", " "))
+            elif montant != montant.to_integral_value() and montant != reste:
+                erreurs.append("Le montant doit être en francs entiers, sans centimes.")
 
         mode = request.POST.get("mode", "")
         if mode not in dict(Paiement.MODE_CHOICES):
             erreurs.append("Choisissez un mode de paiement.")
 
-        # Date du paiement (aujourd'hui si non renseignée).
+        # Date du paiement : aujourd'hui par défaut, jamais dans le futur.
         date_texte = request.POST.get("date", "")
-        try:
-            date_paiement = timezone.make_aware(datetime.strptime(date_texte, "%Y-%m-%d")) if date_texte else timezone.now()
-        except ValueError:
-            erreurs.append("La date du paiement n’est pas valide.")
-            date_paiement = None
+        date_paiement = timezone.now()
+        if date_texte:
+            try:
+                jour = datetime.strptime(date_texte, "%Y-%m-%d")
+            except ValueError:
+                erreurs.append("La date du paiement n’est pas valide.")
+            else:
+                if jour.date() > timezone.localdate():
+                    erreurs.append("La date du paiement ne peut pas être dans le futur.")
+                date_paiement = timezone.make_aware(jour)
 
         if erreurs:
             for erreur in erreurs:
                 messages.error(request, erreur)
-        else:
-            Paiement.objects.create(
-                candidats=candidat,
-                configVague=vague,
-                formation=candidat.formation,
-                tranche=tranche,
-                montant=montant,
-                date=date_paiement,
-                mode=mode,
-            )
-            messages.success(
-                request,
-                f"Paiement de {montant:,.0f} FCFA enregistré pour {candidat.etudiant} (tranche {tranche}).".replace(",", " "),
-            )
+            return
+
+        # Ce paiement solde-t-il une formation dont l'admission était suspendue ?
+        _ajouter_resultats([candidat])
+        admission_retablie = candidat.admission_suspendue and montant == candidat.reste_a_payer
+
+        Paiement.objects.create(
+            candidats=candidat,
+            configVague=vague,
+            formation=candidat.formation,
+            montant=montant,
+            date=date_paiement,
+            mode=mode,
+            jeton=jeton,
+        )
+    messages.success(
+        request,
+        f"Paiement de {montant:,.0f} FCFA enregistré pour {candidat.etudiant}.".replace(",", " ")
+        + (" La formation est soldée : son statut « Admis » est rétabli." if admission_retablie else ""),
+    )
+
+
+@admin_requis
+def admin_finance(request):
+    """Suivi des paiements des apprenants d'une vague.
+
+    GET  : indicateurs, tarifs des formations et liste des
+           inscriptions (candidatures acceptées) avec payé / reste.
+    POST : enregistrement d'un paiement (possible même si la vague est archivée).
+    """
+    vague = _vague_selectionnee(request)
+    est_archivee = bool(vague) and Archive.objects.filter(configVague=vague).exists()
+
+    # --- Enregistrement d'un paiement -----------------------------------------
+    if request.method == "POST" and vague:
+        _enregistrer_paiement(request, vague)
         return _redirection_vague("admin_finance", vague)
 
     # --- Lecture : inscriptions de la vague avec leur situation financière ----
@@ -1834,7 +2301,7 @@ def admin_finance(request):
         inscriptions = list(
             Candidats.objects.filter(configVague=vague, statut="accepte")
             .select_related("etudiant", "formation")
-            .annotate(total_paye=Coalesce(Sum("paiements__montant"), Decimal("0")))
+            .annotate(total_paye=TOTAL_PAYE)
             .order_by("etudiant__nom", "etudiant__prenom")
         )
     for inscription in inscriptions:
@@ -1857,19 +2324,21 @@ def admin_finance(request):
         "aucun": sum(1 for i in inscriptions if i.statut_finance == "aucun"),
     }
 
-    # Plans de paiement des formations présentes dans la vague.
-    plans = []
-    for formation in sorted({i.formation for i in inscriptions}, key=lambda f: f.nom):
-        nb = formation.nb_tranches or 1
-        plans.append({
+    # Tarif actuel et nombre d'inscrits des formations de la vague.
+    tarifs = [
+        {
             "formation": formation,
-            "nb_tranches": nb,
-            "montant_tranche": (formation.prix / nb) if formation.prix else Decimal("0"),
             "nb_inscrits": sum(1 for i in inscriptions if i.formation_id == formation.pk),
-        })
+        }
+        for formation in sorted({i.formation for i in inscriptions}, key=lambda f: f.nom)
+    ]
 
     # Inscriptions qui peuvent encore recevoir un paiement (pour le formulaire).
     a_encaisser = [i for i in inscriptions if not i.finances["solde"]]
+
+    # ?payer=<id> : ouvre directement le formulaire pour cet étudiant, sans liste.
+    payer = request.GET.get("payer", "")
+    payer = next((i.pk for i in a_encaisser if str(i.pk) == payer), None)
 
     # Filtres (statut + recherche) puis pagination.
     filtre_statut = request.GET.get("statut", "")
@@ -1887,18 +2356,105 @@ def admin_finance(request):
 
     return render(request, "administration/finance.html", {
         "vague": vague,
-        "vagues": vagues,
         "est_archivee": est_archivee,
         "inscriptions": page_obj,
         "page_obj": page_obj,
+        "tarifs": tarifs,
         "stats": stats,
-        "plans": plans,
         "a_encaisser": a_encaisser,
+        "payer": payer,
         "modes": Paiement.MODE_CHOICES,
+        "jeton": uuid.uuid4(),  # un identifiant par formulaire affiché (anti-doublon)
         "filtre_statut": filtre_statut,
         "filtre_q": q,
         "aujourdhui": timezone.localdate(),
     })
+
+
+def _enregistrer_resultat(request, vague, candidat_id=None):
+    """Contrôle et enregistre un résultat final ; le bilan est affiché par un message.
+
+    Utilisé par Résultats, la page d'une vague et le dossier. Dans le dossier,
+    candidat_id impose l'inscription de la page.
+
+    « Admis » et l'attestation exigent une formation entièrement payée. Le
+    verrou est le même que pour les paiements : la situation ne peut pas
+    changer entre le contrôle et l'enregistrement.
+    """
+    candidat_id = str(candidat_id or request.POST.get("candidat", ""))
+    decision = request.POST.get("decision", "")
+    attestation = request.FILES.get("attestation")
+
+    with transaction.atomic():
+        vague = _verrouiller_vague(vague.pk)
+        if vague is None:
+            messages.error(request, "Cette vague n’existe plus.")
+            return
+
+        candidat = None
+        if re.fullmatch(r"[0-9]{1,18}", candidat_id):
+            candidat = Candidats.objects.filter(
+                pk=candidat_id, configVague=vague, statut="accepte"
+            ).select_related("etudiant", "formation").first()
+
+        erreurs = []
+        if candidat is None:
+            erreurs.append("Choisissez un étudiant inscrit à cette vague.")
+        if decision not in dict(Resultat.DECISION_CHOICES):
+            erreurs.append("Choisissez une décision.")
+        elif candidat and decision == "admis":
+            reste = _situation_financiere(candidat, _total_paye(candidat))["reste"]
+            if reste > 0:
+                erreurs.append(
+                    f"Impossible d’enregistrer « Admis » ou une attestation : {candidat.etudiant} "
+                    + f"doit encore {reste:,.0f} FCFA.".replace(",", " ")
+                )
+        # Vague archivée : une décision finale déjà valable est protégée. Une
+        # admission suspendue pour impayé n'en est pas une.
+        if candidat and _est_archivee(vague):
+            _ajouter_resultats([candidat])
+            if candidat.dernier_resultat and candidat.dernier_resultat.decision != decision:
+                erreurs.append(
+                    "Cette vague est archivée : la décision finale déjà enregistrée ne peut pas "
+                    "être changée. Si c’est une erreur, rouvrez d’abord le suivi de la vague."
+                )
+        # L'attestation est facultative mais doit être un PDF de 5 Mo maximum.
+        if attestation:
+            if not attestation.name.lower().endswith(".pdf"):
+                erreurs.append("L’attestation doit être un fichier PDF.")
+            elif attestation.size > 5 * 1024 * 1024:
+                erreurs.append("L’attestation ne doit pas dépasser 5 Mo.")
+            if decision != "admis":
+                erreurs.append("Une attestation ne peut être déposée que pour un étudiant admis.")
+        if erreurs:
+            for erreur in erreurs:
+                messages.error(request, erreur)
+            return
+
+        # Un seul résultat par inscription : on met à jour s'il existe déjà.
+        resultat = candidat.resultat.order_by("-pk").first()
+        if resultat is None:
+            resultat = Resultat(candidats=candidat, configVague=vague)
+        resultat.decision = decision
+        stockage = resultat.attestation.storage
+        ancien_nom = resultat.attestation.name
+        if attestation:
+            resultat.attestation = attestation
+        elif decision != "admis":
+            # Plus d'attestation si l'étudiant n'est plus admis.
+            resultat.attestation = None
+        resultat.save()
+        # Supprime l'ancien PDF (remplacé ou retiré) une fois la base validée.
+        if ancien_nom and ancien_nom != resultat.attestation.name:
+            transaction.on_commit(lambda: stockage.delete(ancien_nom), robust=True)
+
+        # Prévient l'étudiant dans son espace.
+        Notification.objects.create(
+            etudiant=candidat.etudiant,
+            message=f"Votre résultat pour « {candidat.formation.nom} » est disponible : {resultat.get_decision_display()}.",
+            lien="/etudiant/formations/",
+        )
+    messages.success(request, f"Résultat enregistré pour {candidat.etudiant} : {resultat.get_decision_display()}.")
 
 
 @admin_requis
@@ -1907,66 +2463,16 @@ def admin_resultats(request):
 
     GET  : progression de chaque inscription, décision et attestation.
     POST : saisie ou modification d'un résultat (+ dépôt de l'attestation PDF).
-           Refusé si la vague est archivée.
+           « Admis » est refusé s'il reste un impayé. Dans une vague archivée,
+           une décision finale déjà valable ne peut plus être changée, mais on
+           peut saisir un résultat manquant ou déposer une attestation.
     """
     vague = _vague_selectionnee(request)
-    vagues = _liste_vagues()
     est_archivee = bool(vague) and Archive.objects.filter(configVague=vague).exists()
 
     # --- Saisie / modification d'un résultat ----------------------------------
     if request.method == "POST" and vague:
-        if est_archivee:
-            messages.warning(request, "Cette vague est archivée : les résultats ne peuvent plus être modifiés.")
-            return _redirection_vague("admin_resultats", vague)
-
-        candidat = Candidats.objects.filter(
-            pk=request.POST.get("candidat"), configVague=vague, statut="accepte"
-        ).select_related("etudiant", "formation").first()
-        decision = request.POST.get("decision", "")
-        attestation = request.FILES.get("attestation")
-
-        erreurs = []
-        if candidat is None:
-            erreurs.append("Choisissez un étudiant inscrit à cette vague.")
-        if decision not in dict(Resultat.DECISION_CHOICES):
-            erreurs.append("Choisissez une décision.")
-        # L'attestation est facultative mais doit être un PDF de 5 Mo maximum.
-        if attestation:
-            if not attestation.name.lower().endswith(".pdf"):
-                erreurs.append("L’attestation doit être un fichier PDF.")
-            elif attestation.size > 5 * 1024 * 1024:
-                erreurs.append("L’attestation ne doit pas dépasser 5 Mo.")
-        if attestation and decision != "admis":
-            erreurs.append("Une attestation ne peut être déposée que pour un étudiant admis.")
-
-        if erreurs:
-            for erreur in erreurs:
-                messages.error(request, erreur)
-            return _redirection_vague("admin_resultats", vague)
-
-        # Un seul résultat par inscription : on met à jour s'il existe déjà.
-        resultat = candidat.resultat.order_by("-pk").first()
-        if resultat is None:
-            resultat = Resultat(candidats=candidat, configVague=vague)
-        resultat.decision = decision
-        ancienne_attestation = resultat.attestation if resultat.pk else None
-        if attestation:
-            resultat.attestation = attestation
-        elif decision != "admis":
-            # Plus d'attestation si l'étudiant n'est plus admis.
-            resultat.attestation = None
-        resultat.save()
-        # Supprime du disque l'ancien PDF s'il a été remplacé ou retiré.
-        if ancienne_attestation and ancienne_attestation.name != (resultat.attestation.name if resultat.attestation else None):
-            ancienne_attestation.storage.delete(ancienne_attestation.name)
-
-        # Prévient l'étudiant dans son espace.
-        Notification.objects.create(
-            etudiant=candidat.etudiant,
-            message=f"Votre résultat pour « {candidat.formation.nom} » est disponible : {resultat.get_decision_display()}.",
-            lien="/etudiant/formations/",
-        )
-        messages.success(request, f"Résultat enregistré pour {candidat.etudiant} : {resultat.get_decision_display()}.")
+        _enregistrer_resultat(request, vague)
         return _redirection_vague("admin_resultats", vague)
 
     # --- Lecture : progression et résultat de chaque inscription --------------
@@ -1975,28 +2481,13 @@ def admin_resultats(request):
         inscriptions = list(
             Candidats.objects.filter(configVague=vague, statut="accepte")
             .select_related("etudiant", "formation")
-            .prefetch_related("resultat")
-            .annotate(nb_termines=Count(
-                "chapitres_termines",
-                filter=Q(chapitres_termines__chapitre__est_active=True),
-                distinct=True,
-            ))
             .order_by("formation__nom", "etudiant__nom", "etudiant__prenom")
         )
 
-    # Nombre de chapitres publiés par formation (pour calculer la progression).
-    chapitres_par_formation = dict(
-        Chapitres.objects.filter(est_active=True, modules__est_active=True)
-        .values("modules__formation")
-        .annotate(n=Count("id"))
-        .values_list("modules__formation", "n")
-    )
-    for inscription in inscriptions:
-        total = chapitres_par_formation.get(inscription.formation_id, 0)
-        inscription.progression = min(round(inscription.nb_termines * 100 / total), 100) if total else 0
-        resultats = list(inscription.resultat.all())
-        inscription.dernier_resultat = resultats[-1] if resultats else None
+    # Progression et résultats, avec les mêmes règles que dans l'espace étudiant.
+    for inscription in _ajouter_resultats(_calculer_progressions(inscriptions)):
         inscription.statut_resultat = inscription.dernier_resultat.decision if inscription.dernier_resultat else "attente"
+        inscription.resultat_modifiable = _resultat_modifiable(inscription, est_archivee)
 
     stats = {
         "total": len(inscriptions),
@@ -2026,11 +2517,10 @@ def admin_resultats(request):
 
     return render(request, "administration/resultats.html", {
         "vague": vague,
-        "vagues": vagues,
         "est_archivee": est_archivee,
         "inscriptions": page_obj,
         "page_obj": page_obj,
-        "toutes_inscriptions": inscriptions,
+        "inscriptions_modifiables": [i for i in inscriptions if i.resultat_modifiable],
         "stats": stats,
         "decisions": Resultat.DECISION_CHOICES,
         "filtre_statut": filtre_statut,
@@ -2040,7 +2530,23 @@ def admin_resultats(request):
 
 @admin_requis
 def admin_organisation(request):
-    return render(request, 'administration/organisation.html')
+    """Vue d'ensemble : totaux et formations (la page ne recevait aucune donnée)."""
+    formations = (
+        Formation.objects.prefetch_related("modules", "formateurs")
+        .annotate(nombre_chapitres=Count("modules__chapitres", distinct=True))
+        .order_by("nom")
+    )
+    return render(request, "administration/organisation.html", {
+        "formations": formations,
+        "nombre_formations": Formation.objects.count(),
+        "nombre_formations_actives": Formation.objects.filter(statut="active").count(),
+        "nombre_formations_brouillon": Formation.objects.filter(statut="brouillon").count(),
+        "nombre_formateurs": Formateurs.objects.count(),
+        # distinct : un formateur affecté à plusieurs formations compte une seule fois
+        "nombre_formateurs_affectes": Formateurs.objects.filter(formations__isnull=False).distinct().count(),
+        "nombre_modules": Modules.objects.count(),
+        "nombre_chapitres": Chapitres.objects.count(),
+    })
 
 
 @admin_requis
@@ -2050,7 +2556,6 @@ def admin_formations(request):
         description = request.POST.get("description", "").strip()
         duree_raw = request.POST.get("duree", "").strip()
         prix_raw = request.POST.get("prix", "0").strip().replace(" ", "").replace(",", ".")
-        tranches_raw = request.POST.get("nb_tranches", "3").strip()
         statut = request.POST.get("statut", "active").strip()
         photo = request.FILES.get("photo")
 
@@ -2074,13 +2579,9 @@ def admin_formations(request):
             erreurs.append("Le prix doit être un montant numérique valide.")
             prix = Decimal("0")
 
-        try:
-            nb_tranches = int(tranches_raw)
-            if nb_tranches < 1:
-                erreurs.append("Le nombre de tranches doit être d’au moins 1.")
-        except (ValueError, TypeError):
-            erreurs.append("Le nombre de tranches doit être un nombre entier valide.")
-            nb_tranches = 1
+        nb_modules_prevus, erreur_modules = _lire_nb_modules_prevus(request.POST.get("nb_modules_prevus"))
+        if erreur_modules:
+            erreurs.append(erreur_modules)
 
         if photo and photo.size > 2 * 1024 * 1024:
             erreurs.append("L’image de couverture ne doit pas dépasser 2 Mo.")
@@ -2095,7 +2596,7 @@ def admin_formations(request):
                 nom=nom,
                 duree=duree,
                 prix=prix,
-                nb_tranches=nb_tranches,
+                nb_modules_prevus=nb_modules_prevus,
                 description=description,
                 photo=photo,
                 statut=statut,
@@ -2121,7 +2622,7 @@ def admin_formation_detail(request, pk):
                 "nom": request.POST.get("nom", "").strip(),
                 "duree": request.POST.get("duree", "").strip(),
                 "prix": request.POST.get("prix", "").strip(),
-                "nb_tranches": request.POST.get("nb_tranches", "").strip(),
+                "nb_modules_prevus": request.POST.get("nb_modules_prevus", "").strip(),
                 "statut": request.POST.get("statut", "").strip(),
                 "description": request.POST.get("description", "").strip(),
                 "lien_whatsapp": request.POST.get("lien_whatsapp", "").strip(),
@@ -2135,11 +2636,16 @@ def admin_formation_detail(request, pk):
             try:
                 duree = int(edit_data["duree"])
                 prix = Decimal(edit_data["prix"])
-                nb_tranches = int(edit_data["nb_tranches"])
-                if duree < 1 or prix < 0 or nb_tranches < 1:
-                    erreurs.append("La durée et le nombre de tranches doivent être positifs; le prix ne peut pas être négatif.")
+                if duree < 1 or prix < 0:
+                    erreurs.append("La durée doit être d’au moins 1 mois et le prix ne peut pas être négatif.")
             except (ValueError, InvalidOperation):
-                erreurs.append("Vérifiez la durée, le prix et le nombre de tranches.")
+                erreurs.append("Vérifiez la durée et le prix.")
+
+            nb_modules_prevus, erreur_modules = _lire_nb_modules_prevus(
+                edit_data["nb_modules_prevus"], formation.modules.count()
+            )
+            if erreur_modules:
+                erreurs.append(erreur_modules)
 
             if not edit_data["nom"]:
                 erreurs.append("Le nom de la formation est obligatoire.")
@@ -2154,10 +2660,11 @@ def admin_formation_detail(request, pk):
                 for erreur in erreurs:
                     messages.error(request, erreur)
             else:
+                ancien_prix = formation.prix
                 formation.nom = edit_data["nom"]
                 formation.duree = duree
                 formation.prix = prix
-                formation.nb_tranches = nb_tranches
+                formation.nb_modules_prevus = nb_modules_prevus
                 formation.statut = edit_data["statut"]
                 formation.description = edit_data["description"]
                 formation.lien_whatsapp = edit_data["lien_whatsapp"]
@@ -2166,7 +2673,14 @@ def admin_formation_detail(request, pk):
 
                 try:
                     formation.full_clean()
-                    formation.save()
+                    with transaction.atomic():
+                        # Le nouveau tarif ne concerne pas les étudiants déjà inscrits :
+                        # on garde l'ancien pour ceux dont le prix n'était pas enregistré.
+                        if prix != ancien_prix:
+                            formation.candidats.filter(
+                                statut="accepte", prix_inscription__isnull=True
+                            ).update(prix_inscription=ancien_prix)
+                        formation.save()
                     request.session.pop(edit_data_key, None)
                     messages.success(request, f"La formation « {formation.nom} » a été modifiée.")
                 except ValidationError as error:
@@ -2206,7 +2720,7 @@ def admin_formation_detail(request, pk):
                     description=description,
                     ordre=ordre,
                 )
-                messages.success(request, "Le module a été ajouté à cette formation.")
+                messages.success(request, _message_module_ajoute(formation))
             except (ValueError, IntegrityError):
                 messages.error(request, "Impossible d’ajouter ce module. Vérifiez son ordre.")
 
@@ -2560,20 +3074,97 @@ def admin_formateur_detail(request, pk):
 
 @admin_requis
 def admin_vagues(request):
-    vagues = ConfigVague.objects.annotate(
+    """Liste des vagues, en deux onglets (?onglet=archives pour les archivées)."""
+    onglet = "archives" if request.GET.get("onglet") == "archives" else "actuelles"
+    toutes = ConfigVague.objects.annotate(
         nb_etudiants=Count("candidats", filter=Q(candidats__statut="accepte"), distinct=True),
+        nb_candidatures=Count("candidats", distinct=True),
         nb_archives=Count("archive", distinct=True),
-    ).order_by("-date_debut")
-    return render(request, 'administration/vagues.html', {"vagues": vagues})
+    ).order_by("-est_courante", "-date_debut")
+    archivees = [v for v in toutes if v.nb_archives]
+    actuelles = [v for v in toutes if not v.nb_archives]
+    return render(request, 'administration/vagues.html', {
+        "vagues": archivees if onglet == "archives" else actuelles,
+        "onglet": onglet,
+        "nb_actuelles": len(actuelles),
+        "nb_archivees": len(archivees),
+    })
 
 
 @admin_requis
 def admin_vague_archive(request, pk):
+    """Page d'une vague : tout se fait ici, sans passer par un autre onglet.
+
+    Actions POST :
+      - payer, resultat, decider : paiement, résultat/attestation, candidature ;
+      - modifier_dates, reactiver, desactiver, archiver, rouvrir : la vague.
+    """
     vague = get_object_or_404(ConfigVague, pk=pk)
 
     action = request.POST.get("action") if request.method == "POST" else ""
 
-    # Une vague inactive peut redevenir active, sauf si elle est archivée.
+    # Suivi des étudiants : mêmes contrôles que Finance, Résultats et Candidatures,
+    # puis retour sur la page de la vague.
+    if action in ("payer", "resultat", "decider"):
+        if action == "payer":
+            _enregistrer_paiement(request, vague)
+        elif action == "resultat":
+            _enregistrer_resultat(request, vague)
+        else:
+            candidature_id = request.POST.get("candidature", "")
+            candidature = None
+            if re.fullmatch(r"[0-9]{1,18}", candidature_id):
+                # Le filtre sur la vague évite d'agir sur la candidature d'une autre vague.
+                candidature = Candidats.objects.select_related(
+                    "etudiant", "formation", "configVague"
+                ).filter(pk=candidature_id, configVague=vague, statut="en_attente").first()
+            if candidature is None:
+                messages.warning(request, "Cette candidature n’est plus en attente dans cette vague.")
+            elif request.POST.get("statut") not in ("accepte", "refuse"):
+                messages.error(request, "Choisissez d’accepter ou de refuser la candidature.")
+            else:
+                _enregistrer_decision(request, candidature)
+        return redirect("admin_vague_archive", pk=vague.pk)
+
+    # Dates de la formation : modifiables tant que la vague n'est pas archivée.
+    if action == "modifier_dates":
+        with transaction.atomic():
+            vague = _verrouiller_vague(pk)
+            date_debut, date_fin, erreurs = _lire_dates_vague(
+                request.POST.get("date_debut", "").strip(),
+                request.POST.get("date_fin", "").strip(),
+                vague.annee_academique,
+            )
+            if _est_archivee(vague):
+                erreurs = ["Une vague archivée ne peut pas être modifiée."]
+            if not erreurs:
+                vague.date_debut = date_debut
+                vague.date_fin = date_fin
+                vague.save(update_fields=["date_debut", "date_fin"])
+        for erreur in erreurs:
+            messages.error(request, erreur)
+        if not erreurs:
+            messages.success(request, "Les dates de la formation ont été modifiées.")
+        return redirect("admin_vague_archive", pk=pk)
+
+    # Rouvre une vague archivée pour le suivi, sans rouvrir les candidatures.
+    if action == "rouvrir":
+        with transaction.atomic():
+            vague = _verrouiller_vague(pk)
+            if _est_archivee(vague):
+                Archive.objects.filter(configVague=vague).delete()
+                vague.suivi_rouvert = True
+                vague.save(update_fields=["suivi_rouvert"])
+                messages.success(
+                    request,
+                    f"La vague « {vague.nom} » est rouverte pour le suivi : les décisions finales peuvent être "
+                    "corrigées et les candidatures en attente traitées. Les nouvelles candidatures restent fermées.",
+                )
+            else:
+                messages.info(request, "Cette vague n’est pas archivée.")
+        return redirect("admin_vague_archive", pk=pk)
+
+    # Une vague en suivi peut redevenir active, sauf si elle a déjà été archivée.
     if action == "reactiver":
         if request.POST.get("confirmer_reactivation") != "1":
             messages.error(request, "Confirme la réactivation de cette vague avant de continuer.")
@@ -2581,24 +3172,21 @@ def admin_vague_archive(request, pk):
 
         try:
             with transaction.atomic():
-                vague = ConfigVague.objects.select_for_update().get(pk=pk)
+                vague = _verrouiller_vague(pk)
 
-                if Archive.objects.filter(configVague=vague).exists():
+                if _est_archivee(vague):
                     messages.error(request, "Une vague archivée ne peut pas être réactivée.")
+                elif vague.suivi_rouvert:
+                    messages.error(request, "Cette vague a été rouverte pour le suivi uniquement : elle ne peut pas redevenir active.")
                 else:
                     vague_active = ConfigVague.objects.select_for_update().filter(
                         est_courante=True
                     ).exclude(pk=vague.pk).first()
 
-                    # Si une autre vague est active, on l’archive avant le changement.
+                    # Si une autre vague est active, elle passe en suivi (sans archivage).
                     if vague_active:
                         vague_active.est_courante = False
                         vague_active.save(update_fields=["est_courante"])
-                        if not Archive.objects.filter(configVague=vague_active).exists():
-                            Archive.objects.create(
-                                configVague=vague_active,
-                                date=timezone.now(),
-                            )
 
                     vague.est_courante = True
                     vague.save(update_fields=["est_courante"])
@@ -2610,21 +3198,40 @@ def admin_vague_archive(request, pk):
 
     if action in ["archiver", "desactiver"]:
         with transaction.atomic():
-            vague = ConfigVague.objects.select_for_update().get(pk=pk)
+            vague = _verrouiller_vague(pk)
 
             if action == "desactiver" and vague.est_courante:
                 vague.est_courante = False
                 vague.save(update_fields=["est_courante"])
-                messages.success(request, f"La vague « {vague.nom} » a été désactivée.")
+                messages.success(request, f"La vague « {vague.nom} » n’est plus active. Son suivi reste ouvert.")
             elif action == "desactiver":
                 messages.info(request, "Cette vague n’est pas active.")
-            elif not Archive.objects.filter(configVague=vague).exists():
-                vague.est_courante = False
-                vague.save(update_fields=["est_courante"])
-                Archive.objects.create(configVague=vague, date=timezone.now())
-                messages.success(request, f"La vague « {vague.nom} » a été archivée.")
-            else:
+            elif _est_archivee(vague):
                 messages.info(request, "Cette vague est déjà archivée.")
+            else:
+                # Contrôles refaits ici, sous verrou : la page a pu changer entre-temps.
+                bilan = _bilan_archivage(vague)
+                if bilan["nb_attente"] or bilan["nb_sans_resultat"]:
+                    messages.error(
+                        request,
+                        "Impossible d’archiver cette vague : "
+                        f"{bilan['nb_attente']} candidature(s) en attente et "
+                        f"{bilan['nb_sans_resultat']} étudiant(s) ayant tout payé, sans résultat final.",
+                    )
+                elif bilan["impayes"] and request.POST.get("confirmer_impayes") != "1":
+                    messages.error(
+                        request,
+                        "Il reste des impayés dans cette vague. Cochez la case de confirmation pour l’archiver quand même.",
+                    )
+                else:
+                    vague.est_courante = False
+                    vague.save(update_fields=["est_courante"])
+                    Archive.objects.create(configVague=vague, date=timezone.now())
+                    messages.success(
+                        request,
+                        f"La vague « {vague.nom} » a été archivée. Les paiements restent possibles, "
+                        "ainsi que les résultats manquants et les attestations.",
+                    )
         return redirect("admin_vague_archive", pk=vague.pk)
 
     # Étudiants de la vague = candidatures acceptées, regroupées par formation.
@@ -2632,20 +3239,28 @@ def admin_vague_archive(request, pk):
     apprenants = list(
         Candidats.objects.filter(configVague=vague, statut="accepte")
         .select_related("etudiant", "formation")
-        .prefetch_related("resultat")
-        .annotate(total_paye=Coalesce(Sum("paiements__montant"), Decimal("0")))
-        .order_by("formation__nom", "etudiant__nom", "etudiant__prenom")
+        .annotate(total_paye=TOTAL_PAYE)
+        # formation_id : deux formations de même nom restent dans deux blocs séparés.
+        .order_by("formation__nom", "formation_id", "etudiant__nom", "etudiant__prenom")
     )
     # Ajoute à chaque inscription son résumé financier et son résultat,
     # pour l'affichage direct dans le tableau.
-    for inscription in apprenants:
+    for inscription in _ajouter_resultats(_calculer_progressions(apprenants)):
         inscription.finances = _situation_financiere(inscription, inscription.total_paye)
-        resultats = list(inscription.resultat.all())
-        inscription.dernier_resultat = resultats[-1] if resultats else None
+
+    # Candidatures à traiter, avec le rappel des anciens comptes supprimés.
+    candidatures_attente = list(
+        _sans_attentes_supprimees(Candidats.objects.filter(configVague=vague, statut="en_attente"))
+        .select_related("etudiant", "formation")
+        .order_by("date_candidature")
+    )
+    for candidature in candidatures_attente:
+        candidature.anciens_comptes = Etudiants.objects.filter(
+            email__iexact=candidature.etudiant.email, supprime_le__isnull=False
+        ).order_by("-supprime_le")
 
     # Indicateurs globaux de la vague.
     total_encaisse = sum((i.finances["total_paye"] for i in apprenants), Decimal("0"))
-    total_attendu = sum((i.finances["prix"] for i in apprenants), Decimal("0"))
     nb_admis = sum(1 for i in apprenants if i.dernier_resultat and i.dernier_resultat.decision == "admis")
     nb_attestations = sum(1 for i in apprenants if i.dernier_resultat and i.dernier_resultat.attestation)
 
@@ -2655,28 +3270,44 @@ def admin_vague_archive(request, pk):
         "etudiants": apprenants,
         "nb_etudiants": len(apprenants),
         "total_encaisse": total_encaisse,
-        "total_reste": max(total_attendu - total_encaisse, Decimal("0")),
+        "total_reste": sum((i.finances["reste"] for i in apprenants), Decimal("0")),
+        "bilan": _bilan_archivage(vague),
         "nb_admis": nb_admis,
         "nb_attestations": nb_attestations,
         "nb_formations": Formation.objects.filter(
             candidats__configVague=vague,
             candidats__statut="accepte",
         ).distinct().count(),
+        "candidatures_attente": candidatures_attente,
         "archive": archive,
-        "est_archivee": archive is not None,
+        **_contexte_modales(apprenants, archive is not None),
         "autre_vague_courante": ConfigVague.objects.filter(
             est_courante=True
         ).exclude(pk=vague.pk).first(),
     })
 
 
+# Total versé par inscription, sans les paiements annulés (pour .annotate()).
+TOTAL_PAYE = Coalesce(
+    Sum("paiements__montant", filter=Q(paiements__annule_le__isnull=True)),
+    Decimal("0"),
+)
+
+
+def _total_paye(candidat):
+    """Total versé pour une inscription, sans les paiements annulés."""
+    return candidat.paiements.filter(annule_le__isnull=True).aggregate(
+        total=Sum("montant")
+    )["total"] or Decimal("0")
+
+
 def _situation_financiere(candidat, total_paye):
     """Calcule le résumé financier d'une inscription.
 
-    Retourne un dictionnaire avec le prix de la formation, le montant payé,
+    Retourne un dictionnaire avec le prix de l'inscription, le montant payé,
     le reste à payer et le pourcentage réglé (plafonné à 100 %).
     """
-    prix = candidat.formation.prix or Decimal("0")
+    prix = candidat.prix or Decimal("0")
     total_paye = total_paye or Decimal("0")
     reste = max(prix - total_paye, Decimal("0"))
     pourcentage = min(round(total_paye * 100 / prix), 100) if prix else 100
@@ -2689,14 +3320,174 @@ def _situation_financiere(candidat, total_paye):
     }
 
 
+def _ajouter_resultats(inscriptions):
+    """Ajoute à chaque inscription son résultat, en appliquant la règle de paiement.
+
+    Règle : sans paiement complet, pas de statut « Admis » ni d'attestation.
+    Elle est recalculée à chaque affichage : elle vaut donc aussi pour les
+    anciens résultats, les vagues archivées, ou si un paiement est annulé.
+      - resultat_saisi : dernier résultat enregistré par l'administration ;
+      - reste_a_payer : montant encore dû ;
+      - admission_suspendue : « Admis » est enregistré, mais il reste un impayé ;
+      - dernier_resultat : résultat valable (None si l'admission est suspendue).
+        C'est le seul à utiliser dans l'espace étudiant.
+    """
+    inscriptions = list(inscriptions)
+    ids = [i.pk for i in inscriptions]
+    totaux = dict(
+        Paiement.objects.filter(candidats_id__in=ids, annule_le__isnull=True)
+        .values_list("candidats_id")
+        .annotate(total=Sum("montant"))
+    )
+    # Du plus ancien au plus récent : le dernier résultat remplace les précédents.
+    resultats = {
+        resultat.candidats_id: resultat
+        for resultat in Resultat.objects.filter(candidats_id__in=ids).order_by("pk")
+    }
+    for inscription in inscriptions:
+        saisi = resultats.get(inscription.pk)
+        reste = _situation_financiere(inscription, totaux.get(inscription.pk))["reste"]
+        inscription.resultat_saisi = saisi
+        inscription.reste_a_payer = reste
+        inscription.admission_suspendue = bool(saisi and saisi.decision == "admis" and reste > 0)
+        inscription.dernier_resultat = None if inscription.admission_suspendue else saisi
+    return inscriptions
+
+
+def _lire_prix(texte):
+    """Lit un montant positif ou nul (2 décimales maximum), ou retourne None.
+
+    Le format est contrôlé avant la conversion : Decimal accepte aussi
+    « NaN », « Infinity » ou « 1e3 ».
+    """
+    texte = re.sub(r"\s", "", texte or "").replace(",", ".")
+    if not re.fullmatch(r"[0-9]{1,8}(\.[0-9]{1,2})?", texte):
+        return None
+    return Decimal(texte)
+
+
+def _bilan_archivage(vague):
+    """Ce qui reste à traiter avant d'archiver une vague.
+
+    Un étudiant qui a tout payé doit avoir son résultat final. S'il reste un
+    impayé, il ne peut pas être admis : il n'empêche donc pas l'archivage, mais
+    l'administration doit confirmer. Il reste sans admission ni attestation.
+    Les comptes supprimés ne bloquent rien, mais leurs impayés sont comptés.
+    """
+    candidatures = Candidats.objects.filter(configVague=vague)
+    inscriptions = _ajouter_resultats(
+        candidatures.filter(statut="accepte").select_related("formation", "etudiant")
+    )
+    sans_resultat = [
+        i for i in inscriptions
+        if i.dernier_resultat is None and i.etudiant.supprime_le is None
+    ]
+    return {
+        "nb_attente": candidatures.filter(
+            statut="en_attente", etudiant__supprime_le__isnull=True
+        ).count(),
+        "nb_sans_resultat": sum(1 for i in sans_resultat if i.reste_a_payer == 0),
+        "nb_impayes_sans_resultat": sum(1 for i in sans_resultat if i.reste_a_payer > 0),
+        "impayes": sum((i.reste_a_payer for i in inscriptions), Decimal("0")),
+    }
+
+
+def _resultat_modifiable(inscription, est_archivee):
+    """Dans une vague archivée, une décision finale valable est protégée.
+
+    Un résultat manquant ou une attestation restent possibles. À appeler après
+    _ajouter_resultats().
+    """
+    resultat = inscription.dernier_resultat
+    return not est_archivee or resultat is None or resultat.decision == "admis"
+
+
+def _contexte_modales(inscriptions, est_archivee):
+    """Données des modales de paiement et de résultat d'une vague ou d'un dossier.
+
+    Les inscriptions doivent déjà avoir .finances, leur résultat et leur progression.
+    """
+    for inscription in inscriptions:
+        inscription.resultat_modifiable = _resultat_modifiable(inscription, est_archivee)
+    return {
+        "est_archivee": est_archivee,
+        "a_encaisser": [i for i in inscriptions if not i.finances["solde"]],
+        "inscriptions_modifiables": [i for i in inscriptions if i.resultat_modifiable],
+        "modes": Paiement.MODE_CHOICES,
+        "decisions": Resultat.DECISION_CHOICES,
+        "jeton": uuid.uuid4(),  # un identifiant par formulaire affiché (anti-doublon)
+        "aujourdhui": timezone.localdate(),
+    }
+
+
+def _avertir_admission_suspendue(request, candidat_id):
+    """Prévient l'admin si un impayé suspend maintenant l'admission de l'étudiant."""
+    inscription = Candidats.objects.select_related("formation").get(pk=candidat_id)
+    _ajouter_resultats([inscription])
+    if inscription.admission_suspendue:
+        messages.warning(
+            request,
+            "Il y a maintenant un impayé : le statut « Admis » et l’attestation "
+            "sont suspendus jusqu’au paiement complet.",
+        )
+
+
+def _annuler_paiement(request, vague, candidat):
+    """Annule un paiement saisi par erreur : il reste en base, avec un motif."""
+    motif = request.POST.get("motif", "").strip()
+    paiement_id = request.POST.get("paiement", "")
+    if not 5 <= len(motif) <= 255:
+        messages.error(request, "Indiquez le motif de l’annulation (entre 5 et 255 caractères).")
+        return
+    if not re.fullmatch(r"[0-9]{1,18}", paiement_id):
+        messages.error(request, "Ce paiement n’existe pas.")
+        return
+    with transaction.atomic():
+        _verrouiller_vague(vague.pk)
+        # Le filtre sur annule_le évite d'annuler deux fois le même paiement.
+        nb = Paiement.objects.filter(
+            pk=paiement_id, candidats=candidat, annule_le__isnull=True
+        ).update(annule_le=timezone.now(), annule_motif=motif, annule_par=request.user)
+    if nb:
+        messages.success(request, "Le paiement a été annulé. Il reste visible dans l’historique.")
+        _avertir_admission_suspendue(request, candidat.pk)
+    else:
+        messages.info(request, "Ce paiement n’existe pas ou a déjà été annulé.")
+
+
+def _modifier_prix_inscription(request, vague, candidat):
+    """Corrige le prix d'une inscription, sans changer le tarif de la formation."""
+    prix = _lire_prix(request.POST.get("prix"))
+    if prix is None:
+        messages.error(request, "Indiquez un prix valide.")
+        return
+    with transaction.atomic():
+        _verrouiller_vague(vague.pk)
+        total_paye = _total_paye(candidat)
+        if prix < total_paye:
+            messages.error(
+                request,
+                f"Le prix ne peut pas être inférieur au montant déjà payé ({total_paye:,.0f} FCFA).".replace(",", " "),
+            )
+            return
+        # Le filtre sur le statut évite de modifier une inscription retirée entre-temps.
+        nb = Candidats.objects.filter(pk=candidat.pk, statut="accepte").update(prix_inscription=prix)
+    if nb:
+        messages.success(request, "Le prix de cette inscription a été corrigé.")
+        _avertir_admission_suspendue(request, candidat.pk)
+    else:
+        messages.error(request, "Cette inscription n’est plus acceptée : le prix n’a pas été modifié.")
+
+
 @admin_requis
 def admin_vague_inscription(request, pk, candidat_pk):
     """Dossier complet d'un apprenant pour une vague donnée.
 
     Regroupe sur une seule page : l'identité de l'étudiant, sa candidature,
-    sa situation financière (tranches et paiements), sa progression dans
+    sa situation financière (prix, paiements et reste), sa progression dans
     les cours, son résultat et son attestation.
     Seules les candidatures acceptées de la vague sont consultables ici.
+    Actions POST : payer, annuler_paiement, modifier_prix, resultat.
     """
     vague = get_object_or_404(ConfigVague, pk=pk)
     candidat = get_object_or_404(
@@ -2708,45 +3499,32 @@ def admin_vague_inscription(request, pk, candidat_pk):
     etudiant = candidat.etudiant
     formation = candidat.formation
 
-    # --- Finances ------------------------------------------------------------
-    paiements = candidat.paiements.order_by("date")
-    total_paye = paiements.aggregate(total=Sum("montant"))["total"]
-    finances = _situation_financiere(candidat, total_paye)
+    if request.method == "POST":
+        action = request.POST.get("action")
+        if action == "payer":
+            _enregistrer_paiement(request, vague, candidat.pk)
+        elif action == "resultat":
+            _enregistrer_resultat(request, vague, candidat.pk)
+        elif action == "annuler_paiement":
+            _annuler_paiement(request, vague, candidat)
+        elif action == "modifier_prix":
+            _modifier_prix_inscription(request, vague, candidat)
+        return redirect("admin_vague_inscription", pk=vague.pk, candidat_pk=candidat.pk)
 
-    # Découpage du prix en tranches arrondies au centime ; la dernière tranche
-    # reprend le reste pour que la somme des tranches égale exactement le prix.
-    # Chaque tranche indique ce qui a déjà été versé pour elle (d'après le
-    # numéro de tranche enregistré sur les paiements).
-    nb_tranches = formation.nb_tranches or 1
-    montant_base = (finances["prix"] / nb_tranches).quantize(Decimal("0.01"), rounding=ROUND_DOWN)
-    montant_derniere = finances["prix"] - montant_base * (nb_tranches - 1)
-    payes_par_tranche = {
-        ligne["tranche"]: ligne["total"]
-        for ligne in paiements.values("tranche").annotate(total=Sum("montant"))
-    }
-    tranches = []
-    for numero in range(1, nb_tranches + 1):
-        montant_tranche = montant_derniere if numero == nb_tranches else montant_base
-        verse = payes_par_tranche.get(numero, Decimal("0"))
-        if verse >= montant_tranche and montant_tranche > 0:
-            etat = "payee"
-        elif verse > 0:
-            etat = "partielle"
-        else:
-            etat = "a_payer"
-        tranches.append({"numero": numero, "montant": montant_tranche, "verse": verse, "etat": etat})
+    # --- Finances ------------------------------------------------------------
+    # L'historique garde les paiements annulés, mais ils ne sont pas comptés.
+    paiements = list(candidat.paiements.select_related("annule_par").order_by("date", "pk"))
+    finances = _situation_financiere(candidat, _total_paye(candidat))
 
     # --- Progression pédagogique ---------------------------------------------
-    nb_chapitres = Chapitres.objects.filter(
-        modules__formation=formation, modules__est_active=True, est_active=True
-    ).count()
-    nb_termines = ChapitreTermine.objects.filter(
-        candidats=candidat, chapitre__est_active=True
-    ).count()
-    progression = min(round(nb_termines * 100 / nb_chapitres), 100) if nb_chapitres else 0
+    _calculer_progressions([candidat])
 
     # --- Résultat et attestation ---------------------------------------------
-    resultat = candidat.resultat.order_by("-pk").first()
+    _ajouter_resultats([candidat])
+    resultat = candidat.dernier_resultat  # sans l'admission si un impayé la suspend
+    candidat.finances = finances
+    # ?payer=<id> (depuis la fiche étudiant) : ouvre directement la modale.
+    payer = request.GET.get("payer") == str(candidat.pk) and not finances["solde"]
 
     # Autres formations suivies par le même étudiant dans cette vague.
     autres_inscriptions = Candidats.objects.filter(
@@ -2760,14 +3538,11 @@ def admin_vague_inscription(request, pk, candidat_pk):
         "formation": formation,
         "paiements": paiements,
         "finances": finances,
-        "tranches": tranches,
-        "nb_chapitres": nb_chapitres,
-        "nb_termines": nb_termines,
-        "progression": progression,
         "resultat": resultat,
         "formateurs": formation.formateurs.filter(actif=True),
         "autres_inscriptions": autres_inscriptions,
-        "est_archivee": Archive.objects.filter(configVague=vague).exists(),
+        "payer": candidat.pk if payer else None,
+        **_contexte_modales([candidat], _est_archivee(vague)),
     })
 
 

@@ -27,8 +27,8 @@
     <link rel="stylesheet" href="{% static 'css/espace.css' %}" />
     <style>
       .module-modal-dialog { max-width: 600px; }
-      .module-modal-content { overflow: hidden; border: 1px solid #e3e9f5 !important; border-radius: 1.15rem !important; box-shadow: 0 24px 70px rgba(15, 23, 42, .2); }
-      .module-modal-header { padding: 1.4rem 1.5rem 1.1rem; border-bottom: 1px solid #edf0f6; }
+      .module-modal-content { overflow: hidden; border: 1px solid #cbd5e1 !important; border-radius: 1.15rem !important; box-shadow: 0 24px 70px rgba(15, 23, 42, .2); }
+      .module-modal-header { padding: 1.4rem 1.5rem 1.1rem; border-bottom: 1px solid #cbd5e1; }
       .module-modal-icon { display: grid; width: 42px; height: 42px; place-items: center; border-radius: 12px; background: #ebeffd; color: #335cec; font-size: 1.2rem; }
       .module-modal-body { padding: 1.4rem 1.5rem; }
       .module-modal-footer { padding: 0 1.5rem 1.5rem; }
@@ -220,6 +220,10 @@
                 <div class="info-row">
                   <span>Modules actifs</span>
                   <b>{{ nb_modules_actifs }} / {{ nb_modules }}</b>
+                </div>
+                <div class="info-row">
+                  <span>Modules créés / prévus</span>
+                  <b>{{ nb_modules }} / {{ formation.nb_modules_prevus|default_if_none:"à renseigner" }}</b>
                 </div>
                 <div class="info-row">
                   <span>Total chapitres</span>

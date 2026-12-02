@@ -16,8 +16,8 @@
   --sa-navy: #0d173b;          /* fond sombre */
   --sa-ink: #0f172a;           /* titres */
   --sa-text: #475569;          /* texte courant */
-  --sa-muted: #64748b;
-  --sa-line: #e5e9f2;
+  --sa-muted: #526077;
+  --sa-line: #cbd5e1;
   --sa-white: #fff;
 
   --sa-font: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -142,7 +142,7 @@ h1, h2, h3, h4, h5, h6,
   padding: 0.4rem 0.95rem;
   border-radius: 999px;
   background: var(--sa-blue-100);
-  color: var(--sa-blue);
+  color: var(--sa-blue-dark);
   font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -380,6 +380,7 @@ h1, h2, h3, h4, h5, h6,
 }
 .hm-card small {
   color: var(--sa-muted);
+  font-size: 0.75rem;
 }
 .hm-card--top { top: 10%; left: -2%; }
 .hm-card--bottom { bottom: 8%; right: -2%; }
@@ -487,7 +488,7 @@ h1, h2, h3, h4, h5, h6,
   border-radius: 999px;
   background: var(--sa-blue-100);
   color: var(--sa-blue);
-  font-size: 0.74rem;
+  font-size: 0.78rem;
   font-weight: 700;
 }
 .sa-tags span + span {
@@ -524,7 +525,7 @@ h1, h2, h3, h4, h5, h6,
 }
 
 /* =====================================================================
-   8. FORMATS (présentiel / en ligne)
+   8. FORMATION 100 % EN LIGNE
    ===================================================================== */
 .sa-formats {
   display: grid;
@@ -1051,11 +1052,11 @@ h1, h2, h3, h4, h5, h6,
 .sa-field textarea {
   width: 100%;
   padding: 0.8rem 1rem;
-  border: 1.5px solid var(--sa-line);
+  border: 1.5px solid #7c8ba1;
   border-radius: var(--sa-radius-sm);
-  background: var(--sa-blue-50);
+  background: var(--sa-white);
   color: var(--sa-ink);
-  font: 500 0.98rem/1.4 var(--sa-font);
+  font: 500 1rem/1.4 var(--sa-font);
   transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
 }
 .sa-field textarea {

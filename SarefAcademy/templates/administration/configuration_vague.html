@@ -272,11 +272,11 @@
           </div>
           <div class="modal-body confirmation-body">
             <p class="mb-2">Une autre vague est déjà en cours : <b class="text-dark">{{ vague_courante.nom }}</b>.</p>
-            <p class="mb-0">Si tu continues, elle sera immédiatement archivée. La nouvelle vague deviendra active et recevra les prochains enregistrements.</p>
+            <p class="mb-0">Si vous continuez, ses candidatures seront fermées et elle passera en suivi : les paiements, les résultats et les candidatures en attente pourront toujours être traités. La nouvelle vague recevra les prochaines candidatures.</p>
           </div>
           <div class="modal-footer confirmation-footer">
             <button type="button" class="btn confirmation-cancel" data-bs-dismiss="modal">Annuler</button>
-            <button type="button" class="btn confirmation-accept" id="confirmerRemplacementBouton">Oui, archiver et continuer</button>
+            <button type="button" class="btn confirmation-accept" id="confirmerRemplacementBouton">Oui, remplacer</button>
           </div>
         </div>
       </div>
@@ -321,7 +321,7 @@
           return;
         }
 
-        // Demande l’accord avant d’archiver la vague déjà active.
+        // Demande l’accord avant de remplacer la vague déjà active.
         if (vagueActive && !remplacementApprouve) {
           event.preventDefault();
           bootstrap.Modal.getOrCreateInstance(confirmationModal).show();

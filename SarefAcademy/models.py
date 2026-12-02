@@ -20,15 +20,27 @@ from django.db.models.functions import Lower
 class ConfigVague(models.Model):
     """Une vague (session) de formation, avec sa période et son année académique.
 
+    Les dates sont celles de la formation : elles n'ouvrent et ne ferment pas
+    les candidatures. Une vague est :
+      - en cours : candidatures ouvertes ;
+      - en suivi (ni en cours, ni archivée) : candidatures fermées, mais
+        paiements, résultats et candidatures en attente encore gérés ;
+      - archivée (voir Archive) : candidatures et dates figées, décisions
+        finales protégées. Un étudiant peut toujours finir de payer, puis
+        recevoir son résultat et son attestation.
+
     Une seule vague peut être « courante » à la fois (contrainte en base).
     Les candidatures, paiements et résultats sont toujours rattachés à une vague.
     """
 
     nom = models.CharField(max_length=100)  # unique, sans tenir compte de la casse
-    date_debut = models.DateTimeField()  # ouverture de la vague
-    date_fin = models.DateTimeField()  # clôture de la vague
+    date_debut = models.DateTimeField()  # début de la formation
+    date_fin = models.DateTimeField()  # fin de la formation (jour inclus)
     est_courante = models.BooleanField(default=False)  # vague en cours (une seule)
     annee_academique = models.CharField(max_length=20, blank=True, default="")
+    # Vague archivée puis rouverte uniquement pour le suivi : elle ne peut plus
+    # redevenir la vague en cours.
+    suivi_rouvert = models.BooleanField(default=False)
 
     class Meta:
         constraints = [
@@ -60,7 +72,11 @@ class Formation(models.Model):
     photo = models.FileField(upload_to="formation/", null=True, blank=True, verbose_name="Photo de couverture")
     duree = models.IntegerField(help_text="Durée en mois")
     prix = models.DecimalField(max_digits=10, decimal_places=2)  # prix total en FCFA
-    nb_tranches = models.PositiveSmallIntegerField(default=3)  # paiement en N tranches
+    # Nombre total de modules prévus : sert de base à la progression. Vide pour
+    # les anciennes formations, tant que l'administration ne l'a pas renseigné.
+    nb_modules_prevus = models.PositiveSmallIntegerField(
+        null=True, blank=True, verbose_name="Nombre de modules prévus"
+    )
     description = models.TextField(blank=True)
     # Seules les formations « active » sont proposées aux candidats.
     statut = models.CharField(max_length=10, choices=STATUT_CHOICES, default="active")
@@ -180,14 +196,27 @@ class Chapitres(models.Model):
         return lecteur_video(self.support_video_url)
 
 
+class EtudiantsActifsManager(models.Manager):
+    """Comptes étudiants non supprimés : à utiliser pour tout accès au compte."""
+
+    def get_queryset(self):
+        return super().get_queryset().filter(supprime_le__isnull=True)
+
+
 class Etudiants(models.Model):
     """Compte apprenant. L'authentification est gérée par la session
     (clé « etudiant_id »), le mot de passe est stocké haché dans mot_de_passe.
+
+    Suppression logique (soft delete) : quand l'étudiant supprime son compte,
+    supprime_le est renseigné et tout accès est fermé, mais son dossier
+    (candidatures, paiements, résultats...) reste en base pour l'administration.
+      - Etudiants.objects : tous les comptes, y compris supprimés (administration) ;
+      - Etudiants.actifs : comptes non supprimés (connexion, inscription...).
     """
 
     nom = models.CharField(max_length=100)
     prenom = models.CharField(max_length=100)
-    email = models.EmailField(unique=True)
+    email = models.EmailField()  # unique parmi les comptes non supprimés (voir Meta)
     telephone = models.CharField(max_length=100)
     niveau_etudes = models.CharField(max_length=100)
     mot_de_passe = models.CharField(max_length=128, blank=True, default="")
@@ -196,6 +225,22 @@ class Etudiants(models.Model):
     # Bloqué par l'administration : plus aucun accès aux cours, y compris pour
     # les formations acceptées après le blocage.
     est_bloque = models.BooleanField(default=False)
+    # Date de suppression du compte par l'étudiant ; vide si le compte existe toujours.
+    supprime_le = models.DateTimeField(null=True, blank=True, verbose_name="Compte supprimé le")
+
+    objects = models.Manager()  # manager par défaut : doit rester en premier
+    actifs = EtudiantsActifsManager()
+
+    class Meta:
+        constraints = [
+            # L'adresse d'un compte supprimé peut servir à créer un nouveau compte,
+            # vide et sans lien avec l'ancien (qui n'est jamais réactivé).
+            models.UniqueConstraint(
+                fields=["email"],
+                condition=models.Q(supprime_le__isnull=True),
+                name="email_unique_compte_non_supprime",
+            )
+        ]
 
     def __str__(self):
         return f"{self.prenom} {self.nom}"
@@ -206,7 +251,8 @@ class Candidats(models.Model):
 
     Une fois acceptée, la candidature représente l'inscription de l'apprenant :
     les paiements, les résultats et les chapitres terminés y sont rattachés.
-    Un étudiant ne peut postuler qu'une fois à une même formation.
+    Un étudiant ne peut avoir qu'une candidature non refusée par formation.
+    Après un refus, il peut postuler à nouveau ; l'ancien refus reste en historique.
     """
 
     STATUT_CHOICES = [
@@ -224,17 +270,28 @@ class Candidats(models.Model):
     statut = models.CharField(max_length=10, choices=STATUT_CHOICES, default="en_attente")
     commentaire_admin = models.TextField(blank=True)  # note interne de l'équipe
     date_decision = models.DateTimeField(null=True, blank=True)  # date d'acceptation/refus
+    # Prix de la formation au moment de l'acceptation : un changement de tarif
+    # ne modifie pas ce que doivent les étudiants déjà inscrits.
+    prix_inscription = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
 
     class Meta:
         constraints = [
             models.UniqueConstraint(
                 fields=["etudiant", "formation"],
-                name="une_candidature_par_formation",
+                condition=~models.Q(statut="refuse"),
+                name="une_candidature_non_refusee_par_formation",
             )
         ]
 
     def __str__(self):
         return f"{self.etudiant} — {self.formation}"
+
+    @property
+    def prix(self):
+        """Prix dû : celui de l'inscription si elle est acceptée, sinon le tarif actuel."""
+        if self.statut == "accepte" and self.prix_inscription is not None:
+            return self.prix_inscription
+        return self.formation.prix
 
     @property
     def est_bloque(self):
@@ -243,8 +300,12 @@ class Candidats(models.Model):
 
     @property
     def a_acces(self):
-        """L'étudiant peut suivre les cours : candidature acceptée et accès non bloqué."""
-        return self.statut == "accepte" and not self.est_bloque
+        """Accès aux cours : candidature acceptée, étudiant non bloqué et compte non supprimé."""
+        return (
+            self.statut == "accepte"
+            and not self.est_bloque
+            and self.etudiant.supprime_le is None
+        )
 
 
 class Formateurs(models.Model):
@@ -274,7 +335,13 @@ class Formateurs(models.Model):
 
 
 class Paiement(models.Model):
-    """Un versement effectué par un apprenant pour une tranche de sa formation."""
+    """Un versement effectué par un apprenant.
+
+    L'étudiant paie librement : reste = prix de l'inscription - total des
+    paiements valides. Un paiement n'est
+    jamais supprimé : une erreur est annulée avec un motif (annule_le renseigné)
+    et le paiement n'est alors plus compté dans les totaux.
+    """
 
     MODE_CHOICES = [
         ("especes", "Espèces"),
@@ -286,17 +353,34 @@ class Paiement(models.Model):
     # Vague et formation sont copiées depuis la candidature pour filtrer vite.
     configVague = models.ForeignKey(ConfigVague, on_delete=models.CASCADE, related_name="paiement")
     formation = models.ForeignKey(Formation, on_delete=models.CASCADE, related_name="paiement")
-    tranche = models.PositiveSmallIntegerField(help_text="Numéro de la tranche")
     montant = models.DecimalField(max_digits=10, decimal_places=2)
     date = models.DateTimeField()
     mode = models.CharField(max_length=15, choices=MODE_CHOICES, default="mobile_money")
+    # Identifiant du formulaire envoyé : empêche d'enregistrer deux fois le même
+    # envoi (double clic). Vide pour les anciens paiements.
+    jeton = models.UUIDField(null=True, blank=True, unique=True, editable=False)
+    annule_le = models.DateTimeField(null=True, blank=True)
+    annule_motif = models.CharField(max_length=255, blank=True, default="")
+    annule_par = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        related_name="+",
+        null=True,
+        blank=True,
+    )
 
     def __str__(self):
-        return f"Paiement tranche {self.tranche} — {self.montant}"
+        return f"Paiement de {self.montant} FCFA"
 
 
 class Archive(models.Model):
-    """Trace de l'archivage d'une vague : une vague archivée ne peut plus être réactivée."""
+    """Trace de l'archivage d'une vague.
+
+    Les paiements restent possibles, ainsi que les résultats non décidés et les
+    attestations. Rouvrir le suivi permet aussi de changer une décision finale,
+    mais la vague ne peut plus redevenir la vague en cours (voir
+    ConfigVague.suivi_rouvert).
+    """
 
     configVague = models.ForeignKey(ConfigVague, on_delete=models.CASCADE, related_name="archive")
     date = models.DateTimeField()

@@ -174,7 +174,7 @@ h2,
   display: block;
   margin-top: 4px;
   color: rgb(255 255 255 / 72%);
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.08em;
 }
@@ -283,7 +283,7 @@ h2,
   justify-content: space-between;
   gap: 20px;
   padding: 16px 18px;
-  border: 1px solid #e3e9f4;
+  border: 1px solid #cbd5e1;
   border-radius: 14px;
   background: #fff;
 }
@@ -553,7 +553,7 @@ h2,
 
 .admin-login-card .login-eyebrow {
   margin-bottom: 9px;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
 }
 
 .admin-login-card .login-title {
@@ -574,7 +574,7 @@ h2,
 .admin-login-field .input-group {
   overflow: hidden;
   min-height: 54px;
-  border: 1px solid #dce4f3;
+  border: 1px solid #7c8ba1;
   border-radius: 12px;
   background: #f9fbff;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -682,7 +682,7 @@ h2,
   --card-pad: clamp(28px, 3.2vw, 40px);
   width: min(100%, 460px);
   padding: var(--card-pad);
-  border: 1px solid #e6ebf3;
+  border: 1px solid #cbd5e1;
   border-radius: 22px;
   background: #fff;
   box-shadow:
@@ -717,7 +717,7 @@ h2,
   padding: 6px 12px;
   border-radius: 999px;
   background: rgb(49 91 234 / 8%);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
 }
 
 .member-login-card .login-title {
@@ -729,7 +729,7 @@ h2,
 .member-login-card .login-subtitle {
   margin-bottom: 26px;
   padding-bottom: 22px;
-  border-bottom: 1px dashed #e6ebf3;
+  border-bottom: 1px dashed #cbd5e1;
   font-size: 0.9rem;
   line-height: 1.5;
 }
@@ -748,14 +748,14 @@ h2,
 .member-login-field .input-group {
   overflow: hidden;
   min-height: 52px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #7c8ba1;
   border-radius: 12px;
   background: #f8fafc;
   transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
 }
 
 .member-login-field .input-group:hover {
-  border-color: #cbd5e1;
+  border-color: #526077;
 }
 
 .member-login-field .input-group:focus-within {
@@ -951,7 +951,7 @@ h2,
   .member-login-brand .brand-badge {
     margin-bottom: 10px;
     padding: 6px 11px;
-    font-size: 0.62rem;
+    font-size: 0.75rem;
     letter-spacing: 0.04em;
   }
 
@@ -989,7 +989,7 @@ h2,
   overflow: hidden;
   width: min(100%, 600px);
   padding: var(--card-pad);
-  border: 1px solid #e6ebf3;
+  border: 1px solid #cbd5e1;
   border-radius: 22px;
   background: #fff;
   box-shadow:
@@ -1018,7 +1018,7 @@ h2,
   padding: 6px 12px;
   border-radius: 999px;
   background: rgb(49 91 234 / 8%);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
 }
 
 .wave-config-card .login-title {
@@ -1030,7 +1030,7 @@ h2,
 .wave-config-card .login-subtitle {
   margin-bottom: 22px;
   padding-bottom: 20px;
-  border-bottom: 1px dashed #e6ebf3;
+  border-bottom: 1px dashed #cbd5e1;
   font-size: 0.9rem;
   line-height: 1.5;
 }
@@ -1061,7 +1061,7 @@ h2,
 .wave-current small {
   display: block;
   color: #92400e;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -1079,7 +1079,7 @@ h2,
   gap: 8px;
   margin: 0 0 12px;
   color: #64748b;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1107,14 +1107,14 @@ h2,
   overflow: hidden;
   flex-wrap: nowrap;
   min-height: 52px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #7c8ba1;
   border-radius: 12px;
   background: #f8fafc;
   transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
 }
 
 .wave-field .input-group:hover {
-  border-color: #cbd5e1;
+  border-color: #526077;
 }
 
 .wave-field .input-group:focus-within {
@@ -1164,7 +1164,7 @@ h2,
   gap: 14px;
   margin-bottom: 24px;
   padding: 14px 16px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #cbd5e1;
   border-radius: 14px;
   background: #f8fafc;
   cursor: pointer;
@@ -1291,7 +1291,7 @@ h2,
 .role-switch-container {
   display: flex;
   background: #f1f5f9;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #cbd5e1;
   border-radius: 12px;
   padding: 4px;
   margin-bottom: 1.5rem;
@@ -1328,4 +1328,10 @@ h2,
   background: #ffffff;
   color: #335cec;
   box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+}
+
+/* Téléphone et tablette : 16 px évite le zoom automatique de l'iPhone dans les champs. */
+@media (max-width: 991.98px) {
+  .form-control,
+  .form-select { font-size: 16px !important; }
 }

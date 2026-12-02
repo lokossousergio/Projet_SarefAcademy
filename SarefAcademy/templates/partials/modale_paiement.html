@@ -1,0 +1,108 @@
+{% comment %}
+  Paiement : modale commune à Finance, à la page d’une vague et au dossier.
+  À inclure après Bootstrap. Un bouton data-payer="<id>" l’ouvre pour un étudiant
+  (data-payer="" affiche la liste). La page reçoit l’action « payer ».
+{% endcomment %}
+<!-- Modale : enregistrer un paiement -->
+          <div class="modal fade" id="paiement" tabindex="-1" aria-labelledby="paiement-t" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered modal-lg">
+              <form method="post" id="formPaiement" class="modal-content" style="border-radius: 20px; border: 0">
+                {% csrf_token %}
+                <!-- Identifiant unique du formulaire : évite un double enregistrement -->
+                <input type="hidden" name="jeton" value="{{ jeton }}" />
+                <input type="hidden" name="action" value="payer" />
+                <input type="hidden" name="vague" value="{{ vague.pk }}" />
+                <div class="modal-header border-0 pb-0">
+                  <h2 class="modal-title fs-5 fw-bold d-flex align-items-center" id="paiement-t">
+                    <span class="stat-icon me-2"><i class="bi bi-cash-coin"></i></span>
+                    Enregistrer un paiement
+                  </h2>
+                  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                </div>
+                <div class="modal-body">
+                  <div class="row g-3">
+                    {% include "partials/choix_etudiant.html" with prefixe="pay" etudiants=a_encaisser %}
+                    <div class="col-12 mt-2"><small class="text-secondary d-block" id="resteInfo"></small></div>
+                    <div class="col-md-6">
+                      <label class="s-label" for="montant">Montant (FCFA) <span class="t-red">*</span></label>
+                      <input id="montant" name="montant" type="number" min="0.01" step="any" class="s-input" placeholder="150000" required />
+                      <small class="text-secondary d-block mt-1" id="resteApres"></small>
+                    </div>
+                    <div class="col-md-6">
+                      <label class="s-label" for="payMode">Mode de paiement <span class="t-red">*</span></label>
+                      <select id="payMode" name="mode" class="s-input form-select">
+                        {% for valeur, libelle in modes %}
+                        <option value="{{ valeur }}" {% if valeur == "mobile_money" %}selected{% endif %}>{{ libelle }}</option>
+                        {% endfor %}
+                      </select>
+                    </div>
+                    <div class="col-md-6">
+                      <label class="s-label" for="payDate">Date du paiement <span class="t-red">*</span></label>
+                      <input id="payDate" name="date" type="date" class="s-input" value="{{ aujourdhui|date:'Y-m-d' }}" max="{{ aujourdhui|date:'Y-m-d' }}" required />
+                    </div>
+                    <div class="col-md-6">
+                      <label class="s-label">Vague</label>
+                      <input class="s-input" value="{{ vague.nom }}" disabled />
+                    </div>
+                  </div>
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                  <button type="button" class="btn-s btn-line-s" data-bs-dismiss="modal">Annuler</button>
+                  <button type="submit" id="boutonPaiement" class="btn-s btn-primary-s">Enregistrer le paiement</button>
+                </div>
+              </form>
+            </div>
+          </div>
+    <script>
+      // Affiche le reste à payer de l’étudiant choisi et évite les doubles envois.
+      (function () {
+        const choixEtudiant = window.creerChoixEtudiant("pay");
+        const choix = choixEtudiant.select;
+        const info = document.getElementById("resteInfo");
+        const montant = document.getElementById("montant");
+        choix.addEventListener("change", function () {
+          if (!choix.value) { info.textContent = ""; montant.removeAttribute("max"); return; }
+          const reste = Number(choix.selectedOptions[0].dataset.reste || 0);
+          montant.max = reste;
+          info.textContent = "Reste à payer : " + reste.toLocaleString("fr-FR") + " FCFA";
+        });
+
+        // Calcule tout de suite ce qu’il restera après ce paiement.
+        const resteApres = document.getElementById("resteApres");
+        function majResteApres() {
+          const option = choix.selectedOptions[0];
+          const reste = Number((option && option.dataset.reste) || 0);
+          const verse = Number(montant.value || 0);
+          if (!choix.value || verse <= 0) { resteApres.textContent = ""; return; }
+          resteApres.textContent = verse > reste
+            ? "Le montant dépasse le reste à payer."
+            : "Reste après ce paiement : " + (reste - verse).toLocaleString("fr-FR") + " FCFA";
+        }
+        montant.addEventListener("input", majResteApres);
+        choix.addEventListener("change", majResteApres);
+
+        // Depuis un étudiant précis : sa fiche est affichée.
+        // Depuis le bouton général : on choisit la formation, puis l’étudiant.
+        function ouvrirPaiement(id) {
+          choixEtudiant.choisir(id);
+          montant.value = "";
+          montant.removeAttribute("max");
+          choix.dispatchEvent(new Event("change"));
+          bootstrap.Modal.getOrCreateInstance(document.getElementById("paiement")).show();
+        }
+        document.querySelectorAll("[data-payer]").forEach(function (bouton) {
+          bouton.addEventListener("click", function () { ouvrirPaiement(bouton.dataset.payer); });
+        });
+        {% if payer and not messages %}
+        ouvrirPaiement("{{ payer }}");
+        {% endif %}
+
+        document.getElementById("formPaiement").addEventListener("submit", function () {
+          document.getElementById("boutonPaiement").disabled = true;
+        });
+        // Page restaurée par le bouton « Retour » : on recharge pour un nouveau formulaire.
+        window.addEventListener("pageshow", function (event) {
+          if (event.persisted) window.location.reload();
+        });
+      })();
+    </script>

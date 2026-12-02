@@ -1,0 +1,92 @@
+{% comment %}
+  Choix de l’étudiant, commun aux modales de paiement et de résultat.
+  Paramètres : prefixe ("pay" ou "res"), etudiants (inscriptions proposées).
+  - Étudiant déjà choisi : une fiche avec son nom et sa formation.
+  - Sinon : on choisit la formation, puis l’étudiant (seulement son nom).
+  Le champ envoyé est toujours « candidat ».
+{% endcomment %}
+<div class="col-12" id="{{ prefixe }}Fiche" hidden>
+  <div class="choix-fiche">
+    <span class="avatar avatar-md" id="{{ prefixe }}Initiales" aria-hidden="true"></span>
+    <div style="min-width: 0">
+      <b class="d-block text-break" id="{{ prefixe }}Nom"></b>
+      <small class="text-secondary text-break" id="{{ prefixe }}NomFormation"></small>
+    </div>
+  </div>
+</div>
+<div class="col-md-6" id="{{ prefixe }}BlocFormation">
+  <label class="s-label" for="{{ prefixe }}Formation">Formation <span class="t-red">*</span></label>
+  <select id="{{ prefixe }}Formation" class="s-input form-select" required>
+    <option value="" disabled selected>Choisir une formation…</option>
+  </select>
+</div>
+<div class="col-md-6" id="{{ prefixe }}BlocEtudiant">
+  <label class="s-label" for="{{ prefixe }}Candidat">Étudiant <span class="t-red">*</span></label>
+  <select id="{{ prefixe }}Candidat" name="candidat" class="s-input form-select" required>
+    <option value="" disabled selected>Choisir un étudiant…</option>
+    {% for i in etudiants %}
+    <option
+      value="{{ i.pk }}"
+      data-formation="{{ i.formation_id }}"
+      data-formation-nom="{{ i.formation.nom }}"
+      data-tarif="{{ i.formation.prix|floatformat:'0g' }}"
+      data-initiales="{{ i.etudiant.prenom|slice:':1'|upper }}{{ i.etudiant.nom|slice:':1'|upper }}"
+      data-reste="{% if i.finances %}{{ i.finances.reste|floatformat:'2u' }}{% else %}{{ i.reste_a_payer|floatformat:'2u' }}{% endif %}"
+      data-figee="{% if est_archivee and i.dernier_resultat %}{{ i.dernier_resultat.decision }}{% endif %}"
+    >{{ i.etudiant.prenom }} {{ i.etudiant.nom }}</option>
+    {% endfor %}
+  </select>
+</div>
+<script>
+  // Relie les listes Formation et Étudiant. choisir(id) affiche la fiche de
+  // l’étudiant, ou les deux listes si aucun étudiant n’est donné.
+  window.creerChoixEtudiant = window.creerChoixEtudiant || function (prefixe) {
+    const el = function (nom) { return document.getElementById(prefixe + nom); };
+    const etudiant = el("Candidat"), formation = el("Formation");
+    const invite = etudiant.options[0];
+    const tous = Array.from(etudiant.options).slice(1);
+
+    // Formations sans doublon, triées. Le tarif est ajouté seulement si deux ont le même nom.
+    const formations = new Map();
+    tous.forEach(function (o) { formations.set(o.dataset.formation, o.dataset); });
+    const liste = Array.from(formations.values()).sort(function (a, b) {
+      return a.formationNom.localeCompare(b.formationNom, "fr");
+    });
+    liste.forEach(function (f) {
+      const memeNom = liste.filter(function (x) { return x.formationNom === f.formationNom; }).length > 1;
+      formation.add(new Option(f.formationNom + (memeNom ? " (" + f.tarif + " FCFA)" : ""), f.formation));
+    });
+
+    function remplir(id) {
+      etudiant.replaceChildren(invite, ...tous.filter(function (o) { return o.dataset.formation === id; }));
+      etudiant.selectedIndex = 0;
+      etudiant.disabled = !id;
+    }
+    formation.addEventListener("change", function () {
+      remplir(formation.value);
+      etudiant.dispatchEvent(new Event("change"));
+    });
+
+    return {
+      select: etudiant,
+      choisir: function (id) {
+        const option = id ? tous.find(function (o) { return o.value === String(id); }) : null;
+        el("Fiche").hidden = !option;
+        el("BlocFormation").hidden = el("BlocEtudiant").hidden = Boolean(option);
+        if (option) {
+          formation.value = option.dataset.formation;
+          remplir(option.dataset.formation);
+          etudiant.value = option.value;
+          el("Initiales").textContent = option.dataset.initiales;
+          el("Nom").textContent = option.textContent.trim();
+          el("NomFormation").textContent = option.dataset.formationNom;
+        } else {
+          // Une seule formation : elle est choisie d’office.
+          formation.value = liste.length === 1 ? liste[0].formation : "";
+          remplir(formation.value);
+        }
+        return Boolean(option);
+      }
+    };
+  };
+</script>

@@ -14,18 +14,10 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
     <link rel="stylesheet" href="{% static 'css/espace.css' %}" />
+    <link rel="stylesheet" href="{% static 'css/confirmation_modal.css' %}" />
     <style>
-      /* Tranches de paiement */
-      .tranche-list { display: grid; gap: 10px; }
-      .tranche { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid #e6ebf3; border-radius: 12px; background: #fff; }
-      .tranche-num { display: grid; flex: 0 0 34px; width: 34px; height: 34px; place-items: center; border-radius: 10px; background: #f1f5f9; color: #475569; font-weight: 700; font-size: 13px; }
-      .tranche.payee .tranche-num { background: var(--ok-bg); color: var(--ok); }
-      .tranche.partielle .tranche-num { background: var(--warn-bg); color: var(--warn); }
-      .tranche-info { flex: 1; min-width: 0; }
-      .tranche-info b { display: block; font-size: 13.5px; }
-      .tranche-info small { color: #64748b; }
       /* Bloc résultat */
-      .result-box { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 14px; background: #f8fafc; border: 1px solid #e6ebf3; }
+      .result-box { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 14px; background: #f8fafc; border: 1px solid #cbd5e1; }
       .result-box .stat-icon { flex: 0 0 auto; }
     </style>
   </head>
@@ -56,19 +48,16 @@
                 </span>
                 <div>
                   <span class="hero-chip"><i class="bi bi-mortarboard"></i> {{ formation.nom }}</span>
-                  <h1 class="h2 fw-bold text-white mt-2 mb-1">{{ etudiant.prenom }} {{ etudiant.nom }}</h1>
+                  <h1 class="h2 fw-bold text-white mt-2 mb-1">{{ etudiant.prenom }} {{ etudiant.nom }}</h1>{% if etudiant.supprime_le %} <span class="s-badge b-archive">Compte supprimé</span>{% endif %}
                   <p class="mb-0">
                     {{ vague.nom }}{% if vague.annee_academique %} · {{ vague.annee_academique }}{% endif %}
-                    {% if est_archivee %} · Vague archivée{% elif vague.est_courante %} · Vague en cours{% endif %}
+                    {% if est_archivee %} · Vague archivée{% elif vague.est_courante %} · Vague en cours{% else %} · Vague en suivi{% endif %}
                   </p>
                 </div>
               </div>
               <div class="d-flex flex-wrap gap-2">
                 <a class="btn-s btn-light-s" href="{% url 'admin_vague_archive' vague.pk %}">
                   <i class="bi bi-arrow-left"></i> Retour à la vague
-                </a>
-                <a class="btn-s btn-light-s" href="{% url 'admin_etudiant_detail' etudiant.pk %}">
-                  <i class="bi bi-person"></i> Fiche étudiant
                 </a>
               </div>
             </div>
@@ -79,22 +68,22 @@
             <div class="col-6 col-xl-3">
               <div class="s-card stat">
                 <div class="stat-top"><span class="stat-label">Total payé</span><span class="stat-icon green"><i class="bi bi-wallet2"></i></span></div>
-                <div class="stat-value">{{ finances.total_paye|floatformat:0 }}</div>
-                <div class="stat-sub">FCFA sur {{ finances.prix|floatformat:0 }}</div>
+                <div class="stat-value">{{ finances.total_paye|floatformat:"0g" }}</div>
+                <div class="stat-sub">FCFA sur {{ finances.prix|floatformat:"0g" }}</div>
               </div>
             </div>
             <div class="col-6 col-xl-3">
               <div class="s-card stat">
                 <div class="stat-top"><span class="stat-label">Reste à payer</span><span class="stat-icon amber"><i class="bi bi-cash-coin"></i></span></div>
-                <div class="stat-value">{{ finances.reste|floatformat:0 }}</div>
+                <div class="stat-value">{{ finances.reste|floatformat:"0g" }}</div>
                 <div class="stat-sub">{% if finances.solde %}Formation soldée{% else %}FCFA restants{% endif %}</div>
               </div>
             </div>
             <div class="col-6 col-xl-3">
               <div class="s-card stat">
                 <div class="stat-top"><span class="stat-label">Progression</span><span class="stat-icon"><i class="bi bi-graph-up"></i></span></div>
-                <div class="stat-value">{{ progression }} %</div>
-                <div class="stat-sub">{{ nb_termines }} / {{ nb_chapitres }} chapitre{{ nb_chapitres|pluralize }}</div>
+                <div class="stat-value">{{ candidat.progression }} %</div>
+                <div class="stat-sub">{{ candidat.modules_termines }} / {{ candidat.modules_total }} module{{ candidat.modules_total|pluralize }}</div>
               </div>
             </div>
             <div class="col-6 col-xl-3">
@@ -103,18 +92,20 @@
                 <div class="stat-value fs-5 mt-1">
                   {% if resultat %}
                     <span class="s-badge b-{{ resultat.decision }}">{{ resultat.get_decision_display }}</span>
+                  {% elif candidat.admission_suspendue %}
+                    <span class="s-badge b-attente">Admission suspendue</span>
                   {% else %}
                     <span class="s-badge b-brouillon">En cours</span>
                   {% endif %}
                 </div>
-                <div class="stat-sub">{% if resultat.attestation %}Attestation disponible{% else %}Pas d’attestation{% endif %}</div>
+                <div class="stat-sub">{% if resultat.attestation %}Attestation disponible{% elif candidat.admission_suspendue %}Impayé à régler{% else %}Pas d’attestation{% endif %}</div>
               </div>
             </div>
           </div>
 
           <div class="row g-4">
             <div class="col-xl-8">
-              <!-- Finances : tranches puis historique des paiements -->
+              <!-- Finances : prix, payé, reste, puis historique des paiements -->
               <section class="s-card s-card-pad mb-4">
                 <div class="d-flex justify-content-between align-items-center mb-3">
                   <h2 class="s-card-title mb-0">Finances</h2>
@@ -126,41 +117,51 @@
                   <div class="top"><span>Montant réglé</span><span>{{ finances.pourcentage }} %</span></div>
                   <div class="bar-track"><span class="bar-fill" style="--w: {{ finances.pourcentage }}%"></span></div>
                 </div>
-                <p class="eyebrow-s mt-3 mb-2">Tranches ({{ tranches|length }})</p>
-                <div class="tranche-list">
-                  {% for tranche in tranches %}
-                  <div class="tranche {{ tranche.etat }}">
-                    <span class="tranche-num">{{ tranche.numero }}</span>
-                    <div class="tranche-info">
-                      <b>Tranche {{ tranche.numero }} · {{ tranche.montant|floatformat:0 }} FCFA</b>
-                      <small>Versé : {{ tranche.verse|floatformat:0 }} FCFA</small>
-                    </div>
-                    {% if tranche.etat == "payee" %}
-                      <span class="s-badge b-paye">Payée</span>
-                    {% elif tranche.etat == "partielle" %}
-                      <span class="s-badge b-partiel">Partielle</span>
-                    {% else %}
-                      <span class="s-badge b-brouillon">À payer</span>
-                    {% endif %}
-                  </div>
-                  {% endfor %}
+                <div class="info-row align-items-center">
+                  <span>Prix de cette inscription</span>
+                  <span class="d-flex align-items-center gap-2">
+                    <b>{{ finances.prix|floatformat:"0g" }} FCFA</b>
+                    <button class="btn-s btn-line-s btn-sm-s" type="button" data-bs-toggle="modal" data-bs-target="#modifierPrix">Corriger</button>
+                  </span>
+                </div>
+                <div class="info-row">
+                  <span>Total payé</span>
+                  <b>{{ finances.total_paye|floatformat:"0g" }} FCFA</b>
+                </div>
+                <div class="info-row border-top">
+                  <span>Reste à payer</span>
+                  <b>{{ finances.reste|floatformat:"0g" }} FCFA</b>
                 </div>
               </section>
 
               <section class="s-card overflow-hidden mb-4">
                 <div class="s-card-head px-4 pt-4">
                   <h2 class="s-card-title">Historique des paiements</h2>
+                  {% if not finances.solde %}
+                  <button class="btn-s btn-primary-s btn-sm-s" type="button" data-payer="{{ candidat.pk }}">
+                    <i class="bi bi-plus-lg"></i> Enregistrer un paiement
+                  </button>
+                  {% endif %}
                 </div>
                 <div class="table-responsive">
                   <table class="s-table">
-                    <thead><tr><th>Date</th><th>Tranche</th><th>Montant</th><th>Mode</th></tr></thead>
+                    <thead><tr><th>Date</th><th>Montant</th><th>Mode</th><th>Statut</th></tr></thead>
                     <tbody>
                       {% for paiement in paiements %}
                       <tr>
                         <td>{{ paiement.date|date:"d/m/Y" }}</td>
-                        <td>Tranche {{ paiement.tranche }}</td>
-                        <td class="fw-semibold">{{ paiement.montant|floatformat:0 }} FCFA</td>
+                        <td class="fw-semibold"><span class="{% if paiement.annule_le %}text-decoration-line-through text-secondary{% endif %}">{{ paiement.montant|floatformat:"0g" }} FCFA</span></td>
                         <td>{{ paiement.get_mode_display }}</td>
+                        <td>
+                          {% if paiement.annule_le %}
+                          <span class="s-badge b-refuse">Annulé</span>
+                          <small class="d-block text-secondary mt-1">
+                            Le {{ paiement.annule_le|date:"d/m/Y" }}{% if paiement.annule_par %} par {{ paiement.annule_par.get_username }}{% endif %} : {{ paiement.annule_motif }}
+                          </small>
+                          {% else %}
+                          <button class="btn-s btn-outline-danger-s btn-sm-s" type="button" data-bs-toggle="modal" data-bs-target="#annulerPaiement{{ paiement.pk }}">Annuler</button>
+                          {% endif %}
+                        </td>
                       </tr>
                       {% empty %}
                       <tr><td colspan="4" class="text-center text-muted py-3">Aucun paiement enregistré.</td></tr>
@@ -173,6 +174,12 @@
               <!-- Résultat et attestation -->
               <section class="s-card s-card-pad mb-4">
                 <h2 class="s-card-title">Résultat &amp; attestation</h2>
+                {% if candidat.resultat_modifiable %}
+                <button class="btn-s btn-soft-s btn-sm-s mb-3" type="button" data-saisir-resultat data-candidat="{{ candidat.pk }}" data-decision="{{ candidat.resultat_saisi.decision|default:'' }}">
+                  <i class="bi bi-award"></i>
+                  {% if resultat.decision == 'admis' and not resultat.attestation %}Déposer l’attestation{% elif candidat.resultat_saisi %}Modifier le résultat ou l’attestation{% else %}Saisir le résultat{% endif %}
+                </button>
+                {% endif %}
                 <div class="result-box">
                   <span class="stat-icon {% if resultat.decision == 'admis' %}green{% elif resultat %}amber{% endif %}">
                     <i class="bi {% if resultat.decision == 'admis' %}bi-trophy{% else %}bi-hourglass-split{% endif %}"></i>
@@ -183,9 +190,15 @@
                       <small class="text-secondary">
                         {% if resultat.attestation %}L’attestation a été déposée.{% else %}Aucune attestation déposée pour le moment.{% endif %}
                       </small>
+                    {% elif candidat.admission_suspendue %}
+                      <b class="d-block">Admission suspendue : il reste {{ finances.reste|floatformat:"0g" }} FCFA à payer</b>
+                      <small class="text-secondary">
+                        « Admis » est enregistré, mais ce statut{% if candidat.resultat_saisi.attestation %} et l’attestation{% endif %}
+                        ne sont pas visibles par l’étudiant avant le paiement complet.
+                      </small>
                     {% else %}
                       <b class="d-block">Résultat non encore saisi</b>
-                      <small class="text-secondary">La formation est en cours ou le résultat n’a pas été enregistré.</small>
+                      <small class="text-secondary">{% if finances.solde %}La formation est en cours ou le résultat n’a pas été enregistré.{% else %}« Admis » et l’attestation seront possibles après le paiement complet.{% endif %}</small>
                     {% endif %}
                   </div>
                   {% if resultat.attestation %}
@@ -215,9 +228,8 @@
                 <div class="info-row"><span>CV</span><b>{% if candidat.cv %}<a href="{{ candidat.cv.url }}" target="_blank" rel="noopener">Ouvrir</a>{% else %}—{% endif %}</b></div>
                 <p class="small text-secondary mt-3 mb-1">Motivation</p>
                 <p class="small mb-0">{{ candidat.motif_inscription|default:"—" }}</p>
-                <a class="btn-s btn-line-s btn-sm-s w-100 mt-3" href="{% url 'admin_candidature_detail' candidat.pk %}">
-                  Voir la candidature
-                </a>
+                <p class="small text-secondary mt-3 mb-1">Note interne</p>
+                <p class="small mb-0">{{ candidat.commentaire_admin|default:"—" }}</p>
               </section>
 
               <!-- Formation et équipe pédagogique -->
@@ -245,7 +257,62 @@
         </main>
       </div>
     </div>
+    <!-- Corriger le prix de cette inscription -->
+    <div class="modal fade" id="modifierPrix" tabindex="-1" aria-labelledby="modifierPrixTitre" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered confirmation-dialog">
+        <div class="modal-content confirmation-modal">
+          <div class="modal-header confirmation-header">
+            <span class="confirmation-icon"><i class="bi bi-cash-coin"></i></span>
+            <h2 class="confirmation-title" id="modifierPrixTitre">Corriger le prix de cette inscription</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+          </div>
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="modifier_prix" />
+            <div class="modal-body confirmation-body">
+              <label class="s-label" for="prixInscription">Prix (FCFA)</label>
+              <input class="s-input" id="prixInscription" name="prix" type="number" min="{{ finances.total_paye|floatformat:'2u' }}" step="any" value="{{ finances.prix|floatformat:'2u' }}" required />
+              <p class="small mt-2 mb-0">Seul cet étudiant est concerné. Le prix ne peut pas être inférieur au montant déjà payé.</p>
+            </div>
+            <div class="modal-footer confirmation-footer">
+              <button type="button" class="btn confirmation-cancel" data-bs-dismiss="modal">Fermer</button>
+              <button type="submit" class="btn-s btn-primary-s">Enregistrer</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+    <!-- Annuler un paiement : il reste dans l'historique avec son motif -->
+    {% for paiement in paiements %}{% if not paiement.annule_le %}
+    <div class="modal fade" id="annulerPaiement{{ paiement.pk }}" tabindex="-1" aria-labelledby="annulerPaiementTitre{{ paiement.pk }}" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered confirmation-dialog">
+        <div class="modal-content confirmation-modal">
+          <div class="modal-header confirmation-header">
+            <span class="confirmation-icon"><i class="bi bi-exclamation-triangle"></i></span>
+            <h2 class="confirmation-title" id="annulerPaiementTitre{{ paiement.pk }}">Annuler le paiement de {{ paiement.montant|floatformat:"0g" }} FCFA ?</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+          </div>
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="annuler_paiement" />
+            <input type="hidden" name="paiement" value="{{ paiement.pk }}" />
+            <div class="modal-body confirmation-body">
+              <p>Il ne sera plus compté, mais restera dans l’historique. Cette action est définitive.</p>
+              <label class="s-label" for="motif{{ paiement.pk }}">Motif</label>
+              <input class="s-input" id="motif{{ paiement.pk }}" name="motif" minlength="5" maxlength="255" placeholder="Ex. Erreur de montant" required />
+            </div>
+            <div class="modal-footer confirmation-footer">
+              <button type="button" class="btn confirmation-cancel" data-bs-dismiss="modal">Garder le paiement</button>
+              <button type="submit" class="btn confirmation-accept">Annuler le paiement</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+    {% endif %}{% endfor %}
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    {% include "partials/modale_paiement.html" %}
+    {% include "partials/modale_resultat.html" %}
     <script src="{% static 'js/espace.js' %}" defer></script>
   </body>
 </html>

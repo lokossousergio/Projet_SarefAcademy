@@ -11,8 +11,8 @@
   <div class="topbar-title">
     <small>SAREF ACADEMY · ESPACE ÉTUDIANT</small>
     <strong>
-      {% with page=request.resolver_match.url_name %}{% if page in 'etudiant_dashboard' %}Mon tableau de bord{% elif page in 'etudiant_formations' %}Mes formations{% elif page in 'etudiant_formation_detail' %}Détail de la formation{% elif page in 'etudiant_modules' %}Mes modules{% elif page in 'etudiant_module_detail' %}Détail du chapitre{% elif page in 'etudiant_paiements' %}Mes
-      paiements{% elif page in 'etudiant_profil' %}Mon profil{% elif page in 'etudiant_parametres' %}Paramètres du compte{% else %}Mon espace{% endif %}{% endwith %}
+      {% with page=request.resolver_match.url_name %}{% if page in 'etudiant_dashboard' %}Mon tableau de bord{% elif page in 'etudiant_formations' %}Mes formations{% elif page in 'etudiant_formation_detail' %}Détail de la formation{% elif page in 'etudiant_module_detail' %}Détail du chapitre{% elif page in 'etudiant_paiements' %}Mes
+      paiements{% elif page in 'etudiant_profil' %}Mon profil{% else %}Mon espace{% endif %}{% endwith %}
     </strong>
   </div>
   <span class="tb-spacer"></span>

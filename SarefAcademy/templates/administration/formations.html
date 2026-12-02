@@ -31,7 +31,7 @@
         overflow: hidden;
         border-radius: 24px;
         background: linear-gradient(180deg, #ffffff 0%, #f8faff 100%);
-        border: 1px solid #e2e8f0;
+        border: 1px solid #cbd5e1;
         box-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.05);
       }
       .empty-glow-bg {
@@ -101,7 +101,7 @@
         border-radius: 999px;
         background: #f59e0b;
         color: #ffffff;
-        font-size: 0.68rem;
+        font-size: 0.75rem;
         font-weight: 700;
         box-shadow: 0 2px 8px rgba(245, 158, 11, 0.35);
       }
@@ -113,8 +113,8 @@
         padding: 6px 12px;
         border-radius: 999px;
         background: #ffffff;
-        border: 1px solid #e2e8f0;
-        font-size: 0.74rem;
+        border: 1px solid #cbd5e1;
+        font-size: 0.75rem;
         font-weight: 600;
         color: #334155;
         box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
@@ -141,7 +141,7 @@
       }
       .empty-category-pill {
         background: #f1f5f9;
-        border: 1px solid #e2e8f0;
+        border: 1px solid #cbd5e1;
         color: #475569;
       }
       .pulse-dot {
@@ -170,7 +170,7 @@
       }
       .empty-feature-card {
         background: #ffffff;
-        border: 1px solid #e2e8f0;
+        border: 1px solid #cbd5e1;
         border-radius: 16px;
         transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.2s, border-color 0.2s;
       }
@@ -333,11 +333,7 @@
                   <div class="course-meta mb-3">
                     <span>
                       <i class="bi bi-cash"></i>
-                      {{ formation.prix }} FCFA
-                    </span>
-                    <span>
-                      <i class="bi bi-layers"></i>
-                      {{ formation.nb_tranches }} tranches
+                      {{ formation.prix|floatformat:"0g" }} FCFA
                     </span>
                   </div>
                   <div
@@ -384,7 +380,7 @@
 
                   <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill empty-category-pill mb-3">
                     <span class="pulse-dot"></span>
-                    <span class="text-uppercase fw-semibold" style="letter-spacing: 0.08em; font-size: 0.72rem;">Catalogue Pédagogique</span>
+                    <span class="text-uppercase fw-semibold" style="letter-spacing: 0.08em; font-size: 0.75rem;">Catalogue Pédagogique</span>
                   </div>
 
                   <h3 class="fw-bolder mb-2 text-dark empty-headline">
@@ -413,9 +409,9 @@
                           <div class="feature-icon-box bg-blue-subtle text-primary mb-3">
                             <i class="bi bi-sliders2"></i>
                           </div>
-                          <h5 class="fw-bold fs-6 text-dark mb-1">1. Tarifs &amp; Échéances</h5>
+                          <h5 class="fw-bold fs-6 text-dark mb-1">1. Tarif &amp; Durée</h5>
                           <p class="small text-secondary mb-0">
-                            Fixez le coût global, la durée en mois et le paiement en plusieurs tranches adaptées aux étudiants.
+                            Fixez le coût global et la durée en mois. Le reste à payer de chaque étudiant est calculé automatiquement.
                           </p>
                         </div>
                       </div>
@@ -509,7 +505,7 @@
                 />
                 <div class="field-error-text text-danger d-none" id="nom-error"></div>
               </div>
-              <div class="col-md-4">
+              <div class="col-md-6">
                 <label class="s-label" for="duree">Durée (mois) <span class="text-danger">*</span></label>
                 <input
                   class="s-input"
@@ -523,7 +519,7 @@
                 />
                 <div class="field-error-text text-danger d-none" id="duree-error"></div>
               </div>
-              <div class="col-md-4">
+              <div class="col-md-6">
                 <label class="s-label" for="prix">Prix total (FCFA) <span class="text-danger">*</span></label>
                 <input
                   class="s-input"
@@ -537,21 +533,23 @@
                 />
                 <div class="field-error-text text-danger d-none" id="prix-error"></div>
               </div>
-              <div class="col-md-4">
-                <label class="s-label" for="nb_tranches">
-                  Nombre de tranches <span class="text-danger">*</span>
+              <div class="col-12">
+                <label class="s-label" for="nb_modules_prevus">
+                  Nombre de modules prévus <span class="text-danger">*</span>
                 </label>
                 <input
                   class="s-input"
-                  id="nb_tranches"
-                  name="nb_tranches"
+                  id="nb_modules_prevus"
+                  name="nb_modules_prevus"
                   type="number"
                   min="1"
+                  max="100"
                   step="1"
-                  value="3"
+                  placeholder="Ex. 6"
                   required
                 />
-                <div class="field-error-text text-danger d-none" id="nb_tranches-error"></div>
+                <small class="text-secondary">Total sur toute la formation, y compris les modules ajoutés plus tard. Sert à calculer la progression.</small>
+                <div class="field-error-text text-danger d-none" id="nb_modules_prevus-error"></div>
               </div>
               <div class="col-md-6">
                 <label class="s-label" for="statut">Statut de la formation</label>
@@ -603,12 +601,12 @@
         const nomInput = document.getElementById("nom");
         const dureeInput = document.getElementById("duree");
         const prixInput = document.getElementById("prix");
-        const tranchesInput = document.getElementById("nb_tranches");
+        const modulesInput = document.getElementById("nb_modules_prevus");
         const photoInput = document.getElementById("photo");
         const formAlert = document.getElementById("modalAlertError");
 
         function clearErrors() {
-          [nomInput, dureeInput, prixInput, tranchesInput, photoInput].forEach(function (el) {
+          [nomInput, dureeInput, prixInput, modulesInput, photoInput].forEach(function (el) {
             if (el) {
               el.classList.remove("is-invalid");
               const err = document.getElementById(el.id + "-error");
@@ -635,7 +633,7 @@
         }
 
         // Efface les erreurs dynamiquement lors de la saisie
-        [nomInput, dureeInput, prixInput, tranchesInput, photoInput].forEach(function (el) {
+        [nomInput, dureeInput, prixInput, modulesInput, photoInput].forEach(function (el) {
           if (!el) return;
           el.addEventListener("input", function () {
             el.classList.remove("is-invalid");
@@ -692,13 +690,12 @@
             setFieldError(prixInput, msg);
           }
 
-          // 4. Nombre de tranches : entier >= 1
-          const tranchesRaw = tranchesInput.value.trim();
-          const tranchesNum = Number(tranchesRaw);
-          if (!tranchesRaw || isNaN(tranchesNum) || tranchesNum < 1 || !Number.isInteger(tranchesNum)) {
-            const msg = "Le nombre de tranches doit être un nombre entier d'au moins 1.";
+          // 4. Nombre de modules prévus : entier entre 1 et 100
+          const modulesNum = Number(modulesInput.value.trim());
+          if (!Number.isInteger(modulesNum) || modulesNum < 1 || modulesNum > 100) {
+            const msg = "Le nombre de modules prévus doit être compris entre 1 et 100.";
             erreurs.push(msg);
-            setFieldError(tranchesInput, msg);
+            setFieldError(modulesInput, msg);
           }
 
           // 5. Photo : facultative, max 2 Mo, type image

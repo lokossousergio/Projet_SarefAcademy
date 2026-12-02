@@ -36,6 +36,16 @@
                 <i class="bi bi-plus-lg"></i> Créer une vague
               </a>
             </div>
+            <nav class="pill-tabs mt-3" aria-label="Choisir les vagues à afficher">
+              <a class="pill {% if onglet == 'actuelles' %}active{% endif %}" href="{% url 'admin_vagues' %}">
+                <i class="bi bi-broadcast me-1"></i> En cours et suivi
+                <span class="n">{{ nb_actuelles }}</span>
+              </a>
+              <a class="pill {% if onglet == 'archives' %}active{% endif %}" href="?onglet=archives">
+                <i class="bi bi-archive me-1"></i> Archivées
+                <span class="n">{{ nb_archivees }}</span>
+              </a>
+            </nav>
             <div class="row g-3 mt-2">
               {% for vague in vagues %}
               <div class="col-md-6 col-xl-4">
@@ -47,6 +57,9 @@
                     {% elif vague.nb_archives %}
                       <i class="bi bi-archive"></i>
                       <span class="s-badge b-archive">Archivée</span>
+                    {% elif vague.nb_candidatures or vague.suivi_rouvert %}
+                      <i class="bi bi-clipboard-check"></i>
+                      <span class="s-badge b-attente">En suivi</span>
                     {% else %}
                       <i class="bi bi-calendar2-week"></i>
                       <span class="s-badge">Inactive</span>
@@ -62,7 +75,7 @@
               <div class="col-12">
                 <div class="text-center py-5 text-secondary">
                   <i class="bi bi-calendar2-x fs-2 d-block mb-2"></i>
-                  Aucune vague n’a encore été créée.
+                  {% if onglet == 'archives' %}Aucune vague archivée.{% else %}Aucune vague en cours ou en suivi.{% endif %}
                 </div>
               </div>
               {% endfor %}

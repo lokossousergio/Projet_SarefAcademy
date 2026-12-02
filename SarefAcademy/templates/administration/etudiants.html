@@ -130,6 +130,13 @@
                 Sans candidature
                 <span class="n">{{ sans_candidature_count }}</span>
               </a>
+              <a
+                class="pill {% if filtre_type == 'supprimes' %}active{% endif %}"
+                href="?type=supprimes{% if filtre_q %}&q={{ filtre_q }}{% endif %}{% if filtre_formation %}&formation={{ filtre_formation }}{% endif %}{% if filtre_statut %}&statut={{ filtre_statut }}{% endif %}"
+              >
+                Comptes supprimés
+                <span class="n">{{ supprimes_count }}</span>
+              </a>
             </nav>
             <div class="search-box ms-lg-auto">
               <i class="bi bi-search"></i>
@@ -218,7 +225,10 @@
                       {% if etudiant.est_bloque %}
                         <span class="s-badge b-bloque">Bloqué</span>
                       {% else %}
-                        <span class="s-badge b-actif">Actif</span>
+                        {% if not etudiant.supprime_le %}<span class="s-badge b-actif">Actif</span>{% endif %}
+                      {% endif %}
+                      {% if etudiant.supprime_le %}
+                        <span class="s-badge b-archive">Supprimé le {{ etudiant.supprime_le|date:"d/m/Y" }}</span>
                       {% endif %}
                     </td>
                     <td class="text-end">

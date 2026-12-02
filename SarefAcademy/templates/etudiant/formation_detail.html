@@ -33,7 +33,6 @@
       <div class="app-col">
         {% include 'partials/apprenant_topbar.html' %}
         <main class="app-main">
-          {% if candidat %}
           <nav class="crumb">
             <a href="{% url 'etudiant_formations' %}">Mes formations</a>
             / {{ formation.nom }}
@@ -69,10 +68,28 @@
                   Votre accès à cette formation a été bloqué par l’administration.
                 </span>
                 {% elif candidat.statut == 'accepte' %}
-                <a class="btn-s btn-light-s" href="#programme">
-                  <i class="bi bi-play-fill me-1"></i>
-                  Accéder aux modules
-                </a>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                  <a class="btn-s btn-light-s" href="#programme">
+                    <i class="bi bi-play-fill me-1"></i>
+                    Accéder aux modules
+                  </a>
+                  {% if formation.lien_whatsapp %}
+                  <a class="btn-s btn-whatsapp-s" href="{{ formation.lien_whatsapp }}" target="_blank" rel="noopener noreferrer">
+                    <i class="bi bi-whatsapp"></i>
+                    Rejoindre le groupe WhatsApp
+                  </a>
+                  {% else %}
+                  <span class="small">
+                    <i class="bi bi-whatsapp me-1"></i>
+                    Le lien du groupe WhatsApp n’est pas encore disponible.
+                  </span>
+                  {% endif %}
+                </div>
+                {% elif candidat.statut == 'refuse' %}
+                <span class="small">
+                  <i class="bi bi-x-circle me-1"></i>
+                  Cette candidature a été refusée. Un refus n’empêche pas de postuler à nouveau à cette formation.
+                </span>
                 {% else %}
                 <span class="small">
                   <i class="bi bi-lock me-1"></i>
@@ -83,21 +100,31 @@
               <div class="col-lg-4">
                 <div class="bg-white bg-opacity-10 p-3 rounded-4">
                   <div class="small">Progression pédagogique</div>
-                  <div class="fs-2 fw-bold">{{ progression }}%</div>
+                  <div class="fs-2 fw-bold">{{ candidat.progression }}%</div>
                   <div class="progress">
                     <div
                       class="progress-bar"
-                      style="width:{{ progression }}%"
+                      style="width:{{ candidat.progression }}%"
                     ></div>
                   </div>
                   <small>
-                    {{ chapitres_termines|length }} sur {{ nb_chapitres }}
-                    chapitres terminés
+                    {{ candidat.modules_termines }} sur {{ candidat.modules_total }}
+                    module{{ candidat.modules_total|pluralize }} terminé{{ candidat.modules_termines|pluralize }}
                   </small>
                 </div>
               </div>
             </div>
           </section>
+          {% if candidat.statut == 'accepte' and not resultat and candidat.reste_a_payer %}
+          <!-- Rappel de la règle de paiement (ne révèle pas le résultat) -->
+          <div class="banner warn mb-4">
+            <i class="bi bi-wallet2"></i>
+            <span>
+              Il vous reste <b>{{ candidat.reste_a_payer|floatformat:"0g" }} FCFA</b> à payer.
+              L’admission et l’attestation sont possibles seulement après le paiement complet de la formation.
+            </span>
+          </div>
+          {% endif %}
           {% if resultat %}
           <section class="s-card s-card-pad mb-4" aria-label="Résultat final de la formation">
             <span class="eyebrow-s">Résultat final</span>
@@ -121,11 +148,11 @@
             <div class="col-xl-8" id="programme">
               <div class="d-flex justify-content-between align-items-end mb-3">
                 <div>
-                  <span class="eyebrow-s">Programme détaillé</span>
+                  <span class="eyebrow-s">Contenu de la formation</span>
                   <h2 class="s-card-title mb-0">Modules et chapitres</h2>
                 </div>
                 <span class="small text-secondary">
-                  {{ modules|length }} module(s)
+                  {{ modules|length }} module(s){% if candidat.a_acces %} en ligne{% endif %}
                 </span>
               </div>
               {% for module in modules %}
@@ -150,7 +177,9 @@
                   <span
                     class="s-badge {% if candidat.a_acces and module.est_active %}b-active{% else %}b-brouillon{% endif %}"
                   >
-                    {% if candidat.statut != 'accepte' %}
+                    {% if candidat.statut == 'refuse' %}
+                    <i class="bi bi-x-circle me-1"></i>
+                    Candidature refusée{% elif candidat.statut != 'accepte' %}
                     <i class="bi bi-lock-fill me-1"></i>
                     Candidature en attente{% elif module.est_active %}
                     <i class="bi bi-unlock me-1"></i>
@@ -214,9 +243,9 @@
                 </p>
                 {% else %}
                 <i class="bi bi-journals fs-2 text-primary"></i>
-                <h3 class="h5 mt-3">Le programme arrive bientôt</h3>
+                <h3 class="h5 mt-3">Les premiers modules arrivent bientôt</h3>
                 <p class="text-secondary mb-0">
-                  Les modules seront affichés ici dès leur création.
+                  Ils seront ajoutés au fur et à mesure de la formation.
                 </p>
                 {% endif %}
               </section>
@@ -231,7 +260,7 @@
                 </div>
                 <div class="info-row">
                   <span>Frais de formation</span>
-                  <b>{{ formation.prix }} FCFA</b>
+                  <b>{{ candidat.prix }} FCFA</b>
                 </div>
                 <div class="info-row">
                   <span>Modules</span>
@@ -270,17 +299,6 @@
               </a>
             </aside>
           </div>
-          {% else %}
-          {% if request.resolver_match.kwargs.pk == 2 %}
-          {% with demo_title="Marketing digital" demo_desc="Explorez la stratégie de contenu, les réseaux sociaux et la mesure des résultats." demo_duration="3" demo_price="90 000" %}
-          {% include "etudiant/formation_demo_detail.html" %}
-          {% endwith %}
-          {% else %}
-          {% with demo_title="Développement Web" demo_desc="Découvrez les bases du Web, HTML, CSS et JavaScript à travers un programme progressif." demo_duration="4" demo_price="120 000" %}
-          {% include "etudiant/formation_demo_detail.html" %}
-          {% endwith %}
-          {% endif %}
-          {% endif %}
         </main>
       </div>
     </div>

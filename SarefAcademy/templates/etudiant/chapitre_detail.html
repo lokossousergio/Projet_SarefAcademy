@@ -25,31 +25,6 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="{% static 'css/espace.css' %}" />
-    <style>
-      .chapter-player {
-        width: 100%;
-        min-height: 300px;
-        border: 0;
-        border-radius: 16px;
-        background: #0f172a;
-      }
-      .chapter-info {
-        display: grid;
-        gap: 0.35rem;
-        padding: 1rem;
-        border: 1px solid var(--line);
-        border-radius: 14px;
-        background: #fbfcff;
-      }
-      .chapter-info small {
-        color: var(--ink-mute);
-        font-size: 10px;
-      }
-      .chapter-info b {
-        overflow-wrap: anywhere;
-        font-size: 13px;
-      }
-    </style>
   </head>
   <body class="espace espace-etudiant">
     <div class="app">
@@ -88,10 +63,10 @@
               </div>
               <a
                 class="btn-s btn-light-s"
-                href="{% url 'etudiant_formation_detail' chapitre.modules.formation_id %}#programme"
+                href="{% url 'etudiant_formation_detail' candidat.pk %}#programme"
               >
                 <i class="bi bi-arrow-left me-1"></i>
-                Retour au programme
+                Retour aux modules
               </a>
             </div>
           </section>
@@ -145,8 +120,29 @@
                 <span class="eyebrow-s">À propos du chapitre</span>
                 <h2 class="s-card-title mt-1">Informations pédagogiques</h2>
                 <p class="text-secondary mb-0">
-                  {{ chapitre.description|default:"Suivez les ressources dans l’ordre et revenez au programme pour continuer votre formation." }}
+                  {{ chapitre.description|default:"Suivez les ressources dans l’ordre et revenez aux modules pour continuer votre formation." }}
                 </p>
+              </section>
+              <section class="s-card s-card-pad mt-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                  {% if chapitre.pk in chapitres_termines %}
+                  <h2 class="s-card-title mb-0">Votre avancement</h2>
+                  <span class="s-badge b-actif">
+                    <i class="bi bi-check-circle-fill"></i>
+                    Chapitre terminé
+                  </span>
+                  {% else %}
+                  <h2 class="s-card-title mb-0">Avez-vous terminé ce chapitre ?</h2>
+                  <form method="post" action="{% url 'etudiant_module_detail' module.pk %}?chapitre={{ chapitre.pk }}">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="terminer" />
+                    <button class="btn-s btn-primary-s" type="submit">
+                      <i class="bi bi-check2 me-1"></i>
+                      Marquer comme terminé
+                    </button>
+                  </form>
+                  {% endif %}
+                </div>
               </section>
             </div>
             <aside class="col-xl-4">
@@ -184,170 +180,7 @@
               </section>
             </aside>
           </div>
-          {% elif request.GET.formation == 'web' or request.GET.formation == 'mkt' %}
-          {% with demo_formation=request.GET.formation demo_module=request.GET.module demo_chapter=request.GET.chapitre %}
-          {% if demo_chapter == '1' and demo_module == '1' or demo_chapter == '1' and demo_module == '2' %}
-          <nav class="crumb">
-            <a href="{% url 'etudiant_formations' %}">Mes formations</a>
-            /
-            <a
-              href="{% if demo_formation == 'mkt' %}{% url 'etudiant_formation_detail' 2 %}{% else %}{% url 'etudiant_formation_detail' 1 %}{% endif %}"
-            >
-              {% if demo_formation == 'mkt' %}Marketing digital{% else %}Développement Web{% endif %}
-            </a>
-            / Chapitre
-          </nav>
-          <section class="hero mb-4">
-            <div
-              class="d-flex flex-wrap justify-content-between align-items-center gap-3"
-            >
-              <div>
-                <div class="d-flex flex-wrap gap-2 mb-3">
-                  <span class="hero-chip light">
-                    <i class="bi bi-check-circle-fill"></i>
-                    Chapitre publié
-                  </span>
-                  <span class="hero-chip">
-                    <i class="bi bi-journals"></i>
-                    {% if demo_module == '1' %}{% if demo_formation == 'mkt' %}Introduction au marketing numérique{% else %}Les bases du Web{% endif %}{% else %}{% if demo_formation == 'mkt' %}Réseaux sociaux et contenu{% else %}HTML et structure des pages{% endif %}{% endif %}
-                  </span>
-                  <span class="hero-chip">
-                    <i class="bi bi-clock"></i>
-                    {% if demo_module == '1' %}20{% else %}22{% endif %} min
-                  </span>
-                </div>
-                <h1 class="h2 fw-bold mb-2">
-                  {% if demo_formation == 'mkt' %}{% if demo_module == '1' %}Les fondamentaux du marketing digital{% else %}Choisir ses plateformes{% endif %}{% else %}{% if demo_module == '1' %}Comment fonctionne le Web ?{% else %}Les balises essentielles{% endif %}{% endif %}
-                </h1>
-                <p class="mb-0">
-                  Consultez les ressources mises à disposition par l’équipe
-                  pédagogique.
-                </p>
-              </div>
-              <a
-                class="btn-s btn-light-s"
-                href="{% if demo_formation == 'mkt' %}{% url 'etudiant_formation_detail' 2 %}{% else %}{% url 'etudiant_formation_detail' 1 %}{% endif %}#demo-programme"
-              >
-                <i class="bi bi-arrow-left me-1"></i>
-                Retour aux modules
-              </a>
-            </div>
-          </section>
-          <div class="row g-4">
-            <div class="col-xl-8">
-              <section class="s-card s-card-pad mb-4">
-                <div
-                  class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3"
-                >
-                  <div>
-                    <span class="eyebrow-s">Ressource vidéo</span>
-                    <h2 class="s-card-title mt-1 mb-0">Vidéo du chapitre</h2>
-                  </div>
-                  <span class="s-badge b-actif">Disponible</span>
-                </div>
-                <div class="ratio ratio-16x9">
-                  <iframe
-                    class="chapter-player"
-                    src="https://www.youtube-nocookie.com/embed/aqz-KE-bpKQ"
-                    referrerpolicy="strict-origin-when-cross-origin"
-                    title="Vidéo du chapitre"
-                    allow="
-                      accelerometer;
-                      autoplay;
-                      clipboard-write;
-                      encrypted-media;
-                      gyroscope;
-                      picture-in-picture;
-                    "
-                    allowfullscreen
-                    loading="lazy"
-                  ></iframe>
-                </div>
-              </section>
-              <section class="s-card s-card-pad mb-4">
-                <span class="eyebrow-s">Ressource pédagogique</span>
-                <h2 class="s-card-title mt-1 mb-3">Support PDF</h2>
-                <div class="file-row">
-                  <span class="file-row-icon">
-                    <i class="bi bi-file-earmark-pdf"></i>
-                  </span>
-                  <span class="file-row-name">support-cours-web.pdf</span>
-                  <a
-                    class="btn-s btn-line-s btn-sm-s"
-                    href="{% static 'documents/support-cours-web.pdf' %}"
-                    download
-                  >
-                    <i class="bi bi-download me-1"></i>
-                    Télécharger
-                  </a>
-                </div>
-              </section>
-              <section class="s-card s-card-pad">
-                <span class="eyebrow-s">À propos du chapitre</span>
-                <h2 class="s-card-title mt-1">Informations pédagogiques</h2>
-                <p class="text-secondary mb-0">
-                  {% if demo_formation == 'mkt' %}Découvrez les notions essentielles et les outils présentés dans ce chapitre de marketing digital.{% else %}Découvrez les notions essentielles et les concepts présentés dans ce chapitre de développement Web.{% endif %}
-                </p>
-              </section>
-            </div>
-            <aside class="col-xl-4">
-              <section class="s-card s-card-pad mb-4">
-                <span class="eyebrow-s">Fiche du chapitre</span>
-                <h2 class="s-card-title mt-1 mb-3">
-                  {% if demo_formation == 'mkt' %}{% if demo_module == '1' %}Les fondamentaux du marketing digital{% else %}Choisir ses plateformes{% endif %}{% else %}{% if demo_module == '1' %}Comment fonctionne le Web ?{% else %}Les balises essentielles{% endif %}{% endif %}
-                </h2>
-                <div class="info-row">
-                  <span>Formation</span>
-                  <b>
-                    {% if demo_formation == 'mkt' %}Marketing digital{% else %}Développement Web{% endif %}
-                  </b>
-                </div>
-                <div class="info-row">
-                  <span>Module</span>
-                  <b>{% if demo_module == '1' %}1{% else %}2{% endif %}</b>
-                </div>
-                <div class="info-row">
-                  <span>Durée</span>
-                  <b>
-                    {% if demo_module == '1' %}20{% else %}22{% endif %} min
-                  </b>
-                </div>
-                <div class="info-row">
-                  <span>Statut du chapitre</span>
-                  <span class="s-badge b-actif">Publié</span>
-                </div>
-                <div class="info-row">
-                  <span>Ressources</span>
-                  <b>Vidéo et PDF</b>
-                </div>
-              </section>
-              <section class="s-card s-card-pad">
-                <span class="eyebrow-s">Consultation</span>
-                <p class="small text-secondary mb-0">
-                  Cette page est en lecture seule. Les ressources sont préparées
-                  et publiées par l’équipe pédagogique.
-                </p>
-              </section>
-            </aside>
-          </div>
           {% else %}
-          <section class="s-card s-card-pad text-center py-5">
-            <span class="stat-icon mx-auto mb-3">
-              <i class="bi bi-lock"></i>
-            </span>
-            <h1 class="h4">Ce chapitre est verrouillé</h1>
-            <p class="text-secondary">
-              L’administration ou le formateur ne l’a pas encore publié.
-            </p>
-            <a
-              class="btn-s btn-primary-s"
-              href="{% if demo_formation == 'mkt' %}{% url 'etudiant_formation_detail' 2 %}{% else %}{% url 'etudiant_formation_detail' 1 %}{% endif %}"
-            >
-              <i class="bi bi-arrow-left me-1"></i>
-              Retour aux modules
-            </a>
-          </section>
-          {% endif %} {% endwith %} {% else %}
           <section class="s-card s-card-pad text-center py-5">
             <span class="stat-icon mx-auto mb-3">
               <i class="bi bi-journals"></i>

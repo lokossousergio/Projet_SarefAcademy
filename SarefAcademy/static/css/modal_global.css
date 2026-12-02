@@ -1,7 +1,7 @@
 /* Cadre commun à toutes les fenêtres modales de Saref Academy. */
 .modal .modal-content {
   overflow: hidden;
-  border: 1px solid #e4e9f2 !important;
+  border: 1px solid #cbd5e1 !important;
   border-radius: 1.15rem !important;
   background: #fff;
   box-shadow: 0 24px 70px rgb(15 23 42 / 18%);
@@ -10,7 +10,7 @@
 .modal .modal-header {
   gap: 0.75rem;
   padding: 1.25rem 1.5rem 1rem;
-  border-bottom: 1px solid #edf0f6 !important;
+  border-bottom: 1px solid #cbd5e1 !important;
 }
 
 .modal .modal-title {
@@ -27,7 +27,7 @@
 .modal .modal-footer {
   gap: 0.65rem;
   padding: 0.9rem 1.5rem 1.25rem;
-  border-top: 1px solid #edf0f6 !important;
+  border-top: 1px solid #cbd5e1 !important;
 }
 
 .modal .modal-footer .btn,
@@ -42,7 +42,74 @@
   margin: 0;
 }
 
-@media (max-width: 575px) {
+/* En-tête : titre qui passe à la ligne, icône et croix toujours visibles. */
+.modal .modal-title {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow-wrap: anywhere;
+}
+
+.modal .modal-header .btn-close {
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  align-self: flex-start;
+  padding: 0;
+  margin: -0.4rem -0.5rem 0 auto;
+  background-size: 1rem;
+}
+
+.modal .modal-title:has(> .stat-icon) {
+  display: flex;
+  align-items: center;
+}
+
+.modal .modal-header > div {
+  min-width: 0;
+}
+
+.modal .module-modal-icon,
+.modal .modal-title > :first-child,
+.modal .confirmation-icon {
+  flex: none;
+}
+
+/* Certaines modales annulaient ces espaces : textes et boutons collés aux bordures. */
+.modal .modal-header.pb-0 {
+  padding-bottom: 1rem !important;
+}
+
+.modal .modal-footer.pt-0 {
+  padding-top: 0.9rem !important;
+}
+
+.modal .modal-body {
+  overflow-wrap: anywhere;
+}
+
+/* Formulaire dans une modale qui défile : sans cela, les boutons du bas étaient coupés. */
+.modal .modal-dialog-scrollable .modal-content > form {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.modal .modal-dialog-scrollable .modal-content > form > .modal-body {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+@media (max-width: 575.98px) {
+  .modal .modal-dialog:not([class*="modal-fullscreen"]) {
+    margin: 0.75rem;
+  }
+
+  .modal .modal-dialog-centered:not([class*="modal-fullscreen"]) {
+    min-height: calc(100% - 1.5rem);
+  }
+
   .modal .modal-header {
     padding: 1rem 1rem 0.85rem;
   }
@@ -51,7 +118,50 @@
     padding: 1rem;
   }
 
+  /* Boutons l'un sous l'autre, sur toute la largeur : action principale en haut. */
   .modal .modal-footer {
-    padding: 0.75rem 1rem 1rem;
+    flex-flow: column-reverse nowrap;
+    align-items: stretch;
+    gap: 0.6rem;
+    padding: 0.85rem 1rem 1rem !important;
+  }
+
+  .modal .modal-footer > *,
+  .modal .modal-footer form > button,
+  .modal .modal-footer > div > button {
+    width: 100%;
+    min-height: 44px;
+    margin: 0;
+    justify-content: center;
+    font-size: 14px;
+    text-align: center;
+  }
+}
+
+/* Téléphone tenu droit : le contenu défile, le titre et les boutons restent visibles.
+   En mode paysage, l'écran est trop bas : toute la modale défile. */
+@media (max-width: 575.98px) and (min-height: 520px) {
+  .modal:not(.saref-feedback-modal) .modal-dialog:not([class*="modal-fullscreen"]) .modal-content {
+    max-height: calc(100vh - 1.5rem);
+    max-height: calc(100dvh - 1.5rem);
+  }
+
+  .modal:not(.saref-feedback-modal) .modal-content > form {
+    display: flex;
+    min-height: 0;
+    flex: 1 1 auto;
+    flex-direction: column;
+  }
+
+  .modal:not(.saref-feedback-modal) .modal-header,
+  .modal:not(.saref-feedback-modal) .modal-footer {
+    flex: none;
+  }
+
+  .modal:not(.saref-feedback-modal) .modal-body {
+    min-height: 0;
+    flex: 1 1 auto;
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
 }

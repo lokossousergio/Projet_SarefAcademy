@@ -25,6 +25,7 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="{% static 'css/espace.css' %}" />
+    <link rel="stylesheet" href="{% static 'css/confirmation_modal.css' %}" />
     <script>
       document.documentElement.classList.add("js");
     </script>
@@ -40,6 +41,21 @@
             <a href="{% url 'admin_candidatures' %}">Candidatures</a>
             / {{ candidat.etudiant.prenom }} {{ candidat.etudiant.nom }}
           </nav>
+          <!-- Rappel : même adresse e-mail qu'un compte supprimé (ne bloque rien) -->
+          {% for ancien in anciens_comptes %}
+          <div class="banner {% if ancien.est_bloque %}warn{% else %}info{% endif %} flex-wrap mb-3">
+            <i class="bi {% if ancien.est_bloque %}bi-exclamation-triangle{% else %}bi-info-circle{% endif %}"></i>
+            <span class="flex-grow-1">
+              Cette adresse e-mail a déjà été utilisée par un compte supprimé le
+              <b>{{ ancien.supprime_le|date:"d/m/Y" }}</b>.
+              {% if ancien.est_bloque %}<b>Ce compte était bloqué.</b>{% endif %}
+            </span>
+            <a class="btn-s btn-line-s btn-sm-s" href="{% url 'admin_etudiant_detail' pk=ancien.pk %}">
+              <i class="bi bi-folder2-open"></i>
+              Voir l’ancien dossier
+            </a>
+          </div>
+          {% endfor %}
           <form method="post" class="row g-3">
             {% csrf_token %}
             <div class="col-xl-8">
@@ -58,7 +74,7 @@
                       {% endif %}
                     </span>
                     <div>
-                      <h1 class="h4 fw-bold m-0">{{ candidat.etudiant.prenom }} {{ candidat.etudiant.nom }}</h1>
+                      <h1 class="h4 fw-bold m-0">{{ candidat.etudiant.prenom }} {{ candidat.etudiant.nom }}</h1>{% if candidat.etudiant.supprime_le %} <span class="s-badge b-archive">Compte supprimé</span>{% endif %}
                       <div class="text-secondary">
                         {{ candidat.etudiant.email }} · {{ candidat.etudiant.telephone }}
                       </div>
@@ -243,7 +259,31 @@
               <div style="position: sticky; top: 84px">
                 <div class="s-card s-card-pad mb-3">
                   <p class="eyebrow-s">Décision</p>
-                  {% if decision_possible %}
+                  {% if decision_possible and candidat.statut != 'en_attente' %}
+                  <!-- Décision déjà prise : plus de boutons Accepter / Refuser -->
+                  <p class="mb-2">
+                    <span class="s-badge {% if candidat.statut == 'accepte' %}b-accepte{% else %}b-refuse{% endif %}">
+                      <i class="bi {% if candidat.statut == 'accepte' %}bi-check-circle{% else %}bi-x-circle{% endif %}"></i>
+                      {% if candidat.statut == 'accepte' %}Candidature acceptée{% else %}Candidature refusée{% endif %}
+                    </span>
+                  </p>
+                  <p class="small text-secondary">
+                    {% if candidat.date_decision %}Décision prise le {{ candidat.date_decision|date:"d/m/Y" }}.{% endif %}
+                    {% if candidat.statut == 'refuse' %}L’étudiant peut postuler à nouveau à cette formation.{% elif not decision_corrigeable %}L’étudiant a déjà un paiement ou un résultat : l’acceptation ne peut plus être retirée.{% endif %}
+                  </p>
+                  <div class="d-grid gap-2">
+                    <button class="btn-s btn-soft-s" type="submit" name="statut" value="">
+                      <i class="bi bi-journal-check"></i>
+                      Enregistrer la note
+                    </button>
+                    {% if decision_corrigeable %}
+                    <button class="btn-s btn-line-s" type="button" data-bs-toggle="modal" data-bs-target="#corrigerDecision">
+                      <i class="bi bi-arrow-counterclockwise"></i>
+                      Corriger une erreur
+                    </button>
+                    {% endif %}
+                  </div>
+                  {% elif decision_possible %}
                   <p class="small text-secondary">
                     Le candidat sera notifié par e-mail et dans son espace. S'il
                     est accepté, les modules activés deviennent accessibles.
@@ -276,12 +316,22 @@
                       Garder en attente
                     </button>
                   </div>
+                  {% elif compte_supprime %}
+                  <p class="small text-secondary mb-2">
+                    <i class="bi bi-person-x me-1"></i>
+                    L’étudiant a supprimé son compte. Son dossier reste
+                    consultable mais la décision ne peut plus être modifiée.
+                  </p>
+                  <p class="mb-0">
+                    Décision : <b>{{ candidat.get_statut_display }}</b>
+                  </p>
                   {% else %}
                   <p class="small text-secondary mb-2">
                     <i class="bi bi-archive me-1"></i>
                     Cette candidature appartient à la vague
-                    <b>{{ candidat.configVague.nom }}</b>, qui n’est plus en cours.
-                    Elle reste consultable mais la décision ne peut plus être modifiée.
+                    <b>{{ candidat.configVague.nom }}</b>, archivée ou en suivi.
+                    La décision déjà prise ne peut plus être modifiée. Si la vague est
+                    archivée, rouvrez son suivi pour traiter un dossier en attente.
                   </p>
                   <p class="mb-3">
                     Décision : <b>{{ candidat.get_statut_display }}</b>
@@ -336,6 +386,29 @@
           </div>
           <div class="modal-body p-0 cv-modal-body">
             <embed src="{{ candidat.cv.url }}" type="application/pdf" width="100%" height="100%" />
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+    {% if decision_corrigeable %}
+    <!-- Confirmation avant de remettre une candidature en attente -->
+    <div class="modal fade" id="corrigerDecision" tabindex="-1" aria-labelledby="corrigerDecisionTitre" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered confirmation-dialog">
+        <div class="modal-content confirmation-modal">
+          <div class="modal-header confirmation-header">
+            <span class="confirmation-icon"><i class="bi bi-arrow-counterclockwise"></i></span>
+            <h2 class="confirmation-title" id="corrigerDecisionTitre">Remettre cette candidature en attente ?</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+          </div>
+          <div class="modal-body confirmation-body">
+            À utiliser seulement si la décision est une erreur.
+            {% if candidat.statut == 'accepte' %}L’étudiant n’aura plus accès aux cours de cette formation.{% endif %}
+            Vous pourrez ensuite accepter ou refuser de nouveau la candidature.
+          </div>
+          <div class="modal-footer confirmation-footer">
+            <button type="button" class="btn confirmation-cancel" data-bs-dismiss="modal">Annuler</button>
+            <form method="post">{% csrf_token %}<input type="hidden" name="statut" value="en_attente" /><button type="submit" class="btn confirmation-accept">Remettre en attente</button></form>
           </div>
         </div>
       </div>

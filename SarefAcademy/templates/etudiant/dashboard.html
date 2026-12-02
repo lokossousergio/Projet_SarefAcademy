@@ -88,7 +88,7 @@
                     class="btn-s btn-primary-s btn-sm-s"
                     href="{% url 'etudiant_formation_detail' candidat.pk %}"
                   >
-                    Ouvrir le programme
+                    Suivre ma formation
                   </a>
                 </article>
                 {% empty %}
@@ -96,7 +96,9 @@
                   <i class="bi bi-mortarboard fs-2 text-muted d-block mb-2"></i>
                   {% if candidatures %}
                     <p class="mb-1 fw-semibold text-dark">Aucune formation active pour le moment</p>
-                    <p class="small text-secondary mb-0">Vos formations seront accessibles dès que votre candidature sera validée.</p>
+                    <p class="small text-secondary mb-0">
+                      {% if etudiant.est_bloque %}Votre accès aux cours a été bloqué par l’administration.{% elif candidature_en_attente %}Votre formation sera accessible si votre candidature est acceptée.{% else %}Retrouvez vos candidatures et vos résultats dans « Mes formations ».{% endif %}
+                    </p>
                   {% else %}
                     <p class="mb-1 fw-semibold text-dark">Aucune candidature enregistrée</p>
                     <p class="small text-secondary mb-3">Vous n'avez pas encore postulé à une formation.</p>

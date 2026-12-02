@@ -23,6 +23,7 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="{% static 'css/espace.css' %}" />
+    <link rel="stylesheet" href="{% static 'css/confirmation_modal.css' %}" />
   </head>
   <body class="espace espace-etudiant">
     <div class="app">
@@ -35,13 +36,15 @@
               <span class="eyebrow-s">Votre parcours</span>
               <h1 class="page-title">Mes formations</h1>
               <p class="page-sub">
-                Suivez vos candidatures et ouvrez les programmes accessibles.
+                Suivez vos candidatures et accédez à vos formations.
               </p>
             </div>
+            {% if not etudiant.est_bloque and not formation_en_cours and not candidature_en_attente %}
             <a class="btn-s btn-primary-s" href="{% url 'candidature-formation' %}">
               <i class="bi bi-plus-lg me-1"></i>
               Nouvelle candidature
             </a>
+            {% endif %}
           </div>
           <div
             class="d-flex justify-content-between align-items-end gap-3 mb-3"
@@ -71,11 +74,19 @@
                   <span class="course-cover-title">
                     {{ candidat.formation.nom }}
                   </span>
-                  <span
-                    class="s-badge {% if candidat.dernier_resultat.decision == 'admis' %}b-actif{% elif candidat.dernier_resultat %}b-refuse{% elif candidat.statut == 'accepte' %}b-actif{% elif candidat.statut == 'refuse' %}b-refuse{% else %}b-attente{% endif %}"
-                  >
-                    {% if candidat.dernier_resultat %}{{ candidat.dernier_resultat.get_decision_display }}{% elif candidat.statut == 'accepte' %}Formation en cours{% else %}{{ candidat.get_statut_display }}{% endif %}
-                  </span>
+                  {% if candidat.dernier_resultat.decision == 'admis' %}
+                  <span class="statut-badge statut-admis"><i class="bi bi-award-fill" aria-hidden="true"></i>{{ candidat.dernier_resultat.get_decision_display }}</span>
+                  {% elif candidat.dernier_resultat.decision == 'abandon' %}
+                  <span class="statut-badge statut-abandon"><i class="bi bi-box-arrow-right" aria-hidden="true"></i>{{ candidat.dernier_resultat.get_decision_display }}</span>
+                  {% elif candidat.dernier_resultat %}
+                  <span class="statut-badge statut-refuse"><i class="bi bi-x-circle-fill" aria-hidden="true"></i>{{ candidat.dernier_resultat.get_decision_display }}</span>
+                  {% elif candidat.statut == 'accepte' %}
+                  <span class="statut-badge statut-cours"><i class="bi bi-play-circle-fill" aria-hidden="true"></i>Formation en cours</span>
+                  {% elif candidat.statut == 'refuse' %}
+                  <span class="statut-badge statut-refuse"><i class="bi bi-x-circle-fill" aria-hidden="true"></i>{{ candidat.get_statut_display }}</span>
+                  {% else %}
+                  <span class="statut-badge statut-attente"><i class="bi bi-hourglass-split" aria-hidden="true"></i>{{ candidat.get_statut_display }}</span>
+                  {% endif %}
                   <small>{{ candidat.configVague.nom }}</small>
                 </div>
                 <div class="course-body d-flex flex-column">
@@ -97,7 +108,7 @@
                     </span>
                     <span>
                       <i class="bi bi-cash"></i>
-                      {{ candidat.formation.prix }} FCFA
+                      {{ candidat.prix }} FCFA
                     </span>
                   </div>
                   {% if candidat.est_bloque %}
@@ -118,14 +129,36 @@
                     class="btn-s btn-primary-s w-100"
                     href="{% url 'etudiant_formation_detail' candidat.pk %}"
                   >
-                    Voir le programme
+                    Suivre ma formation
                     <i class="bi bi-arrow-right ms-1"></i>
                   </a>
+                  {% elif candidat.statut == 'refuse' %}
+                  <div class="course-locked">
+                    <i class="bi bi-x-circle"></i>
+                    Candidature refusée
+                  </div>
                   {% else %}
                   <div class="course-locked">
                     <i class="bi bi-lock-fill"></i>
-                    Accès au programme en attente
+                    Accès à la formation en attente
                   </div>
+                  {% endif %}
+                  {% if candidat.a_acces and candidat.formation.lien_whatsapp %}
+                  <a class="btn-s btn-whatsapp-s w-100 mt-2" href="{{ candidat.formation.lien_whatsapp }}" target="_blank" rel="noopener noreferrer">
+                    <i class="bi bi-whatsapp"></i>
+                    Rejoindre le groupe WhatsApp
+                  </a>
+                  {% endif %}
+                  {% if candidat.statut == 'en_attente' and not candidat.dernier_resultat %}
+                  <button
+                    class="btn-s btn-outline-danger-s w-100 mt-2"
+                    type="button"
+                    data-bs-toggle="modal"
+                    data-bs-target="#annulerCandidature{{ candidat.pk }}"
+                  >
+                    <i class="bi bi-x-circle me-1"></i>
+                    Annuler ma candidature
+                  </button>
                   {% endif %}
                   {% if candidat.dernier_resultat.attestation %}
                   <a class="btn-s btn-soft-s w-100 mt-2" href="{{ candidat.dernier_resultat.attestation.url }}" target="_blank" rel="noopener">
@@ -157,7 +190,7 @@
             <div>
               <h2 class="s-card-title mb-1">Formations disponibles</h2>
               <p class="small text-secondary mb-0">
-                Les programmes actifs auxquels vous n’avez pas encore postulé.
+                Les formations auxquelles vous n’avez pas encore postulé, ou pour lesquelles votre candidature a été refusée.
               </p>
             </div>
           </div>
@@ -171,11 +204,9 @@
                   {% else %}
                   <i class="bi bi-mortarboard"></i>
                   {% endif %}
+                  <span class="statut-badge statut-disponible"><i class="bi bi-unlock-fill" aria-hidden="true"></i>Disponible</span>
                 </div>
                 <div class="course-body">
-                  <span class="s-badge b-actif">
-                    {{ formation.get_statut_display }}
-                  </span>
                   <h3 class="h5 mt-2">{{ formation.nom }}</h3>
                   <p class="small text-secondary">
                     {{ formation.description|default:"Formation proposée par SAREF Academy."|truncatewords:18 }}
@@ -190,6 +221,22 @@
                       {{ formation.prix }} FCFA
                     </span>
                   </div>
+                  {% if etudiant.est_bloque %}
+                  <div class="course-locked">
+                    <i class="bi bi-slash-circle"></i>
+                    Compte bloqué : contactez l’administration
+                  </div>
+                  {% elif formation_en_cours %}
+                  <div class="course-locked">
+                    <i class="bi bi-lock-fill"></i>
+                    Terminez d’abord votre formation en cours
+                  </div>
+                  {% elif candidature_en_attente %}
+                  <div class="course-locked">
+                    <i class="bi bi-lock-fill"></i>
+                    Annulez votre candidature en attente pour postuler
+                  </div>
+                  {% else %}
                   <a
                     class="btn-s btn-primary-s w-100"
                     href="{% url 'candidature-formation' %}"
@@ -197,6 +244,7 @@
                     Postuler
                     <i class="bi bi-arrow-right ms-1"></i>
                   </a>
+                  {% endif %}
                 </div>
               </article>
             </div>
@@ -212,6 +260,31 @@
         </main>
       </div>
     </div>
+    {% for candidat in candidatures %}
+    {% if candidat.statut == 'en_attente' and not candidat.dernier_resultat %}
+    <!-- Confirmation avant d'annuler une candidature en attente -->
+    <div class="modal fade" id="annulerCandidature{{ candidat.pk }}" tabindex="-1" aria-labelledby="titreAnnulation{{ candidat.pk }}" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered confirmation-dialog">
+        <div class="modal-content confirmation-modal">
+          <div class="modal-header confirmation-header">
+            <span class="confirmation-icon"><i class="bi bi-exclamation-triangle"></i></span>
+            <h2 class="confirmation-title" id="titreAnnulation{{ candidat.pk }}">Annuler votre candidature à « {{ candidat.formation.nom }} » ?</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+          </div>
+          <div class="modal-body confirmation-body">
+            Votre candidature et le CV joint seront définitivement supprimés.
+            Pour postuler de nouveau, vous devrez remplir un nouveau dossier
+            quand les candidatures sont ouvertes.
+          </div>
+          <div class="modal-footer confirmation-footer">
+            <button type="button" class="btn confirmation-cancel" data-bs-dismiss="modal">Garder ma candidature</button>
+            <form method="post" action="{% url 'etudiant_annuler_candidature' candidat.pk %}">{% csrf_token %}<button type="submit" class="btn confirmation-accept">Oui, annuler</button></form>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+    {% endfor %}
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="{% static 'js/espace.js' %}" defer></script>
   </body>

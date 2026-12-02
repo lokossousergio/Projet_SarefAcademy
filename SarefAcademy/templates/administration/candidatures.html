@@ -41,7 +41,7 @@
               <h1 class="page-title">Candidatures</h1>
               <p class="page-sub">
                 {% if vague_courante %}{{ nb_total }} candidature{{ nb_total|pluralize }} · Vague en cours : <b>{{ vague_courante.nom }}</b>{% else %}Aucune vague en cours{% endif %} ·
-                les vagues passées se consultent dans
+                les dossiers en attente des vagues en suivi sont inclus. Les autres se consultent dans
                 <a href="{% url 'admin_vagues' %}">Vagues &amp; années</a>
               </p>
             </div>
@@ -150,7 +150,7 @@
                           {% endif %}
                         </span>
                         <div>
-                          <b>{{ candidat.etudiant.prenom }} {{ candidat.etudiant.nom }}</b>
+                          <b>{{ candidat.etudiant.prenom }} {{ candidat.etudiant.nom }}</b>{% if candidat.etudiant.supprime_le %} <span class="s-badge b-archive">Compte supprimé</span>{% endif %}
                           <small>{{ candidat.etudiant.email }}</small>
                         </div>
                       </div>
@@ -191,7 +191,7 @@
                   <tr>
                     <td colspan="6" class="text-center text-muted py-4">
                       {% if vague_courante %}
-                      Aucune candidature trouvée pour la vague en cours.
+                      Aucune candidature trouvée.
                       {% else %}
                       Aucune vague n’est en cours.
                       <a href="{% url 'admin_configuration_vague' %}">Configurer une vague</a>

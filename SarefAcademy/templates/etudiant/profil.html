@@ -39,10 +39,6 @@
                 sécurité de votre compte.
               </p>
             </div>
-            <a class="btn-s btn-line-s" href="{% url 'etudiant_parametres' %}">
-              <i class="bi bi-gear me-1"></i>
-              Paramètres
-            </a>
           </div>
           <div
             class="alert alert-info d-none"
@@ -190,9 +186,12 @@
                       <option value="" disabled {% if not etudiant.niveau_etudes or etudiant.niveau_etudes == "Non renseigné" %}selected{% endif %}>
                         Non renseigné
                       </option>
+                      {% if niveau_hors_liste %}
+                      <option value="{{ niveau_hors_liste }}" selected>{{ niveau_hors_liste }}</option>
+                      {% endif %}
                       <option value="Baccalauréat" {% if etudiant.niveau_etudes == "Baccalauréat" or etudiant.niveau_etudes == "Bac" %}selected{% endif %}>Baccalauréat (Bac)</option>
                       <option value="Bac +1" {% if etudiant.niveau_etudes == "Bac +1" %}selected{% endif %}>Bac +1</option>
-                      <option value="Bac +2" {% if etudiant.niveau_etudes == "Bac +2" or etudiant.niveau_etudes == "Bac +2 (BTS, DUT...)" %}selected{% endif %}>Bac +2 (BTS, DUT, DEUG...)</option>
+                      <option value="Bac +2 (BTS, DUT...)" {% if etudiant.niveau_etudes == "Bac +2" or etudiant.niveau_etudes == "Bac +2 (BTS, DUT...)" %}selected{% endif %}>Bac +2 (BTS, DUT, DEUG...)</option>
                       <option value="Licence (Bac +3)" {% if etudiant.niveau_etudes == "Licence (Bac +3)" or etudiant.niveau_etudes == "Licence" or etudiant.niveau_etudes == "Bac +3" %}selected{% endif %}>Licence / Bachelor (Bac +3)</option>
                       <option value="Master (Bac +5)" {% if etudiant.niveau_etudes == "Master (Bac +5)" or etudiant.niveau_etudes == "Master" or etudiant.niveau_etudes == "Bac +5" %}selected{% endif %}>Master / Diplôme d'ingénieur (Bac +5)</option>
                       <option value="Doctorat (Bac +8)" {% if etudiant.niveau_etudes == "Doctorat (Bac +8)" or etudiant.niveau_etudes == "Doctorat" %}selected{% endif %}>Doctorat (Bac +8)</option>
@@ -275,8 +274,11 @@
                 <span class="eyebrow-s text-danger">Zone sensible</span>
                 <h2 class="s-card-title mt-1">Supprimer mon compte</h2>
                 <p class="small text-secondary">
-                  La suppression du compte entraîne la perte de l’accès à vos
-                  formations, candidatures et informations de suivi.
+                  Cette décision est définitive : vous perdrez l’accès à vos
+                  cours, résultats et attestations, sans pouvoir récupérer votre
+                  compte. SAREF Academy conservera votre
+                  dossier (coordonnées, photo, CV, candidatures, paiements,
+                  résultats et progression) pour son suivi administratif.
                 </p>
                 <button
                   class="btn-s btn-outline-danger-s"
@@ -285,7 +287,7 @@
                   data-bs-target="#deleteAccountModal"
                 >
                   <i class="bi bi-trash3 me-1"></i>
-                  Demander la suppression du compte
+                  Supprimer mon compte
                 </button>
               </section>
             </div>
@@ -301,7 +303,9 @@
       aria-hidden="true"
     >
       <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 rounded-4">
+        <form class="modal-content border-0 rounded-4" method="post" action="{% url 'etudiant_profil' %}">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="supprimer_compte" />
           <div class="modal-header border-0">
             <h2
               class="modal-title fs-5 fw-bold text-danger"
@@ -319,15 +323,20 @@
           </div>
           <div class="modal-body">
             <p>
-              Cette demande concerne votre compte étudiant et les données liées
-              à celui-ci.
+              <b>Cette décision est définitive : votre compte ne pourra pas être
+              récupéré.</b> Si vous revenez avec la même adresse e-mail, vous
+              repartirez de zéro avec un nouveau compte. Téléchargez d’abord vos
+              attestations. Votre dossier sera conservé par SAREF Academy pour
+              son suivi administratif.
             </p>
             <label class="s-label" for="deleteConfirmation">
               Saisissez
               <b>SUPPRIMER</b>
               pour confirmer
             </label>
-            <input class="s-input" id="deleteConfirmation" autocomplete="off" />
+            <input class="s-input" id="deleteConfirmation" name="confirmation_suppression" autocomplete="off" required />
+            <label class="s-label mt-3" for="deletePassword">Mot de passe actuel</label>
+            <input class="s-input" id="deletePassword" name="mot_de_passe" type="password" autocomplete="current-password" required />
           </div>
           <div class="modal-footer border-0">
             <button
@@ -338,7 +347,7 @@
               Annuler
             </button>
             <button
-              type="button"
+              type="submit"
               class="btn-s btn-outline-danger-s"
               id="confirmDelete"
               disabled
@@ -346,7 +355,7 @@
               Confirmer la suppression
             </button>
           </div>
-        </div>
+        </form>
       </div>
     </div>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
