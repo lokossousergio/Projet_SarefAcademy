@@ -692,11 +692,12 @@ def bourse_de_formation(request):
         if not telephone:
             erreur = "Saisissez votre numéro WhatsApp."
         if erreur:
-            return render(request, "bourse_de_formation.html", {
-                "erreur_telephone": True,
-                "form_source": request.POST.get("form_source", "application_haut"),
-            }, status=400)
-    return render(request, "bourse_de_formation.html")
+            request.session["erreur_telephone_bourse"] = request.POST.get("form_source", "application_haut")
+        return redirect("bourse-de-formation")
+    return render(request, "bourse_de_formation.html", {
+        "erreur_telephone": bool(request.session.get("erreur_telephone_bourse")),
+        "form_source": request.session.pop("erreur_telephone_bourse", ""),
+    })
 
 
 def inscription_valide(request):
@@ -710,8 +711,11 @@ def tunel(request):
         if not telephone:
             erreur = "Saisissez votre numéro WhatsApp."
         if erreur:
-            return render(request, "tunel.html", {"erreur_telephone": True}, status=400)
-    return render(request, "tunel.html")
+            request.session["erreur_telephone_tunel"] = True
+        return redirect("tunel")
+    return render(request, "tunel.html", {
+        "erreur_telephone": request.session.pop("erreur_telephone_tunel", False),
+    })
 
 
 # =============================================================================
@@ -751,13 +755,18 @@ def connexion_formateur(request):
             request.session[SESSION_FORMATEUR_HASH] = user.get_session_auth_hash()
             return redirect(lien_retour or "formateur_dashboard")
         # Même message dans tous les cas : on ne dit pas si le compte existe.
-        messages.error(request, "Identifiant ou mot de passe incorrect.")
+        messages.error(request, "Identifiant ou mot de passe incorrect.", extra_tags="auth")
+        url_connexion = reverse("connexion-formateur")
+        if lien_retour:
+            url_connexion += f"?next={quote(lien_retour)}"
+        return redirect(url_connexion)
 
     return render(request, "connexion_formateur.html", {"next": lien_retour or ""})
 
 
 def connexion_admin(request):
     """Connexion des administrateurs (comptes créés avec createsuperuser)."""
+    lien_retour = _lien_next(request)
     if request.method == "POST":
         user = _authentifier(request)
         if user is not None and user.is_superuser:
@@ -769,10 +778,14 @@ def connexion_admin(request):
                     "Aucune vague n’est en cours : les candidatures sont fermées. "
                     "Vous pouvez en configurer une depuis « Configurer une vague ».",
                 )
-            return redirect(_lien_next(request) or "admin_dashboard")
-        messages.error(request, "Identifiant ou mot de passe incorrect.")
+            return redirect(lien_retour or "admin_dashboard")
+        messages.error(request, "Identifiant ou mot de passe incorrect.", extra_tags="auth")
+        url_connexion = reverse("connexion-admin")
+        if lien_retour:
+            url_connexion += f"?next={quote(lien_retour)}"
+        return redirect(url_connexion)
 
-    return render(request, "connexion_admin.html", {"next": request.GET.get("next", "")})
+    return render(request, "connexion_admin.html", {"next": lien_retour or ""})
 
 
 def deconnexion_formateur(request):
@@ -1013,7 +1026,7 @@ def _connecter_etudiant(request, etudiant):
 def connexion_etudiant(request):
     """Connexion d'un étudiant avec son e-mail et son mot de passe."""
     lien_retour = _lien_next(request)
-    erreur_connexion = False
+    erreur_connexion = request.session.pop("erreur_connexion_etudiant", False)
     if request.session.get(SESSION_ETUDIANT_ID):
         return redirect(lien_retour or "etudiant_dashboard")
 
@@ -1025,7 +1038,11 @@ def connexion_etudiant(request):
             _connecter_etudiant(request, etudiant)
             messages.success(request, f"Connexion réussie. Bon retour, {etudiant.prenom} !")
             return redirect(lien_retour or "etudiant_dashboard")
-        erreur_connexion = True
+        request.session["erreur_connexion_etudiant"] = True
+        url_connexion = reverse("connexion-etudiant")
+        if lien_retour:
+            url_connexion += f"?next={quote(lien_retour)}"
+        return redirect(url_connexion)
 
     return render(request, "Espace_etudiants/connexion.html", {"next": lien_retour, "erreur_connexion": erreur_connexion})
 
@@ -1068,7 +1085,19 @@ def inscription_etudiant(request):
                 messages.success(request, "Votre compte a été créé. Bienvenue sur Saref Academy !")
                 return redirect(lien_retour or "etudiant_dashboard")
 
-    return render(request, "Espace_etudiants/inscription.html", {"next": lien_retour})
+        request.session["inscription_etudiant_form_data"] = {
+            champ: request.POST.get(champ, "").strip()
+            for champ in ("nom", "prenom", "email", "telephone", "telephone_region")
+        }
+        url_inscription = reverse("inscription-etudiant")
+        if lien_retour:
+            url_inscription += f"?next={quote(lien_retour)}"
+        return redirect(url_inscription)
+
+    return render(request, "Espace_etudiants/inscription.html", {
+        "next": lien_retour,
+        "donnees": request.session.pop("inscription_etudiant_form_data", {}),
+    })
 
 
 def deconnexion_etudiant(request):
@@ -1149,19 +1178,21 @@ def mot_de_passe_oublie(request):
     """Étape 1 : l'étudiant saisit son e-mail et reçoit un code."""
     page = "Espace_etudiants/mot_de_passe_oublie.html"
     if request.method != "POST":
-        return render(request, page)
+        return render(request, page, {"email_saisi": request.session.pop("reset_email_saisi", "")})
 
     email = request.POST.get("email", "").strip().lower()
     try:
         validate_email(email)
     except ValidationError:
         messages.error(request, "Saisissez une adresse e-mail valide.")
-        return render(request, page)
+        request.session["reset_email_saisi"] = email
+        return redirect("mot-de-passe-oublie")
 
     etudiant = Etudiants.actifs.filter(email__iexact=email).first()
     if not etudiant:
         messages.error(request, "Aucun compte étudiant n’est associé à cette adresse e-mail.")
-        return render(request, page)
+        request.session["reset_email_saisi"] = email
+        return redirect("mot-de-passe-oublie")
 
     # Anti-spam : un seul envoi par minute pour la même adresse.
     attente = _secondes_avant_renvoi(request, etudiant.email)
@@ -1170,7 +1201,8 @@ def mot_de_passe_oublie(request):
         return redirect("verifier_code_etudiant")
 
     if not _envoyer_code_reset(request, etudiant):
-        return render(request, page)
+        request.session["reset_email_saisi"] = email
+        return redirect("mot-de-passe-oublie")
     messages.success(request, f"Un code de vérification a été envoyé à {etudiant.email}.")
     return redirect("verifier_code_etudiant")
 
@@ -1241,6 +1273,8 @@ def verifier_code_etudiant(request):
             etudiant.save(update_fields=["mot_de_passe"])
             messages.success(request, "Votre mot de passe a été modifié. Vous pouvez vous connecter.")
             return redirect("connexion-etudiant")
+
+        return redirect("verifier_code_etudiant")
 
     return render(request, "Espace_etudiants/verifier_code.html", {
         "delai_renvoi": _secondes_avant_renvoi(request, request.session.get("reset_email", "")),
@@ -1777,6 +1811,8 @@ def etudiant_profil(request):
                 return redirect("connexion-etudiant")
             return redirect("etudiant_profil")
 
+        return redirect("etudiant_profil")
+
     # Un niveau absent de la liste est ajouté aux choix : sinon le navigateur
     # afficherait le premier choix à sa place.
     niveau_hors_liste = ""
@@ -1795,7 +1831,60 @@ def etudiant_profil(request):
 
 @admin_requis
 def admin_configuration_initiale(request):
-    return render(request, "administration/configuration_initiale.html")
+    if request.method == "POST":
+        donnees = {
+            "nom": request.POST.get("nom", "").strip(),
+            "date_debut": request.POST.get("date_debut", "").strip(),
+            "date_fin": request.POST.get("date_fin", "").strip(),
+            "annee_academique": request.POST.get("annee_academique", "").strip(),
+        }
+        erreurs = []
+        if not donnees["nom"] or len(donnees["nom"]) > 100:
+            erreurs.append("Le nom de la vague est invalide.")
+        elif ConfigVague.objects.filter(nom__iexact=donnees["nom"]).exists():
+            erreurs.append("Ce nom de vague est déjà utilisé.")
+
+        annee = re.fullmatch(r"(\d{4})-(\d{4})", donnees["annee_academique"])
+        if not annee or int(annee.group(2)) != int(annee.group(1)) + 1:
+            erreurs.append("L’année académique est invalide.")
+
+        try:
+            debut = datetime.fromisoformat(donnees["date_debut"])
+            fin = datetime.fromisoformat(donnees["date_fin"])
+            debut = timezone.make_aware(debut) if timezone.is_naive(debut) else debut
+            fin = timezone.make_aware(fin) if timezone.is_naive(fin) else fin
+            if fin < debut:
+                erreurs.append("La date de fin doit suivre la date de début.")
+            if annee and debut.year not in (int(annee.group(1)), int(annee.group(2))):
+                erreurs.append("La date de début ne correspond pas à l’année académique.")
+        except ValueError:
+            debut = fin = None
+            erreurs.append("Les dates de la vague sont invalides.")
+
+        if erreurs:
+            _afficher_erreurs(request, erreurs)
+            request.session["configuration_initiale_data"] = donnees
+            return redirect("admin_configuration_initiale")
+
+        try:
+            ConfigVague.objects.create(
+                nom=donnees["nom"],
+                date_debut=debut,
+                date_fin=fin,
+                annee_academique=donnees["annee_academique"],
+                est_courante=True,
+            )
+        except IntegrityError:
+            _afficher_erreurs(request, ["La vague n’a pas pu être créée. Vérifiez son nom et son état."])
+            request.session["configuration_initiale_data"] = donnees
+            return redirect("admin_configuration_initiale")
+
+        messages.success(request, "La première vague a été créée.")
+        return redirect("admin_dashboard")
+
+    return render(request, "administration/configuration_initiale.html", {
+        "donnees": request.session.pop("configuration_initiale_data", {}),
+    })
 
 
 def _erreurs_nouvelle_vague(donnees):
@@ -2406,6 +2495,9 @@ def admin_finance(request):
     if request.method == "POST" and vague:
         _enregistrer_paiement(request, vague)
         return _redirection_vague("admin_finance", vague)
+    if request.method == "POST":
+        messages.error(request, "Aucune vague n’est sélectionnée. Le paiement n’a pas été enregistré.")
+        return redirect("admin_finance")
 
     # Toutes les inscriptions de la vague, avec leur situation financière.
     inscriptions_vague = []
@@ -2575,6 +2667,9 @@ def admin_resultats(request):
     if request.method == "POST" and vague:
         _enregistrer_resultat(request, vague)
         return _redirection_vague("admin_resultats", vague)
+    if request.method == "POST":
+        messages.error(request, "Aucune vague n’est sélectionnée. Le résultat n’a pas été enregistré.")
+        return redirect("admin_resultats")
 
     inscriptions = []
     if vague:
@@ -2872,6 +2967,12 @@ def admin_formations(request):
         valeurs, erreurs = _lire_formulaire_formation(request)
         if erreurs:
             _afficher_erreurs(request, erreurs)
+            request.session["formation_creation_data"] = {
+                champ: request.POST.get(champ, "")
+                for champ in ("nom", "duree", "prix", "nb_modules_prevus", "description", "statut")
+            }
+            request.session["ouvrir_formulaire_formation"] = True
+            return redirect("admin_formations")
         else:
             formation = Formation.objects.create(
                 nom=valeurs["nom"],
@@ -2885,7 +2986,11 @@ def admin_formations(request):
             messages.success(request, f"La formation « {formation.nom} » a été créée avec succès.")
             return redirect("admin_formations")
 
-    return render(request, "administration/formations.html", {"formations": Formation.objects.order_by("nom")})
+    return render(request, "administration/formations.html", {
+        "formations": Formation.objects.order_by("nom"),
+        "creation_data": request.session.pop("formation_creation_data", {}),
+        "ouvrir_formulaire_creation": request.session.pop("ouvrir_formulaire_formation", False),
+    })
 
 
 def _modifier_formation(request, formation):
@@ -3604,6 +3709,7 @@ def admin_mon_compte(request):
             erreurs = _erreurs_compte_admin(infos, user)
             if erreurs:
                 _afficher_erreurs(request, erreurs)
+                request.session["admin_mon_compte_infos_data"] = infos
             else:
                 for champ, valeur in infos.items():
                     setattr(user, champ, valeur)
@@ -3653,6 +3759,10 @@ def admin_mon_compte(request):
                 )
                 messages.success(request, f"L’administrateur « {nouvel_admin['username']} » a été créé.")
                 return redirect("admin_mon_compte")
+
+        return redirect("admin_mon_compte")
+
+    infos = request.session.pop("admin_mon_compte_infos_data", infos)
 
     return render(request, "administration/mon_compte.html", {
         "infos": infos,

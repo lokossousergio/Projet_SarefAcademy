@@ -128,6 +128,9 @@
 
     window.afficherErreurChamp = function (message) {
       const text = (message || "").toLocaleLowerCase("fr");
+      // Les identifiants refusés sont une réponse d’authentification du serveur,
+      // pas une erreur de format à rattacher au champ mot de passe.
+      if (/identifiant.{0,40}mot de passe.{0,30}(incorrect|invalide)|identifiants? (incorrects?|invalides?)/.test(text)) return false;
       const motsChamp = /e-?mail|adresse|téléphone|telephone|numéro|indicatif|mot de passe|password|prénom|prenom|nom|cv|fichier|photo|image|code|année|annee|date|motif|commentaire|motivation|prix|montant|titre|ordre|formation|vague|niveau|décision|decision|supprimer|confirmation|champ|obligatoire|valide|incorrect|correspond|choisissez|saisissez|indiquez|minimum|maximum|déjà utilisé/;
       if (!motsChamp.test(text)) return false;
 

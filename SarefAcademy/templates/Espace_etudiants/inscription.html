@@ -234,7 +234,7 @@
                     id="nom"
                     name="nom"
                     maxlength="100"
-                    value="{{ request.POST.nom|default:'' }}"
+                    value="{{ donnees.nom|default:'' }}"
                     placeholder="Votre nom de famille"
                   />
                   <div class="invalid-feedback">Ce champ est obligatoire.</div>
@@ -249,7 +249,7 @@
                     id="prenom"
                     name="prenom"
                     maxlength="100"
-                    value="{{ request.POST.prenom|default:'' }}"
+                    value="{{ donnees.prenom|default:'' }}"
                     placeholder="Votre prénom"
                   />
                   <div class="invalid-feedback">Ce champ est obligatoire.</div>
@@ -264,7 +264,7 @@
                     id="email"
                     name="email"
                     autocomplete="email"
-                    value="{{ request.POST.email|default:'' }}"
+                    value="{{ donnees.email|default:'' }}"
                     placeholder="vous@exemple.com"
                   />
                   <div class="invalid-feedback">
@@ -283,10 +283,10 @@
                     data-intl-phone
                     data-phone-region-field="telephone_region"
                     autocomplete="tel"
-                    value="{{ request.POST.telephone|default:'' }}"
+                    value="{{ donnees.telephone|default:'' }}"
                     placeholder="+229 00 00 00 00"
                   />
-                  <input type="hidden" name="telephone_region" value="{{ request.POST.telephone_region|default:'BJ' }}" />
+                  <input type="hidden" name="telephone_region" value="{{ donnees.telephone_region|default:'BJ' }}" />
                   <div class="invalid-feedback" data-phone-error hidden></div>
                   <div class="invalid-feedback">
                     Saisissez votre numéro de téléphone.

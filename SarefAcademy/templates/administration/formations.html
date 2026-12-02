@@ -506,6 +506,7 @@
                   class="s-input"
                   id="nom"
                   name="nom"
+                  value="{{ creation_data.nom|default:'' }}"
                   minlength="2"
                   maxlength="100"
                   placeholder="Ex. Développement Web &amp; Mobile, UI/UX Design…"
@@ -520,6 +521,7 @@
                   id="duree"
                   name="duree"
                   type="number"
+                  value="{{ creation_data.duree|default:'' }}"
                   min="1"
                   step="1"
                   placeholder="Ex. 3"
@@ -534,6 +536,7 @@
                   id="prix"
                   name="prix"
                   type="number"
+                  value="{{ creation_data.prix|default:'' }}"
                   min="0"
                   step="any"
                   placeholder="Ex. 150000"
@@ -550,6 +553,7 @@
                   id="nb_modules_prevus"
                   name="nb_modules_prevus"
                   type="number"
+                  value="{{ creation_data.nb_modules_prevus|default:'' }}"
                   min="1"
                   max="100"
                   step="1"
@@ -562,9 +566,9 @@
               <div class="col-md-6">
                 <label class="s-label" for="statut">Statut de la formation</label>
                 <select class="s-input" id="statut" name="statut">
-                  <option value="active" selected>Active</option>
-                  <option value="brouillon">Brouillon</option>
-                  <option value="archivee">Archivée</option>
+                  <option value="active" {% if not creation_data.statut or creation_data.statut == 'active' %}selected{% endif %}>Active</option>
+                  <option value="brouillon" {% if creation_data.statut == 'brouillon' %}selected{% endif %}>Brouillon</option>
+                  <option value="archivee" {% if creation_data.statut == 'archivee' %}selected{% endif %}>Archivée</option>
                 </select>
               </div>
               <div class="col-12">
@@ -575,7 +579,7 @@
                   name="description"
                   rows="3"
                   placeholder="Présentation générale du cursus, prérequis et objectifs…"
-                ></textarea>
+                >{{ creation_data.description|default:'' }}</textarea>
               </div>
               <div class="col-12">
                 <label class="s-label" for="photo">Photo de couverture <span class="text-secondary small fw-normal">(facultative, max 2 Mo)</span></label>
@@ -744,6 +748,9 @@
             }
           }
         });
+        {% if ouvrir_formulaire_creation %}
+        bootstrap.Modal.getOrCreateInstance(document.getElementById("nouvelle")).show();
+        {% endif %}
       });
     </script>
     <script src="{% static 'js/espace.js' %}" defer></script>
