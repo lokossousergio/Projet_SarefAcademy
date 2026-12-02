@@ -1,4 +1,19 @@
 {% load static %}
+{% comment %}
+  Vue : admin_vague_archive — /administration/vagues/<pk>/archive/
+  Variables envoyées par la vue :
+    vague    : la vague ; archive : son archivage (ou None)
+    etudiants : inscriptions de la vague, avec .finances, .progression et le résultat
+    nb_etudiants, nb_admis, nb_attestations, nb_formations : compteurs
+    total_encaisse, total_reste : totaux financiers
+    bilan    : {nb_attente, nb_sans_resultat, nb_impayes_sans_resultat, impayes} avant archivage
+    candidatures_attente : candidatures à traiter, chacune avec .anciens_comptes
+    autre_vague_courante : la vague en cours si ce n'est pas celle-ci
+    est_archivee, a_encaisser, inscriptions_modifiables, modes, decisions, jeton, aujourdhui :
+        données des fenêtres de paiement et de résultat
+  Formulaire (POST, champ action) : payer, resultat, decider, modifier_dates,
+                      rouvrir, reactiver, desactiver, archiver.
+{% endcomment %}
 <!doctype html>
 <html lang="fr">
   <head>

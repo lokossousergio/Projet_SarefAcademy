@@ -1,4 +1,16 @@
 {% load static %}
+{% comment %}
+  Vue : admin_candidature_detail — /administration/candidatures/<pk>/
+  Variables envoyées par la vue :
+    candidat             : la candidature (Candidats) avec .etudiant, .formation, .configVague
+    autres_candidatures  : les autres candidatures du même étudiant
+    decision_possible    : True si l'admin peut accepter / refuser
+    decision_corrigeable : True si une décision prise peut être remise en attente
+    compte_supprime      : True si l'étudiant a supprimé son compte
+    anciens_comptes      : anciens comptes supprimés avec la même adresse e-mail
+    pk                   : identifiant de la candidature
+  Formulaire (POST) : statut (accepte / refuse / en_attente), commentaire_admin.
+{% endcomment %}
 <!doctype html>
 <html lang="fr">
   <head>
@@ -159,7 +171,7 @@
                   class="d-flex justify-content-between small text-secondary mt-2"
                 >
                   <span>Motif saisi par le candidat</span>
-                  <span>{{ candidat.motif_inscription|length }} / 255 caractères</span>
+                  <span>{{ candidat.motif_inscription|length }} / 150 caractères</span>
                 </div>
               </div>
               {% if candidat.cv %}

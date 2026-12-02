@@ -57,8 +57,8 @@ document.addEventListener("DOMContentLoaded", () => {
           field.reportValidity();
           return false;
         }
-        if (file && file.size > 5 * 1024 * 1024) {
-          field.setCustomValidity("Le fichier ne doit pas dépasser 5 Mo.");
+        if (file && file.size > 2 * 1024 * 1024) {
+          field.setCustomValidity("Le fichier ne doit pas dépasser 2 Mo.");
           field.reportValidity();
           return false;
         }
@@ -162,6 +162,27 @@ document.addEventListener("DOMContentLoaded", () => {
     // Envoie le formulaire à Django après validation de chaque étape.
     form.requestSubmit();
   });
+
+  // Motivation : les espaces et retours à la ligne en trop ne comptent pas
+  // (le serveur les réduit à un seul espace). Le compteur et la règle des
+  // 40 à 150 caractères utilisent donc le texte nettoyé.
+  const motivation = form.elements.motivation;
+  const compteur = form.querySelector("[data-motivation-compteur]");
+  if (motivation) {
+    const majMotivation = () => {
+      const longueur = motivation.value.trim().split(/\s+/).join(" ").length;
+      if (compteur) compteur.textContent = `${longueur} / 150`;
+      motivation.setCustomValidity(
+        longueur && longueur < 40
+          ? `Encore ${40 - longueur} caractère(s) : 40 minimum.`
+          : longueur > 150
+            ? "150 caractères maximum."
+            : "",
+      );
+    };
+    motivation.addEventListener("input", majMotivation);
+    majMotivation();
+  }
 
   updateSummary();
   setStep(currentStep);

@@ -1,4 +1,14 @@
 {% load static %}
+{% comment %}
+  Vue : admin_formateur_detail — /administration/formateurs/<pk>/
+  Variables envoyées par la vue :
+    formateur       : le formateur (Formateurs) et ses .formations
+    formations      : toutes les formations (cases à cocher)
+    form_data       : saisie précédente remise après une erreur (ou None)
+    access_to_share : {password, whatsapp_url} affiché une seule fois après un nouveau mot de passe
+  Formulaire (POST) : prenom, nom, email, telephone, formations (plusieurs), actif,
+                      password_provisoire ; ou action=delete_formateur.
+{% endcomment %}
 <!doctype html>
 <html lang="fr">
   <head>
@@ -461,7 +471,7 @@
         const pass = passField.value.trim(),
           name = (firstName.value + " " + lastName.value).trim();
         const message = pass
-          ? `Bonjour ${name}, voici votre nouvel accès SAREF Academy. Lien : ${location.origin}/connexion-formateur/ Identifiant : ${emailField.value}. Mot de passe provisoire : ${pass}. Connectez-vous puis changez-le immédiatement.`
+          ? `Bonjour ${name}, voici votre nouvel accès SAREF Academy. Lien : ${location.origin}/connexion-formateur/ Identifiant : ${emailField.value}. Mot de passe provisoire : ${pass}.`
           : "Saisissez ou générez un mot de passe provisoire pour préparer le message.";
         document.getElementById("whatsappMessage").textContent = message;
       }

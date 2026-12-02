@@ -1,4 +1,14 @@
 {% load static %}
+{% comment %}
+  Vue : admin_dashboard — /administration/
+  Variables envoyées par la vue :
+    vague_courante          : la vague en cours (ou None)
+    nb_candidatures         : candidatures de la vague en cours
+    nb_candidatures_attente : candidatures encore à traiter (toutes vagues en suivi)
+    nb_etudiants            : étudiants différents ayant postulé dans la vague
+    candidatures_recentes   : les 5 dernières candidatures
+    nb_formations, nb_formations_actives, nb_formateurs_actifs : compteurs
+{% endcomment %}
 <!doctype html>
 <html lang="fr">
   <head>

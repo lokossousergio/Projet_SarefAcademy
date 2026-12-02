@@ -1,4 +1,18 @@
 {% load static %}
+{% comment %}
+  Vue : admin_resultats — /administration/resultats/?vague=<id>
+  Variables envoyées par la vue :
+    vague, est_archivee : la vague affichée et son état
+    inscriptions / page_obj : inscriptions affichées (20 par page), chacune avec
+        .progression, .modules_termines, .modules_total,
+        .dernier_resultat (None si admission suspendue), .resultat_saisi,
+        .admission_suspendue, .reste_a_payer, .statut_resultat, .resultat_modifiable
+    inscriptions_modifiables : inscriptions proposées dans la fenêtre « résultat »
+    stats     : {total, admis, non_admis, abandon, attente, attestations_manquantes}
+    decisions : choix possibles (admis, non_admis, abandon)
+    filtre_statut, filtre_q : filtres choisis (GET)
+  Formulaire (POST) : voir partials/modale_resultat.html.
+{% endcomment %}
 <!doctype html>
 <html lang="fr">
   <head>

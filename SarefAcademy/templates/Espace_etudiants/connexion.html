@@ -1,4 +1,10 @@
 {% load static %}
+{% comment %}
+  Vue : connexion_etudiant — /espace-etudiant/connexion/
+  Variables envoyées par la vue :
+    next : page où revenir après la connexion (vérifiée par la vue)
+  Formulaire (POST) : email, password.
+{% endcomment %}
 <!doctype html>
 <html lang="fr">
   <head>
@@ -194,7 +200,7 @@
             <h1>Bon retour parmi nous !</h1>
             <p class="lead mt-3 mb-0">
               Retrouvez vos cours, vos informations de compte et le suivi de vos
-              démarches depuis votre .
+              démarches depuis votre espace étudiant.
             </p>
           </div>
         </div>

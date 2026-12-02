@@ -1,4 +1,11 @@
 {% load static %}
+{% comment %}
+  Vue : admin_mon_compte — /administration/mon-compte/
+  Variables envoyées par la vue :
+    infos           : {username, first_name, last_name, email} du compte connecté
+    administrateurs : tous les comptes administrateurs
+  Formulaire (POST, champ action) : infos, mot_de_passe, ajouter_admin.
+{% endcomment %}
 <!doctype html>
 <html lang="fr">
   <head>

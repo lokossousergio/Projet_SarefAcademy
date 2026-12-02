@@ -1,4 +1,14 @@
 {% load static %}
+{% comment %}
+  Vue : etudiant_module_detail — /etudiant/modules/<pk>/?chapitre=<id>
+  Variables envoyées par la vue :
+    etudiant, candidat : l'étudiant et son inscription
+    module             : le module lu
+    chapitre           : le chapitre affiché (chapitre.video = lecteur prêt)
+    chapitres          : les chapitres publiés du module
+    chapitres_termines : identifiants des chapitres déjà terminés
+  Formulaire (POST) : action=terminer.
+{% endcomment %}
 <!doctype html>
 <html lang="fr">
   <head>

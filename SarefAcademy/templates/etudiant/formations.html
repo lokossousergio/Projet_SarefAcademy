@@ -1,4 +1,12 @@
 {% load static %}
+{% comment %}
+  Vue : etudiant_formations — /etudiant/formations/
+  Variables envoyées par la vue :
+    etudiant     : l'étudiant connecté
+    candidatures : ses inscriptions (acceptées ou terminées) avec leurs résultats
+    formations_disponibles : formations où il peut encore postuler
+    formation_en_cours, candidature_en_attente : remplacent les boutons « Postuler »
+{% endcomment %}
 <!doctype html>
 <html lang="fr">
   <head>
@@ -36,7 +44,7 @@
               <span class="eyebrow-s">Votre parcours</span>
               <h1 class="page-title">Mes formations</h1>
               <p class="page-sub">
-                Suivez vos candidatures et accédez à vos formations.
+                Accédez aux formations auxquelles vous êtes inscrit.
               </p>
             </div>
             {% if not etudiant.est_bloque and not formation_en_cours and not candidature_en_attente %}
@@ -50,9 +58,10 @@
             class="d-flex justify-content-between align-items-end gap-3 mb-3"
           >
             <div>
-              <h2 class="s-card-title mb-1">Mes candidatures</h2>
+              <h2 class="s-card-title mb-1">Mes inscriptions</h2>
               <p class="small text-secondary mb-0">
-                Les accès aux cours s’activent après acceptation.
+                Vos candidatures en attente ou refusées sont dans
+                <a href="{% url 'etudiant_candidatures' %}">Mes candidatures</a>.
               </p>
             </div>
           </div>
@@ -149,17 +158,6 @@
                     Rejoindre le groupe WhatsApp
                   </a>
                   {% endif %}
-                  {% if candidat.statut == 'en_attente' and not candidat.dernier_resultat %}
-                  <button
-                    class="btn-s btn-outline-danger-s w-100 mt-2"
-                    type="button"
-                    data-bs-toggle="modal"
-                    data-bs-target="#annulerCandidature{{ candidat.pk }}"
-                  >
-                    <i class="bi bi-x-circle me-1"></i>
-                    Annuler ma candidature
-                  </button>
-                  {% endif %}
                   {% if candidat.dernier_resultat.attestation %}
                   <a class="btn-s btn-soft-s w-100 mt-2" href="{{ candidat.dernier_resultat.attestation.url }}" target="_blank" rel="noopener">
                     <i class="bi bi-award me-1"></i>
@@ -174,7 +172,7 @@
               <div class="s-card s-card-pad text-center py-4">
                 <i class="bi bi-mortarboard fs-2 text-muted d-block mb-2"></i>
                 <p class="mb-1 fw-semibold text-dark">Vous n'avez aucune formation inscrite</p>
-                <p class="small text-secondary mb-3">Vous n'avez pas encore postulé à une formation chez SAREF Academy.</p>
+                <p class="small text-secondary mb-3">{% if candidature_en_attente %}Votre candidature à « {{ candidature_en_attente.formation.nom }} » est en cours d’examen.{% else %}Aucune candidature acceptée pour le moment.{% endif %}</p>
                 <a href="#formations-disponibles" class="btn-s btn-primary-s btn-sm-s">
                   <i class="bi bi-arrow-down-short me-1"></i>
                   Voir les formations disponibles
@@ -260,31 +258,6 @@
         </main>
       </div>
     </div>
-    {% for candidat in candidatures %}
-    {% if candidat.statut == 'en_attente' and not candidat.dernier_resultat %}
-    <!-- Confirmation avant d'annuler une candidature en attente -->
-    <div class="modal fade" id="annulerCandidature{{ candidat.pk }}" tabindex="-1" aria-labelledby="titreAnnulation{{ candidat.pk }}" aria-hidden="true">
-      <div class="modal-dialog modal-dialog-centered confirmation-dialog">
-        <div class="modal-content confirmation-modal">
-          <div class="modal-header confirmation-header">
-            <span class="confirmation-icon"><i class="bi bi-exclamation-triangle"></i></span>
-            <h2 class="confirmation-title" id="titreAnnulation{{ candidat.pk }}">Annuler votre candidature à « {{ candidat.formation.nom }} » ?</h2>
-            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
-          </div>
-          <div class="modal-body confirmation-body">
-            Votre candidature et le CV joint seront définitivement supprimés.
-            Pour postuler de nouveau, vous devrez remplir un nouveau dossier
-            quand les candidatures sont ouvertes.
-          </div>
-          <div class="modal-footer confirmation-footer">
-            <button type="button" class="btn confirmation-cancel" data-bs-dismiss="modal">Garder ma candidature</button>
-            <form method="post" action="{% url 'etudiant_annuler_candidature' candidat.pk %}">{% csrf_token %}<button type="submit" class="btn confirmation-accept">Oui, annuler</button></form>
-          </div>
-        </div>
-      </div>
-    </div>
-    {% endif %}
-    {% endfor %}
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="{% static 'js/espace.js' %}" defer></script>
   </body>

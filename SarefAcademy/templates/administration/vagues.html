@@ -1,4 +1,11 @@
 {% load static %}
+{% comment %}
+  Vue : admin_vagues — /administration/vagues/
+  Variables envoyées par la vue :
+    vagues : vagues de l'onglet, chacune avec .nb_candidatures, .nb_etudiants, .nb_archives
+    onglet : "actuelles" ou "archives"
+    nb_actuelles, nb_archivees : compteurs des onglets
+{% endcomment %}
 <!doctype html>
 <html lang="fr">
   <head>

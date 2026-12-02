@@ -1,4 +1,15 @@
 {% load static %}
+{% comment %}
+  Vue : admin_etudiants — /administration/etudiants/
+  Variables envoyées par la vue :
+    etudiants / page_obj : la page d'étudiants (15 par page), chacun avec .nb_candidatures
+    paginator            : la pagination
+    formations           : toutes les formations (liste du filtre)
+    total_etudiants, avec_candidature_count, sans_candidature_count,
+    actifs_semaine, bloques_count, supprimes_count : compteurs
+    filtre_type, filtre_q, filtre_formation, filtre_statut : filtres choisis (GET)
+  Liens : ?type=avec|sans|supprimes ?q= ?formation= ?statut= ?export=csv
+{% endcomment %}
 <!doctype html>
 <html lang="fr">
   <head>

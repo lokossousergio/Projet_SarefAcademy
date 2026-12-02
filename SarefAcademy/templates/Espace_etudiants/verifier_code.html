@@ -1,4 +1,11 @@
 {% load static %}
+{% comment %}
+  Vue : verifier_code_etudiant — /espace-etudiant/verifier-code/
+  Variables envoyées par la vue :
+    delai_renvoi : secondes à attendre avant de pouvoir renvoyer un code
+  Formulaire (POST) : code, password, password2.
+  Bouton « renvoyer » : POST vers renvoyer_code_etudiant.
+{% endcomment %}
 <!doctype html>
 <html lang="fr">
   <head>

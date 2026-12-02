@@ -1,4 +1,12 @@
 {% load static %}
+{% comment %}
+  Vue : formateur_chapitre_detail — /formateur/chapitre/<formation_id>/<chapitre_id>/
+  Variables envoyées par la vue :
+    formateur              : le formateur connecté
+    formation, formation_id, module, chapitre, chapitres : comme côté admin
+  Formulaire (POST) : nom, duree, description, support_video_url, support_pdf,
+                      retirer_support_pdf (1), est_active (1).
+{% endcomment %}
 <!doctype html>
 <html lang="fr">
   <head>

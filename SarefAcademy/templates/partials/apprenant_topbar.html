@@ -1,3 +1,8 @@
+{% comment %}
+  Vue : barre du haut de l'espace étudiant (incluse dans chaque page étudiant)
+  Utilise : etudiant (nom, prénom, photo) et request.resolver_match.url_name (titre).
+  Inclut aussi partials/feedback_modal.html (messages).
+{% endcomment %}
 <header class="topbar topbar-app topbar-apprenant">
   <button
     class="btn-icon-s d-lg-none"
@@ -11,7 +16,7 @@
   <div class="topbar-title">
     <small>SAREF ACADEMY · ESPACE ÉTUDIANT</small>
     <strong>
-      {% with page=request.resolver_match.url_name %}{% if page in 'etudiant_dashboard' %}Mon tableau de bord{% elif page in 'etudiant_formations' %}Mes formations{% elif page in 'etudiant_formation_detail' %}Détail de la formation{% elif page in 'etudiant_module_detail' %}Détail du chapitre{% elif page in 'etudiant_paiements' %}Mes
+      {% with page=request.resolver_match.url_name %}{% if page in 'etudiant_dashboard' %}Mon tableau de bord{% elif page in 'etudiant_formations' %}Mes formations{% elif page == 'etudiant_candidatures' %}Mes candidatures{% elif page in 'etudiant_formation_detail' %}Détail de la formation{% elif page in 'etudiant_module_detail' %}Détail du chapitre{% elif page in 'etudiant_paiements' %}Mes
       paiements{% elif page in 'etudiant_profil' %}Mon profil{% else %}Mon espace{% endif %}{% endwith %}
     </strong>
   </div>

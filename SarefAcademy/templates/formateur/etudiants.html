@@ -1,4 +1,15 @@
 {% load static %}
+{% comment %}
+  Vue : formateur_etudiants — /formateur/etudiants/
+  Variables envoyées par la vue :
+    formateur, formations : le formateur et ses formations (liste du filtre)
+    onglet         : "en_cours" ou "archives"
+    vague          : la vague affichée (ou None) ; vague_courante ; vagues_passees
+    page_obj       : étudiants affichés (20 par page), chacun avec .progression,
+                     .modules_termines, .modules_total
+    stats          : {total, moyenne, termines}
+    filtre_q, filtre_formation, tri : filtres choisis (GET)
+{% endcomment %}
 <!doctype html>
 <html lang="fr">
   <head>
@@ -26,8 +37,19 @@
     />
     <link rel="stylesheet" href="{% static 'css/espace.css' %}" />
     <style>
-      /* Message quand une formation n'a pas d'étudiant */
-      .cohorte-empty { padding: 1.5rem 1.25rem; color: #64748b; font-size: 13px; text-align: center; }
+      /* Cellule progression : barre + pourcentage */
+      .prog-cell { display: flex; align-items: center; gap: .6rem; min-width: 9rem; }
+      .prog-cell .s-progress { flex: 1; min-width: 4rem; }
+      .prog-cell b { flex: none; width: 2.8rem; text-align: right; font-size: 13px; }
+      .etu-filtres { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+      .etu-filtres .s-input.form-select { width: auto; min-width: 0; max-width: 100%; }
+      @media (max-width: 575.98px) {
+        .etu-filtres > * { flex: 1 1 100%; }
+        .etu-filtres .s-input.form-select { width: 100%; }
+        .etu-filtres .search-box { max-width: none !important; }
+        /* 3e carte de chiffres seule sur sa ligne : pleine largeur. */
+        .espace-formateur .row > .stat-pleine.col-12 { width: 100%; }
+      }
     </style>
   </head>
   <body class="espace espace-formateur">
@@ -43,9 +65,9 @@
               <h1 class="page-title">Mes étudiants</h1>
               <p class="page-sub">
                 {% if vague %}
-                  {{ nb_etudiants }} étudiant{{ nb_etudiants|pluralize }} · {{ vague.nom }}{% if vague.annee_academique %} · {{ vague.annee_academique }}{% endif %}
+                  {{ vague.nom }}{% if vague.annee_academique %} · {{ vague.annee_academique }}{% endif %}
                 {% else %}
-                  Les étudiants inscrits dans vos formations, regroupés par formation.
+                  Les étudiants inscrits dans vos formations.
                 {% endif %}
               </p>
             </div>
@@ -56,36 +78,15 @@
           </div>
 
           <!-- Onglets : vague en cours / archives -->
-          <div class="s-card toolbar">
-            <nav class="pill-tabs" aria-label="Choisir la période">
-              <a class="pill {% if onglet == 'en_cours' %}active{% endif %}" href="?onglet=en_cours">
-                <i class="bi bi-broadcast me-1"></i> Vague en cours
-              </a>
-              <a class="pill {% if onglet == 'archives' %}active{% endif %}" href="?onglet=archives">
-                <i class="bi bi-archive me-1"></i> Archives
-                <span class="n">{{ vagues_passees|length }}</span>
-              </a>
-            </nav>
-            <form method="get" class="d-flex flex-wrap gap-2 ms-lg-auto" style="min-width: 0; max-width: 100%">
-              <input type="hidden" name="onglet" value="{{ onglet }}" />
-              {% if onglet == "archives" and vagues_passees %}
-              <!-- Choix de l'ancienne vague -->
-              <label class="visually-hidden" for="vague">Vague</label>
-              <select id="vague" name="vague" class="s-input form-select w-auto" style="min-width: 0; max-width: 100%" onchange="this.form.submit()">
-                {% for v in vagues_passees %}
-                <option value="{{ v.pk }}" {% if vague and v.pk == vague.pk %}selected{% endif %}>{{ v.nom }}{% if v.annee_academique %} · {{ v.annee_academique }}{% endif %}</option>
-                {% endfor %}
-              </select>
-              {% elif vague %}
-              <input type="hidden" name="vague" value="{{ vague.pk }}" />
-              {% endif %}
-              <div class="search-box" style="max-width: 16rem">
-                <i class="bi bi-search"></i>
-                <label class="visually-hidden" for="q">Rechercher</label>
-                <input id="q" name="q" type="search" class="s-input" placeholder="Nom, e-mail…" value="{{ filtre_q }}" />
-              </div>
-            </form>
-          </div>
+          <nav class="pill-tabs mb-3" aria-label="Choisir la période">
+            <a class="pill {% if onglet == 'en_cours' %}active{% endif %}" href="?onglet=en_cours">
+              <i class="bi bi-broadcast me-1"></i> Vague en cours
+            </a>
+            <a class="pill {% if onglet == 'archives' %}active{% endif %}" href="?onglet=archives">
+              <i class="bi bi-archive me-1"></i> Archives
+              <span class="n">{{ vagues_passees|length }}</span>
+            </a>
+          </nav>
 
           {% if not vague %}
           <!-- Aucune vague à afficher dans cet onglet -->
@@ -99,84 +100,127 @@
             {% endif %}
           </section>
           {% else %}
-          <!-- Une liste dépliante par formation (même style que les modules) -->
-          <div class="acc">
-            {% for groupe in groupes %}
-            <article class="acc-item {% if groupe.etudiants %}done{% else %}locked{% endif %}">
-              <button
-                class="acc-head"
-                type="button"
-                data-bs-toggle="collapse"
-                data-bs-target="#cohorte-{{ groupe.formation.pk }}"
-                aria-expanded="{% if forloop.first or filtre_q %}true{% else %}false{% endif %}"
-                aria-controls="cohorte-{{ groupe.formation.pk }}"
-              >
-                <span class="acc-num"><i class="bi bi-mortarboard"></i></span>
-                <span class="acc-title">
-                  <b>{{ groupe.formation.nom }}</b>
-                  <small>
-                    {{ groupe.etudiants|length }} étudiant{{ groupe.etudiants|length|pluralize }}
-                    {% if groupe.etudiants %} · progression moyenne {{ groupe.progression_moyenne }} %{% endif %}
-                  </small>
-                </span>
-                <span class="s-badge {% if groupe.etudiants %}b-active{% else %}b-brouillon{% endif %}">{{ groupe.etudiants|length }}</span>
-                <i class="bi bi-chevron-down acc-chevron"></i>
-              </button>
-              <!-- Ouverte par défaut pour la première formation (ou toutes lors d'une recherche) -->
-              <div id="cohorte-{{ groupe.formation.pk }}" class="collapse acc-body {% if forloop.first or filtre_q %}show{% endif %}">
-                {% if groupe.etudiants %}
-                <div class="table-responsive">
-                  <table class="s-table">
-                    <thead>
-                      <tr>
-                        <th>Étudiant</th>
-                        <th>Vague</th>
-                        <th>Statut candidature</th>
-                        <th class="text-end">Contact</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {% for inscription in groupe.etudiants %}
-                      <tr>
-                        <td>
-                          <div class="d-flex align-items-center gap-2">
-                            <span class="avatar">{{ inscription.etudiant.prenom|first|upper }}{{ inscription.etudiant.nom|first|upper }}</span>
-                            <div>
-                              <b class="d-block">{{ inscription.etudiant.prenom }} {{ inscription.etudiant.nom }}</b>
-                              <small class="text-secondary">{{ inscription.etudiant.email }}</small>
-                            </div>
-                          </div>
-                        </td>
-                        <td class="text-nowrap"><span class="small text-secondary">{{ inscription.configVague.nom }}</span></td>
-                        <td><span class="s-badge b-admis">{{ inscription.get_statut_display }}</span></td>
-                        <td class="text-end">
-                          {% if inscription.etudiant.telephone %}
-                          <a href="https://wa.me/{{ inscription.etudiant.telephone|cut:' '|cut:'+'|cut:'-' }}" target="_blank" rel="noopener" class="btn-s btn-soft-s btn-sm-s" title="Écrire sur WhatsApp">
-                            <i class="bi bi-whatsapp text-success me-1"></i>
-                            {{ inscription.etudiant.telephone }}
-                          </a>
-                          {% else %}
-                          <span class="text-secondary small">—</span>
-                          {% endif %}
-                        </td>
-                      </tr>
-                      {% endfor %}
-                    </tbody>
-                  </table>
-                </div>
-                {% else %}
-                <p class="cohorte-empty mb-0">
-                  {% if filtre_q %}Aucun étudiant ne correspond à « {{ filtre_q }} ».{% else %}Aucun étudiant inscrit dans cette formation pour cette vague.{% endif %}
-                </p>
-                {% endif %}
+          <!-- Indicateurs (suivent la formation et la recherche choisies) -->
+          <div class="row g-3 mb-3">
+            <div class="col-6 col-lg-4">
+              <div class="s-card stat">
+                <div class="stat-top"><span class="stat-label">Inscrits</span><span class="stat-icon"><i class="bi bi-people"></i></span></div>
+                <div class="stat-value">{{ stats.total }}</div>
               </div>
-            </article>
-            {% empty %}
-            <section class="s-card p-5 text-center text-secondary">
-              <i class="bi bi-mortarboard fs-2 d-block mb-2"></i>
-              Aucune formation ne vous est encore attribuée.
-            </section>
-            {% endfor %}
+            </div>
+            <div class="col-6 col-lg-4">
+              <div class="s-card stat">
+                <div class="stat-top"><span class="stat-label">Progression moyenne</span><span class="stat-icon amber"><i class="bi bi-graph-up"></i></span></div>
+                <div class="stat-value">{{ stats.moyenne }} <small>%</small></div>
+              </div>
+            </div>
+            <div class="col-12 col-lg-4 stat-pleine">
+              <div class="s-card stat">
+                <div class="stat-top"><span class="stat-label">Formation terminée</span><span class="stat-icon green"><i class="bi bi-check2-circle"></i></span></div>
+                <div class="stat-value">{{ stats.termines }}</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Filtres -->
+          <form method="get" class="s-card toolbar etu-filtres">
+            <input type="hidden" name="onglet" value="{{ onglet }}" />
+            {% if onglet == "archives" and vagues_passees %}
+            <label class="visually-hidden" for="vague">Vague</label>
+            <select id="vague" name="vague" class="s-input form-select" onchange="this.form.submit()">
+              {% for v in vagues_passees %}
+              <option value="{{ v.pk }}" {% if v.pk == vague.pk %}selected{% endif %}>{{ v.nom }}{% if v.annee_academique %} · {{ v.annee_academique }}{% endif %}</option>
+              {% endfor %}
+            </select>
+            {% else %}
+            <input type="hidden" name="vague" value="{{ vague.pk }}" />
+            {% endif %}
+            <label class="visually-hidden" for="formation">Formation</label>
+            <select id="formation" name="formation" class="s-input form-select" onchange="this.form.submit()">
+              <option value="">Toutes les formations</option>
+              {% for f in formations %}
+              <option value="{{ f.pk }}" {% if filtre_formation == f.pk|stringformat:"s" %}selected{% endif %}>{{ f.nom }}</option>
+              {% endfor %}
+            </select>
+            <label class="visually-hidden" for="tri">Tri</label>
+            <select id="tri" name="tri" class="s-input form-select" onchange="this.form.submit()">
+              <option value="nom" {% if tri == "nom" %}selected{% endif %}>Nom (A–Z)</option>
+              <option value="progression_desc" {% if tri == "progression_desc" %}selected{% endif %}>Progression ↓</option>
+              <option value="progression_asc" {% if tri == "progression_asc" %}selected{% endif %}>Progression ↑</option>
+            </select>
+            <div class="search-box ms-lg-auto" style="max-width: 16rem">
+              <i class="bi bi-search"></i>
+              <label class="visually-hidden" for="q">Rechercher</label>
+              <input id="q" name="q" type="search" class="s-input" placeholder="Nom, e-mail…" value="{{ filtre_q }}" />
+            </div>
+          </form>
+
+          <!-- Tableau des étudiants -->
+          <div class="s-card overflow-hidden">
+            <div class="table-responsive">
+              <table class="s-table">
+                <thead>
+                  <tr>
+                    <th>Étudiant</th>
+                    <th>Formation</th>
+                    <th>Niveau</th>
+                    <th>Progression</th>
+                    <th class="text-end">Contact</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for inscription in page_obj %}
+                  <tr>
+                    <td>
+                      <div class="d-flex align-items-center gap-2">
+                        <span class="avatar">{{ inscription.etudiant.prenom|first|upper }}{{ inscription.etudiant.nom|first|upper }}</span>
+                        <div style="min-width: 0">
+                          <b class="d-block">{{ inscription.etudiant.prenom }} {{ inscription.etudiant.nom }}</b>
+                          <small class="text-secondary" style="overflow-wrap: anywhere">{{ inscription.etudiant.email }}</small>
+                        </div>
+                      </div>
+                    </td>
+                    <td>{{ inscription.formation.nom }}</td>
+                    <td><span class="small">{{ inscription.etudiant.niveau_etudes|default:"—" }}</span></td>
+                    <td>
+                      <div class="prog-cell" title="{{ inscription.modules_termines }} / {{ inscription.modules_total }} module(s)">
+                        <span class="s-progress {% if inscription.progression >= 100 %}green{% endif %}"><span style="--w: {{ inscription.progression }}%"></span></span>
+                        <b>{{ inscription.progression }} %</b>
+                      </div>
+                    </td>
+                    <td class="text-end">
+                      {% if inscription.etudiant.telephone %}
+                      <a href="https://wa.me/{{ inscription.etudiant.telephone|cut:' '|cut:'+'|cut:'-' }}" target="_blank" rel="noopener" class="btn-s btn-soft-s btn-sm-s" title="Écrire sur WhatsApp">
+                        <i class="bi bi-whatsapp text-success me-1"></i>
+                        {{ inscription.etudiant.telephone }}
+                      </a>
+                      {% else %}
+                      <span class="text-secondary small">—</span>
+                      {% endif %}
+                    </td>
+                  </tr>
+                  {% empty %}
+                  <tr>
+                    <td colspan="5" class="text-center text-muted py-4">
+                      {% if filtre_q or filtre_formation %}Aucun étudiant ne correspond à ces filtres.{% elif not formations %}Aucune formation ne vous est encore attribuée.{% else %}Aucun étudiant inscrit dans vos formations pour cette vague.{% endif %}
+                    </td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+            {% if page_obj.paginator.count %}
+            <div class="table-foot">
+              <span>Affichage {{ page_obj.start_index }}–{{ page_obj.end_index }} sur {{ page_obj.paginator.count }}</span>
+              {% if page_obj.paginator.num_pages > 1 %}
+              <nav class="pager" aria-label="Pagination">
+                {% if page_obj.has_previous %}<a href="?onglet={{ onglet }}&vague={{ vague.pk }}&formation={{ filtre_formation }}&tri={{ tri }}&q={{ filtre_q|urlencode }}&page={{ page_obj.previous_page_number }}">← Précédent</a>{% else %}<span class="off">← Précédent</span>{% endif %}
+                <span class="on" aria-current="page">{{ page_obj.number }}</span>
+                {% if page_obj.has_next %}<a href="?onglet={{ onglet }}&vague={{ vague.pk }}&formation={{ filtre_formation }}&tri={{ tri }}&q={{ filtre_q|urlencode }}&page={{ page_obj.next_page_number }}">Suivant →</a>{% else %}<span class="off">Suivant →</span>{% endif %}
+              </nav>
+              {% endif %}
+            </div>
+            {% endif %}
           </div>
           {% endif %}
         </main>

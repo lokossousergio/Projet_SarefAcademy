@@ -1,4 +1,12 @@
 {% load static %}
+{% comment %}
+  Vue : etudiant_profil — /etudiant/profil/
+  Variables envoyées par la vue :
+    etudiant          : l'étudiant connecté
+    candidatures      : ses candidatures
+    niveau_hors_liste : ancien niveau d'études absent de la liste (ajouté aux choix)
+  Formulaires (POST, champ action) : modifier_profil, changer_mot_de_passe, supprimer_compte.
+{% endcomment %}
 <!doctype html>
 <html lang="fr">
   <head>

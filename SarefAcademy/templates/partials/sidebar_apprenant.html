@@ -1,4 +1,8 @@
 {% load static %}
+{% comment %}
+  Vue : menu de gauche de l'espace étudiant
+  Utilise : etudiant (nom, prénom, photo) et request.resolver_match.url_name (lien actif).
+{% endcomment %}
 <aside
   class="sidebar sidebar-apprenant offcanvas-lg offcanvas-start"
   id="sidebar"
@@ -41,6 +45,13 @@
       >
         <i class="bi bi-mortarboard"></i>
         Mes formations
+      </a>
+      <a
+        class="navitem {% if request.resolver_match.url_name == 'etudiant_candidatures' %}active{% endif %}"
+        href="{% url 'etudiant_candidatures' %}"
+      >
+        <i class="bi bi-file-earmark-text"></i>
+        Mes candidatures
       </a>
       <a
         class="navitem {% if request.resolver_match.url_name == 'etudiant_paiements' %}active{% endif %}"

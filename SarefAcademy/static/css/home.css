@@ -1052,7 +1052,7 @@ h1, h2, h3, h4, h5, h6,
 .sa-field textarea {
   width: 100%;
   padding: 0.8rem 1rem;
-  border: 1.5px solid #7c8ba1;
+  border: 1.5px solid #a6b2c3;
   border-radius: var(--sa-radius-sm);
   background: var(--sa-white);
   color: var(--sa-ink);

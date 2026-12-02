@@ -1,4 +1,14 @@
 {% load static %}
+{% comment %}
+  Vue : admin_chapitre_detail — /administration/chapitre/<formation_id>/<chapitre_id>/
+  Variables envoyées par la vue :
+    formation, formation_id : la formation du chapitre
+    module                  : le module du chapitre
+    chapitre                : le chapitre modifié (Chapitres) ; chapitre.video = lecteur prêt
+    chapitres               : les chapitres du même module (navigation)
+  Formulaire (POST) : nom, duree, description, support_video_url, support_pdf,
+                      retirer_support_pdf (1), est_active (1).
+{% endcomment %}
 <!doctype html>
 <html lang="fr">
   <head>

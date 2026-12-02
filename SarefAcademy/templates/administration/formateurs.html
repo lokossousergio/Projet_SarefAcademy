@@ -1,4 +1,14 @@
 {% load static %}
+{% comment %}
+  Vue : admin_formateurs — /administration/formateurs/
+  Variables envoyées par la vue :
+    formateurs          : tous les formateurs, avec leurs formations
+    formateurs_actifs, formateurs_inactifs : compteurs
+    formations          : toutes les formations (liste du formulaire)
+    creation_data       : saisie précédente remise après une erreur (ou None)
+    created_access      : {name, email, password, whatsapp_url} affiché une seule fois
+  Formulaire (POST) : action=create_formateur, prenom, nom, email, telephone, password, formations.
+{% endcomment %}
 <!doctype html>
 <html lang="fr">
   <head>
@@ -695,7 +705,7 @@
       document.querySelectorAll('[data-bs-target="#accessModal"]').forEach(function(button){button.addEventListener('click',function(){document.getElementById('accessName').value=button.dataset.name||'';document.getElementById('accessEmail').value=button.dataset.email||'';document.getElementById('accessPhone').value=button.dataset.phone||'';document.getElementById('accessPassword').value='';});});
       var firstName=document.getElementById('newPrenom'),lastName=document.getElementById('newNom'),newEmail=document.getElementById('newEmail'),newPhone=document.getElementById('newPhone'),newPassword=document.getElementById('newPassword'),newMessage=document.getElementById('newMessage'),newForm=document.getElementById('newFormateurForm'),creationModal=document.getElementById('addFormateurModal');
       var creationPatterns={name:/^[\p{L}\p{M}][\p{L}\p{M} '-]{1,99}$/u,email:/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/,phone:/^\+?[0-9][0-9\s().-]{6,18}$/,password:/^(?=.*[A-Za-z])(?=.*\d).{8,}$/};
-      function updateNewPreview(){var name=(firstName.value+' '+lastName.value).trim()||'…';newMessage.textContent='Bonjour '+name+', voici vos accès à l’espace formateur SAREF Academy.\nLien : '+location.origin+'/connexion-formateur/\nIdentifiant : '+(newEmail.value||'(adresse email)')+'\nMot de passe provisoire : '+(newPassword.value||'(à définir)')+'\nConnectez-vous puis changez-le à votre première connexion.';}
+      function updateNewPreview(){var name=(firstName.value+' '+lastName.value).trim()||'…';newMessage.textContent='Bonjour '+name+', voici vos accès à l’espace formateur SAREF Academy.\nLien : '+location.origin+'/connexion-formateur/\nIdentifiant : '+(newEmail.value||'(adresse email)')+'\nMot de passe provisoire : '+(newPassword.value||'(à définir)');}
       function showCreationFeedback(message){creationModal.addEventListener('hidden.bs.modal',function onCreationHidden(){creationModal.removeEventListener('hidden.bs.modal',onCreationHidden);var feedback=document.getElementById('feedbackModal');feedback.addEventListener('hidden.bs.modal',function(){bootstrap.Modal.getOrCreateInstance(creationModal).show();},{once:true});window.showFeedbackModal(message,false);},{once:true});bootstrap.Modal.getOrCreateInstance(creationModal).hide();}
       newForm.addEventListener('submit',function(event){var errors=[],digits=newPhone.value.replace(/\D/g,'');if(!creationPatterns.name.test(firstName.value.trim()))errors.push('Le prénom doit contenir au moins 2 lettres; accents, espaces, apostrophes et tirets sont acceptés.');if(!creationPatterns.name.test(lastName.value.trim()))errors.push('Le nom doit contenir au moins 2 lettres; accents, espaces, apostrophes et tirets sont acceptés.');if(!creationPatterns.email.test(newEmail.value.trim()))errors.push('Saisissez une adresse email valide.');if(!creationPatterns.phone.test(newPhone.value.trim())||digits.length<8||digits.length>15||!/^(?:\+|00)/.test(newPhone.value.trim()))errors.push('Saisissez un numéro international avec indicatif, de 8 à 15 chiffres.');if(!document.getElementById('newFormation').value)errors.push('Choisissez une formation.');if(!creationPatterns.password.test(newPassword.value))errors.push('Le mot de passe doit contenir au moins 8 caractères, une lettre et un chiffre.');if(errors.length){event.preventDefault();showCreationFeedback(errors.join(' '));}});
       [firstName,lastName,newEmail,newPhone,newPassword].forEach(function(field){field.addEventListener('input',updateNewPreview);});updateNewPreview();{% if creation_data %}var feedbackModal=document.getElementById('feedbackModal');if(feedbackModal&&feedbackModal.dataset.showOnLoad==='true'){feedbackModal.addEventListener('hidden.bs.modal',function(){bootstrap.Modal.getOrCreateInstance(creationModal).show();},{once:true});}else{bootstrap.Modal.getOrCreateInstance(creationModal).show();}{% endif %}

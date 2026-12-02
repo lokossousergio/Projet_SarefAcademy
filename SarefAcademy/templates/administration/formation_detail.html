@@ -1,4 +1,17 @@
 {% load static %}
+{% comment %}
+  Vue : admin_formation_detail — /administration/formations/<pk>/
+  Variables envoyées par la vue :
+    formation           : la formation
+    formateurs          : ses formateurs
+    vague_courante      : la vague en cours (ou None)
+    formation_edit_data : saisie précédente remise après une erreur (ou None)
+    modules             : ses modules, avec leurs chapitres
+    nb_modules, nb_modules_actifs, nb_chapitres, pourcentage_modules_actifs : compteurs
+    prochain_ordre_module : numéro proposé pour un nouveau module
+  Formulaire (POST, champ action) : modifier_formation, ajouter_module, modifier_module,
+                      supprimer_module, ajouter_chapitre, supprimer_chapitre.
+{% endcomment %}
 <!doctype html>
 <html lang="fr">
   <head>

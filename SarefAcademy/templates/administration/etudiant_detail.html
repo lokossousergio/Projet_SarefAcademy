@@ -1,4 +1,16 @@
 {% load static %}
+{% comment %}
+  Vue : admin_etudiant_detail — /administration/etudiants/<pk>/
+  Variables envoyées par la vue :
+    etudiant, est_bloque  : l'étudiant et son blocage
+    candidatures          : toutes ses candidatures
+    nb_candidatures, nb_acceptees : compteurs
+    paiements             : tout l'historique des paiements (annulés compris)
+    total_paye, total_du, reste_a_payer : totaux des inscriptions acceptées
+    inscriptions_a_payer  : inscriptions non soldées (chacune avec .finances)
+    whatsapp_url          : lien WhatsApp vers l'étudiant (ou « # »)
+  Formulaire (POST) : bloque ou débloque l'étudiant (aucun champ).
+{% endcomment %}
 <!doctype html>
 <html lang="fr">
   <head>

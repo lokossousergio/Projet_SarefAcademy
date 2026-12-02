@@ -1,0 +1,363 @@
+{% load static %}
+{% comment %}
+  Vue : etudiant_candidatures — /etudiant/candidatures/
+  Variables envoyées par la vue :
+    etudiant     : l'étudiant connecté
+    candidatures : toutes ses candidatures, chacune avec .modifiable (modifier / annuler possible)
+    compteurs    : {total, en_attente, accepte, refuse}
+    formation_en_cours, candidature_en_attente : masquent « Nouvelle candidature »
+  Formulaires (POST) : modifier (motivation, niveau_etudes, cv) et annuler une candidature.
+{% endcomment %}
+<!doctype html>
+<html lang="fr">
+  <head>
+    <link rel="icon" type="image/x-icon" href="{% static 'images/favicon.ico' %}" />
+    <link rel="icon" type="image/png" sizes="48x48" href="{% static 'images/favicon-48x48.png' %}" />
+    <link rel="icon" type="image/png" sizes="192x192" href="{% static 'images/favicon-192x192.png' %}" />
+    <link rel="apple-touch-icon" sizes="180x180" href="{% static 'images/apple-touch-icon.png' %}" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Mes candidatures | SAREF Academy</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="{% static 'css/espace.css' %}" />
+    <link rel="stylesheet" href="{% static 'css/confirmation_modal.css' %}" />
+    <style>
+      /* Filtres par statut */
+      .cand-filtres { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1.5rem 0 1rem; }
+      .cand-filtre { border: 1px solid var(--line); background: #fff; color: var(--ink-soft); border-radius: 999px; padding: .45rem 1rem; font-size: 13px; font-weight: 600; cursor: pointer; transition: all .2s var(--ease); }
+      .cand-filtre:hover { border-color: var(--blue-200); color: var(--brand-blue); }
+      .cand-filtre.active { background: var(--brand-blue); border-color: var(--brand-blue); color: #fff; }
+      .cand-filtre span { opacity: .75; margin-left: 4px; }
+      /* Carte d'une candidature : bande de couleur à gauche selon le statut */
+      .cand-list { display: grid; gap: 1rem; }
+      /* Le statut est indiqué par le badge et la couleur de l'icône. */
+      .cand-card { min-width: 0; padding: 1.25rem 1.4rem; transition: box-shadow .2s var(--ease), transform .2s var(--ease); }
+      .cand-card:hover { box-shadow: var(--sh-2); transform: translateY(-1px); }
+      .cand-head { display: flex; align-items: center; gap: .9rem; }
+      .cand-head .stat-icon { width: 46px; height: 46px; font-size: 1.25rem; }
+      .cand-titre { flex: 1; min-width: 0; }
+      .cand-titre h2 { font-size: 1.05rem; font-weight: 700; margin: 0 0 .15rem; }
+      .cand-titre p { margin: 0; font-size: 13px; color: var(--ink-mute); }
+      .cand-head .statut-badge { position: static; box-shadow: none; flex: none; }
+      .statut-attente { background: var(--warn-bg); }
+      .cand-card.is-accepte .statut-badge { background: var(--ok-bg); color: var(--ok); }
+      .cand-card.is-refuse .statut-badge { background: var(--bad-bg); color: var(--bad); }
+      /* Blocs d'informations */
+      .cand-infos { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; margin: 1rem 0 .85rem; }
+      .cand-info { background: var(--bg-soft); border: 1px solid var(--line-soft); border-radius: var(--r-sm); padding: .6rem .8rem; }
+      .cand-info small { display: block; font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-mute); }
+      .cand-info small i { color: var(--brand-blue); margin-right: 4px; }
+      .cand-info b { font-size: 13.5px; }
+      .cand-dates { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; font-size: 13px; color: var(--ink-soft); }
+      .cand-dates i { color: var(--brand-blue); margin-right: 4px; }
+      .cand-motif { overflow-wrap: anywhere; font-size: 13px; color: var(--ink-soft); font-style: italic; border-left: 3px solid var(--line-soft); padding-left: .75rem; margin: .8rem 0 0; }
+      .cand-actions { display: flex; justify-content: flex-end; gap: .5rem; margin-top: 1rem; flex-wrap: wrap; }
+      .cand-vide-filtre { display: none; }
+      @media (max-width: 575.98px) {
+        .cand-card { padding: 1rem; }
+        .cand-infos { grid-template-columns: 1fr; }
+        .cand-head .stat-icon { width: 40px; height: 40px; font-size: 1.1rem; }
+        .cand-head .statut-badge { font-size: 12px; padding: 5px 10px 5px 8px; }
+        .cand-head { flex-wrap: wrap; }
+        .cand-actions .btn-s { width: 100%; }
+      }
+    </style>
+  </head>
+  <body class="espace espace-etudiant">
+    <div class="app">
+      {% include 'partials/sidebar_apprenant.html' %}
+      <div class="app-col">
+        {% include 'partials/apprenant_topbar.html' %}
+        <main class="app-main">
+          <div class="page-head">
+            <div>
+              <span class="eyebrow-s">Votre parcours</span>
+              <h1 class="page-title">Mes candidatures</h1>
+              <p class="page-sub">
+                Historique de vos demandes d’inscription, de la plus récente à la plus ancienne.
+              </p>
+            </div>
+            {% if not etudiant.est_bloque and not formation_en_cours and not candidature_en_attente %}
+            <a class="btn-s btn-primary-s" href="{% url 'candidature-formation' %}">
+              <i class="bi bi-plus-lg me-1"></i>
+              Nouvelle candidature
+            </a>
+            {% endif %}
+          </div>
+
+          <div class="row g-3">
+            <div class="col-6 col-lg-3">
+              <div class="s-card stat">
+                <div class="stat-top"><span class="stat-label">Total</span><span class="stat-icon"><i class="bi bi-file-earmark-text"></i></span></div>
+                <div class="stat-value">{{ compteurs.total }}</div>
+              </div>
+            </div>
+            <div class="col-6 col-lg-3">
+              <div class="s-card stat">
+                <div class="stat-top"><span class="stat-label">En attente</span><span class="stat-icon amber"><i class="bi bi-hourglass-split"></i></span></div>
+                <div class="stat-value">{{ compteurs.en_attente }}</div>
+              </div>
+            </div>
+            <div class="col-6 col-lg-3">
+              <div class="s-card stat">
+                <div class="stat-top"><span class="stat-label">Acceptées</span><span class="stat-icon green"><i class="bi bi-check-circle"></i></span></div>
+                <div class="stat-value">{{ compteurs.accepte }}</div>
+              </div>
+            </div>
+            <div class="col-6 col-lg-3">
+              <div class="s-card stat">
+                <div class="stat-top"><span class="stat-label">Refusées</span><span class="stat-icon red"><i class="bi bi-x-circle"></i></span></div>
+                <div class="stat-value">{{ compteurs.refuse }}</div>
+              </div>
+            </div>
+          </div>
+
+          {% if candidatures %}
+          <div class="cand-filtres" role="group" aria-label="Filtrer par statut">
+            <button type="button" class="cand-filtre active" data-filtre="tous">Toutes<span>{{ compteurs.total }}</span></button>
+            <button type="button" class="cand-filtre" data-filtre="en_attente">En attente<span>{{ compteurs.en_attente }}</span></button>
+            <button type="button" class="cand-filtre" data-filtre="accepte">Acceptées<span>{{ compteurs.accepte }}</span></button>
+            <button type="button" class="cand-filtre" data-filtre="refuse">Refusées<span>{{ compteurs.refuse }}</span></button>
+          </div>
+          {% endif %}
+
+          <div class="cand-list">
+            {% for candidat in candidatures %}
+            <article class="s-card cand-card is-{{ candidat.statut }}" data-statut="{{ candidat.statut }}">
+              <div class="cand-head">
+                <span class="stat-icon {% if candidat.statut == 'accepte' %}green{% elif candidat.statut == 'refuse' %}red{% else %}amber{% endif %}">
+                  <i class="bi bi-mortarboard"></i>
+                </span>
+                <div class="cand-titre">
+                  <h2>{{ candidat.formation.nom }}</h2>
+                  <p>{{ candidat.configVague.nom }}{% if candidat.configVague.annee_academique %} · {{ candidat.configVague.annee_academique }}{% endif %}</p>
+                </div>
+                {% if candidat.statut == 'accepte' %}
+                <span class="statut-badge"><i class="bi bi-check-circle-fill" aria-hidden="true"></i>Acceptée</span>
+                {% elif candidat.statut == 'refuse' %}
+                <span class="statut-badge"><i class="bi bi-x-circle-fill" aria-hidden="true"></i>Refusée</span>
+                {% else %}
+                <span class="statut-badge statut-attente"><i class="bi bi-hourglass-split" aria-hidden="true"></i>En attente</span>
+                {% endif %}
+              </div>
+
+              <div class="cand-infos">
+                <div class="cand-info">
+                  <small><i class="bi bi-calendar-range"></i>Période</small>
+                  <b>{{ candidat.configVague.date_debut|date:"d/m/Y" }} → {{ candidat.configVague.date_fin|date:"d/m/Y" }}</b>
+                </div>
+                <div class="cand-info">
+                  <small><i class="bi bi-clock"></i>Durée</small>
+                  <b>{{ candidat.formation.duree }} mois</b>
+                </div>
+                <div class="cand-info">
+                  <small><i class="bi bi-cash"></i>Prix</small>
+                  <b>{{ candidat.prix }} FCFA</b>
+                </div>
+              </div>
+
+              <div class="cand-dates">
+                <span><i class="bi bi-send"></i>Envoyée le {{ candidat.date_candidature|date:"d/m/Y à H:i" }}</span>
+                {% if candidat.date_decision and candidat.statut != 'en_attente' %}
+                <span><i class="bi bi-flag"></i>{% if candidat.statut == 'accepte' %}Acceptée{% else %}Refusée{% endif %} le {{ candidat.date_decision|date:"d/m/Y à H:i" }}</span>
+                {% endif %}
+              </div>
+
+              {% if candidat.motif_inscription %}
+              <p class="cand-motif">« {{ candidat.motif_inscription }} »</p>
+              {% endif %}
+
+              {% if candidat.statut == 'accepte' or candidat.dernier_resultat or candidat.statut == 'en_attente' %}
+              <div class="cand-actions">
+                {% if candidat.statut == 'accepte' or candidat.dernier_resultat %}
+                <a class="btn-s btn-primary-s" href="{% url 'etudiant_formation_detail' candidat.pk %}">
+                  Voir la formation
+                  <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+                {% else %}
+                {% if candidat.modifiable %}
+                <button
+                  class="btn-s btn-line-s"
+                  type="button"
+                  data-bs-toggle="modal"
+                  data-bs-target="#modifierCandidature{{ candidat.pk }}"
+                >
+                  <i class="bi bi-pencil me-1"></i>
+                  Modifier
+                </button>
+                {% endif %}
+                <button
+                  class="btn-s btn-outline-danger-s"
+                  type="button"
+                  data-bs-toggle="modal"
+                  data-bs-target="#annulerCandidature{{ candidat.pk }}"
+                >
+                  <i class="bi bi-x-circle me-1"></i>
+                  Annuler ma candidature
+                </button>
+                {% endif %}
+              </div>
+              {% endif %}
+            </article>
+            {% empty %}
+            <div class="s-card s-card-pad text-center py-4">
+              <i class="bi bi-file-earmark-text fs-2 text-muted d-block mb-2"></i>
+              <p class="mb-1 fw-semibold text-dark">Aucune candidature</p>
+              <p class="small text-secondary mb-3">Vous n’avez pas encore postulé à une formation chez SAREF Academy.</p>
+              <a href="{% url 'etudiant_formations' %}#formations-disponibles" class="btn-s btn-primary-s btn-sm-s">
+                Voir les formations disponibles
+              </a>
+            </div>
+            {% endfor %}
+            {% if candidatures %}
+            <p class="cand-vide-filtre small text-secondary text-center py-3 mb-0">Aucune candidature pour ce statut.</p>
+            {% endif %}
+          </div>
+        </main>
+      </div>
+    </div>
+    {% for candidat in candidatures %}
+    {% if candidat.statut == 'en_attente' and not candidat.dernier_resultat %}
+    <!-- Confirmation avant d'annuler une candidature en attente -->
+    <div class="modal fade" id="annulerCandidature{{ candidat.pk }}" tabindex="-1" aria-labelledby="titreAnnulation{{ candidat.pk }}" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered confirmation-dialog">
+        <div class="modal-content confirmation-modal">
+          <div class="modal-header confirmation-header">
+            <span class="confirmation-icon"><i class="bi bi-exclamation-triangle"></i></span>
+            <h2 class="confirmation-title" id="titreAnnulation{{ candidat.pk }}">Annuler votre candidature à « {{ candidat.formation.nom }} » ?</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+          </div>
+          <div class="modal-body confirmation-body">
+            Votre candidature et le CV joint seront définitivement supprimés.
+            Pour postuler de nouveau, vous devrez remplir un nouveau dossier
+            quand les candidatures sont ouvertes.
+          </div>
+          <div class="modal-footer confirmation-footer">
+            <button type="button" class="btn confirmation-cancel" data-bs-dismiss="modal">Garder ma candidature</button>
+            <form method="post" action="{% url 'etudiant_annuler_candidature' candidat.pk %}">{% csrf_token %}<button type="submit" class="btn confirmation-accept">Oui, annuler</button></form>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+    {% if candidat.modifiable %}
+    <!-- Modifier une candidature en attente : motivation et CV -->
+    <div class="modal fade" id="modifierCandidature{{ candidat.pk }}" tabindex="-1" aria-labelledby="titreModification{{ candidat.pk }}" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <form method="post" action="{% url 'etudiant_modifier_candidature' candidat.pk %}" enctype="multipart/form-data" class="modal-content cand-modif-form" style="border-radius: 20px; border: 0">
+          {% csrf_token %}
+          <div class="modal-header border-0 pb-0">
+            <div>
+              <h2 class="modal-title fs-5 fw-bold d-flex align-items-center" id="titreModification{{ candidat.pk }}">
+                <span class="stat-icon me-2"><i class="bi bi-pencil"></i></span>
+                Modifier ma candidature
+              </h2>
+              <p class="small text-secondary mb-0 mt-1">{{ candidat.formation.nom }} · {{ candidat.configVague.nom }}</p>
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+          </div>
+          <div class="modal-body">
+            <label class="s-label" for="motivation{{ candidat.pk }}">Votre motivation <span class="t-red">*</span></label>
+            <textarea class="s-input" id="motivation{{ candidat.pk }}" name="motivation" rows="4" minlength="40" maxlength="150" required data-motivation>{{ candidat.motif_inscription }}</textarea>
+            <div class="d-flex justify-content-between small text-secondary mt-1">
+              <span>Entre 40 et 150 caractères.</span>
+              <span data-motivation-compteur>0 / 150</span>
+            </div>
+
+            <label class="s-label mt-3" for="niveau{{ candidat.pk }}">Niveau d’études <span class="t-red">*</span></label>
+            <select class="s-input form-select" id="niveau{{ candidat.pk }}" name="niveau_etudes" required>
+              {% with n=etudiant.niveau_etudes %}
+              <option value="" disabled {% if not n or n == "Non renseigné" %}selected{% endif %}>Sélectionnez votre niveau d’études…</option>
+              <option value="Baccalauréat" {% if n == "Baccalauréat" or n == "Bac" %}selected{% endif %}>Baccalauréat (Bac)</option>
+              <option value="Bac +1" {% if n == "Bac +1" %}selected{% endif %}>Bac +1</option>
+              <option value="Bac +2 (BTS, DUT...)" {% if n == "Bac +2 (BTS, DUT...)" or n == "Bac +2" %}selected{% endif %}>Bac +2 (BTS, DUT, DEUG...)</option>
+              <option value="Licence (Bac +3)" {% if n == "Licence (Bac +3)" or n == "Licence" or n == "Bac +3" %}selected{% endif %}>Licence / Bachelor (Bac +3)</option>
+              <option value="Master (Bac +5)" {% if n == "Master (Bac +5)" or n == "Master" or n == "Bac +5" %}selected{% endif %}>Master / Diplôme d'ingénieur (Bac +5)</option>
+              <option value="Doctorat (Bac +8)" {% if n == "Doctorat (Bac +8)" or n == "Doctorat" %}selected{% endif %}>Doctorat (Bac +8)</option>
+              <option value="Autre" {% if n == "Autre" %}selected{% endif %}>Autre</option>
+              {% endwith %}
+            </select>
+            <small class="text-secondary d-block mt-1">Il est aussi mis à jour dans votre profil.</small>
+
+            <label class="s-label mt-3" for="cv{{ candidat.pk }}">CV (PDF, 2 Mo maximum)</label>
+            {% if candidat.cv %}
+            <p class="small mb-2">
+              <i class="bi bi-file-earmark-pdf text-danger me-1"></i>
+              CV actuel :
+              <a href="{{ candidat.cv.url }}" target="_blank" rel="noopener">Ouvrir</a>
+            </p>
+            {% endif %}
+            <input class="s-input" id="cv{{ candidat.pk }}" name="cv" type="file" accept="application/pdf,.pdf" data-cv />
+            <small class="text-secondary d-block mt-1">Facultatif : laissez vide pour garder votre CV actuel.</small>
+          </div>
+          <div class="modal-footer border-0 pt-0">
+            <button type="button" class="btn-s btn-line-s" data-bs-dismiss="modal">Annuler</button>
+            <button type="submit" class="btn-s btn-primary-s">Enregistrer</button>
+          </div>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+    {% endfor %}
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{% static 'js/espace.js' %}" defer></script>
+    <script>
+      // Fenêtre « Modifier » : compteur de la motivation (espaces en trop non
+      // comptés, comme sur le serveur) et contrôle du CV avant l'envoi.
+      document.querySelectorAll(".cand-modif-form").forEach(function (form) {
+        var motivation = form.querySelector("[data-motivation]");
+        var compteur = form.querySelector("[data-motivation-compteur]");
+        var cv = form.querySelector("[data-cv]");
+        function majMotivation() {
+          var longueur = motivation.value.trim().split(/\s+/).join(" ").length;
+          compteur.textContent = longueur + " / 150";
+          motivation.setCustomValidity(
+            longueur < 40 ? "Encore " + (40 - longueur) + " caractère(s) : 40 minimum."
+              : longueur > 150 ? "150 caractères maximum." : ""
+          );
+        }
+        motivation.addEventListener("input", majMotivation);
+        majMotivation();
+        cv.addEventListener("change", function () {
+          var fichier = cv.files[0];
+          var message = "";
+          if (fichier && fichier.type !== "application/pdf" && !fichier.name.toLowerCase().endsWith(".pdf")) {
+            message = "Veuillez choisir un fichier PDF.";
+          } else if (fichier && fichier.size > 2 * 1024 * 1024) {
+            message = "Le fichier ne doit pas dépasser 2 Mo.";
+          }
+          cv.setCustomValidity(message);
+          if (message) cv.reportValidity();
+        });
+      });
+
+      // Filtre les cartes selon le statut choisi.
+      document.querySelectorAll(".cand-filtre").forEach(function (bouton) {
+        bouton.addEventListener("click", function () {
+          var filtre = bouton.dataset.filtre;
+          var visibles = 0;
+          document.querySelectorAll(".cand-filtre").forEach(function (b) { b.classList.toggle("active", b === bouton); });
+          document.querySelectorAll(".cand-card").forEach(function (carte) {
+            var afficher = filtre === "tous" || carte.dataset.statut === filtre;
+            carte.style.display = afficher ? "" : "none";
+            if (afficher) visibles++;
+          });
+          var vide = document.querySelector(".cand-vide-filtre");
+          if (vide) vide.style.display = visibles ? "none" : "block";
+        });
+      });
+    </script>
+  </body>
+</html>

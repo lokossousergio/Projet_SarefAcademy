@@ -1,4 +1,13 @@
 {% load static %}
+{% comment %}
+  Vue : admin_configuration_vague — /administration/configuration-vague/
+  Variables envoyées par la vue :
+    donnees                   : saisie précédente remise après une erreur (ou None)
+    vague_courante            : la vague en cours (ou None)
+    confirmation_remplacement : True s'il faut confirmer le remplacement de la vague en cours
+    noms_vagues               : noms déjà utilisés (contrôle en JavaScript)
+  Formulaire (POST) : nom, annee_academique, date_debut, date_fin, est_active, confirmer_remplacement.
+{% endcomment %}
 <!doctype html>
 <html lang="fr">
   <head>

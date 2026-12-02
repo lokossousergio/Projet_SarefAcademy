@@ -1,4 +1,15 @@
 {% load static %}
+{% comment %}
+  Vue : admin_candidatures — /administration/candidatures/
+  Variables envoyées par la vue :
+    candidatures / page_obj : la page de candidatures affichée (15 par page)
+    paginator               : la pagination
+    vague_courante          : la vague en cours (ou None)
+    formations              : toutes les formations (liste du filtre)
+    nb_total, nb_attente, nb_accepte, nb_refuse : compteurs avant filtres
+    filtre_statut, filtre_q, filtre_formation, filtre_tri : filtres choisis (GET)
+  Liens : ?statut= ?q= ?formation= ?tri= ?page= ?export=csv
+{% endcomment %}
 <!doctype html>
 <html lang="fr">
   <head>

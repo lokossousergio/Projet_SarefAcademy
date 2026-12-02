@@ -1,4 +1,19 @@
 {% load static %}
+{% comment %}
+  Vue : admin_finance — /administration/finance/?vague=<id>
+  Variables envoyées par la vue :
+    vague, est_archivee : la vague affichée et son état
+    inscriptions / page_obj : inscriptions affichées (20 par page), chacune avec
+        .finances = {prix, total_paye, reste, pourcentage, solde} et
+        .statut_finance = "solde" | "partiel" | "aucun"
+    tarifs        : liste de {formation, nb_inscrits}
+    stats         : {total, encaisse, reste, solde, partiel, aucun} (suivent la formation choisie)
+    formations, filtre_formation, filtre_statut, filtre_q : filtres
+    a_encaisser   : inscriptions non soldées (liste de la fenêtre de paiement)
+    payer         : identifiant à ouvrir directement dans la fenêtre (ou None)
+    modes, jeton, aujourdhui : pour la fenêtre de paiement (jeton = anti-doublon)
+  Formulaire (POST) : voir partials/modale_paiement.html.
+{% endcomment %}
 <!doctype html>
 <html lang="fr">
   <head>
@@ -134,21 +149,28 @@
           <form method="get" class="s-card toolbar">
             <input type="hidden" name="vague" value="{{ vague.pk }}" />
             <nav class="pill-tabs" aria-label="Filtrer">
-              <a class="pill {% if not filtre_statut %}active{% endif %}" href="?vague={{ vague.pk }}">
+              <a class="pill {% if not filtre_statut %}active{% endif %}" href="?vague={{ vague.pk }}{% if filtre_formation %}&formation={{ filtre_formation }}{% endif %}">
                 Tous <span class="n">{{ stats.total }}</span>
               </a>
-              <a class="pill {% if filtre_statut == 'solde' %}active{% endif %}" href="?vague={{ vague.pk }}&statut=solde">
+              <a class="pill {% if filtre_statut == 'solde' %}active{% endif %}" href="?vague={{ vague.pk }}&statut=solde{% if filtre_formation %}&formation={{ filtre_formation }}{% endif %}">
                 Soldés <span class="n">{{ stats.solde }}</span>
               </a>
-              <a class="pill {% if filtre_statut == 'partiel' %}active{% endif %}" href="?vague={{ vague.pk }}&statut=partiel">
+              <a class="pill {% if filtre_statut == 'partiel' %}active{% endif %}" href="?vague={{ vague.pk }}&statut=partiel{% if filtre_formation %}&formation={{ filtre_formation }}{% endif %}">
                 Partiels <span class="n">{{ stats.partiel }}</span>
               </a>
-              <a class="pill {% if filtre_statut == 'aucun' %}active{% endif %}" href="?vague={{ vague.pk }}&statut=aucun">
+              <a class="pill {% if filtre_statut == 'aucun' %}active{% endif %}" href="?vague={{ vague.pk }}&statut=aucun{% if filtre_formation %}&formation={{ filtre_formation }}{% endif %}">
                 Aucun paiement <span class="n">{{ stats.aucun }}</span>
               </a>
             </nav>
             {% if filtre_statut %}<input type="hidden" name="statut" value="{{ filtre_statut }}" />{% endif %}
-            <div class="search-box ms-lg-auto" style="max-width: 18rem">
+            <label class="visually-hidden" for="filtreFormation">Formation</label>
+            <select id="filtreFormation" name="formation" class="s-input form-select w-auto ms-lg-auto" onchange="this.form.submit()">
+              <option value="">Toutes les formations</option>
+              {% for f in formations %}
+              <option value="{{ f.pk }}" {% if filtre_formation == f.pk|stringformat:"s" %}selected{% endif %}>{{ f.nom }}</option>
+              {% endfor %}
+            </select>
+            <div class="search-box" style="max-width: 18rem">
               <i class="bi bi-search"></i>
               <label class="visually-hidden" for="q">Rechercher</label>
               <input id="q" name="q" type="search" class="s-input" placeholder="Étudiant, formation…" value="{{ filtre_q }}" />
@@ -221,9 +243,9 @@
             <div class="table-foot">
               <span>Affichage {{ page_obj.start_index }}–{{ page_obj.end_index }} sur {{ page_obj.paginator.count }}</span>
               <nav class="pager" aria-label="Pagination">
-                {% if page_obj.has_previous %}<a href="?vague={{ vague.pk }}&statut={{ filtre_statut }}&q={{ filtre_q|urlencode }}&page={{ page_obj.previous_page_number }}">← Précédent</a>{% else %}<span class="off">← Précédent</span>{% endif %}
+                {% if page_obj.has_previous %}<a href="?vague={{ vague.pk }}&statut={{ filtre_statut }}&formation={{ filtre_formation }}&q={{ filtre_q|urlencode }}&page={{ page_obj.previous_page_number }}">← Précédent</a>{% else %}<span class="off">← Précédent</span>{% endif %}
                 <span class="on" aria-current="page">{{ page_obj.number }}</span>
-                {% if page_obj.has_next %}<a href="?vague={{ vague.pk }}&statut={{ filtre_statut }}&q={{ filtre_q|urlencode }}&page={{ page_obj.next_page_number }}">Suivant →</a>{% else %}<span class="off">Suivant →</span>{% endif %}
+                {% if page_obj.has_next %}<a href="?vague={{ vague.pk }}&statut={{ filtre_statut }}&formation={{ filtre_formation }}&q={{ filtre_q|urlencode }}&page={{ page_obj.next_page_number }}">Suivant →</a>{% else %}<span class="off">Suivant →</span>{% endif %}
               </nav>
             </div>
             {% endif %}

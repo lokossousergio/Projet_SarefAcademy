@@ -35,7 +35,7 @@
   --ink-soft: var(--slate-600);
   --ink-mute: #526077;      /* gris des textes secondaires, lisible sur tous les fonds clairs */
   --line: #cbd5e1;          /* bordures des cartes et séparateurs */
-  --line-champ: #7c8ba1;    /* bordures des champs : toujours bien visibles */
+  --line-champ: #a6b2c3;    /* bordures des champs : visibles sans être trop foncées */
   --line-soft: #dbe2ec;
   --bg: var(--bg-soft);
   --ok: #15803d;      --ok-bg: #dcfce7;
@@ -913,3 +913,9 @@ a.chap:hover { background: var(--blue-25); color: var(--ink); padding-left: 26px
   .espace .s-table-stack td > .s-badge + small { flex: 1 1 100%; text-align: right; }
   .espace .s-table-stack td::before { font-size: 12px; letter-spacing: .02em; }
 }
+
+/* Textes saisis par les utilisateurs (motif, note interne...) : un mot très long
+   sans espace passe à la ligne au lieu de sortir de la carte, surtout sur mobile. */
+.espace .s-card p,
+.espace .s-card dd,
+.espace .s-card li { overflow-wrap: anywhere; }

@@ -1,4 +1,12 @@
 {% load static %}
+{% comment %}
+  Vue : etudiant_dashboard — /etudiant/
+  Variables envoyées par la vue :
+    etudiant               : l'étudiant connecté
+    candidatures           : toutes ses candidatures (avec leurs résultats)
+    candidatures_acceptees : formations en cours (accès ouvert, pas de résultat final)
+    candidature_en_attente : sa candidature en attente (ou None)
+{% endcomment %}
 <!doctype html>
 <html lang="fr">
   <head>

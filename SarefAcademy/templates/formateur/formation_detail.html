@@ -1,4 +1,14 @@
 {% load static %}
+{% comment %}
+  Vue : formateur_formation_detail — /formateur/formations/<formation_id>/
+  Variables envoyées par la vue :
+    formateur, formation : le formateur et la formation
+    nb_inscrits          : étudiants inscrits
+    modules, nb_modules, nb_modules_actifs, nb_chapitres, pourcentage_modules_actifs,
+    prochain_ordre_module : comme côté admin
+  Formulaire (POST, champ action) : ajouter_module, modifier_module, supprimer_module,
+                      ajouter_chapitre, supprimer_chapitre.
+{% endcomment %}
 <!doctype html>
 <html lang="fr">
   <head>

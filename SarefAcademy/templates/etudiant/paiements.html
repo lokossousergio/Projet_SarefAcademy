@@ -1,4 +1,12 @@
 {% load static %}
+{% comment %}
+  Vue : etudiant_paiements — /etudiant/paiements/
+  Variables envoyées par la vue :
+    etudiant : l'étudiant connecté
+    candidatures_acceptees : ses inscriptions, chacune avec .finances et .nb_paiements
+    paiements : tout l'historique (les annulés sont signalés)
+    montant_du, total_paye, reste_a_payer : totaux
+{% endcomment %}
 <!doctype html>
 <html lang="fr">
   <head>

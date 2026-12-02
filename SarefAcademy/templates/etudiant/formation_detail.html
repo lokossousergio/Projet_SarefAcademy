@@ -1,4 +1,13 @@
 {% load static %}
+{% comment %}
+  Vue : etudiant_formation_detail — /etudiant/formations/<pk>/
+  Variables envoyées par la vue :
+    etudiant  : l'étudiant connecté
+    candidat  : son inscription, avec .progression, .modules_termines, .modules_total, .a_acces
+    formation : la formation
+    modules   : modules à afficher (vide si accès bloqué ou formation terminée)
+    resultat  : résultat valable (None tant qu'il reste un impayé)
+{% endcomment %}
 <!doctype html>
 <html lang="fr">
   <head>

@@ -1,4 +1,9 @@
 {% load static %}
+{% comment %}
+  Vue : fenêtre des messages (succès, erreurs...) + spinner des boutons d'envoi
+  Utilise : messages (messages.success / error / warning / info de la vue).
+  La fenêtre s'ouvre seule s'il y a au moins un message. Charge aussi js/bouton_chargement.js.
+{% endcomment %}
 <link rel="stylesheet" href="{% static 'css/modal_global.css' %}" />
 <div class="modal fade saref-feedback-modal" id="feedbackModal" data-level="{% for message in messages %}{% if forloop.first %}{% if message.level_tag == 'success' or message.level_tag == 'warning' or message.level_tag == 'info' %}{{ message.level_tag }}{% else %}error{% endif %}{% endif %}{% empty %}error{% endfor %}" data-show-on-load="{% if messages %}true{% else %}false{% endif %}" tabindex="-1" aria-labelledby="feedbackModalTitle" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
@@ -75,3 +80,5 @@
     bootstrap.Modal.getOrCreateInstance(modal).show();
   };
 </script>
+<!-- Spinner sur les boutons d'envoi de tous les formulaires de la page -->
+<script src="{% static 'js/bouton_chargement.js' %}" defer></script>

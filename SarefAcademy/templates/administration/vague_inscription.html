@@ -1,4 +1,18 @@
 {% load static %}
+{% comment %}
+  Vue : admin_vague_inscription — /administration/vagues/<pk>/etudiants/<candidat_pk>/
+  Variables envoyées par la vue :
+    vague, candidat, etudiant, formation : le dossier affiché
+    paiements   : historique complet (les annulés y restent, sans être comptés)
+    finances    : {prix, total_paye, reste, pourcentage, solde}
+    resultat    : résultat valable (None si admission suspendue pour impayé)
+    formateurs  : formateurs actifs de la formation
+    autres_inscriptions : autres formations de l'étudiant dans cette vague
+    payer       : identifiant pour ouvrir directement la fenêtre de paiement (ou None)
+    est_archivee, a_encaisser, inscriptions_modifiables, modes, decisions, jeton, aujourdhui :
+        données des fenêtres de paiement et de résultat
+  Formulaire (POST, champ action) : payer, resultat, annuler_paiement, modifier_prix.
+{% endcomment %}
 <!doctype html>
 <html lang="fr">
   <head>

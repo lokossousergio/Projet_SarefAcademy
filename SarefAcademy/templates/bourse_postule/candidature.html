@@ -1,4 +1,19 @@
 {% load static %}
+{% comment %}
+  Vue : candidature_formation — /candidature-formation/
+  Variables envoyées par la vue :
+    etudiant               : l'étudiant connecté, ou None pour un visiteur
+    vague_courante         : la vague en cours (None = candidatures fermées)
+    toutes_les_formations  : formations actives
+    formations_disponibles : formations encore possibles pour cet étudiant
+    formations_deja_choisies, formations_postulees_ids : formations déjà demandées
+    toutes_postulees       : True s'il a déjà postulé à toutes les formations
+    donnees                : saisie précédente remise après une erreur (ou None)
+    formation_en_cours, candidature_en_attente : bloquent une nouvelle candidature
+    niveau_etudes_etudiant : niveau déjà enregistré sur le compte
+  Formulaire (POST) : formation, motivation (40 à 150 caractères), niveau_etudes, cv (PDF, 2 Mo) ;
+    pour un visiteur en plus : nom, prenom, email, telephone, password, password_confirmation.
+{% endcomment %}
 <!doctype html>
 <html lang="fr">
   <head>
@@ -40,7 +55,7 @@
       rel="stylesheet"
       href="{% static 'css/candidature_formation.css' %}"
     />
-    <script src="{% static 'js/candidature_formation.js' %}?v=4" defer></script>
+    <script src="{% static 'js/candidature_formation.js' %}?v=6" defer></script>
     <!-- Barre de navigation + pied de page communs du site -->
     <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
@@ -178,7 +193,7 @@
             Vous avez postulé à « {{ candidature_en_attente.formation.nom }} ».
             Pour choisir une autre formation, annulez d’abord cette candidature.
           </p>
-          <a href="{% url 'etudiant_formations' %}" class="button button-primary">
+          <a href="{% url 'etudiant_candidatures' %}" class="button button-primary">
             <i class="bi bi-folder2-open me-1" aria-hidden="true"></i>
             Gérer ma candidature
           </a>
@@ -338,13 +353,13 @@
                   name="motivation"
                   rows="6"
                   minlength="40"
-                  maxlength="255"
+                  maxlength="150"
                   required
                   aria-describedby="motivation-note"
                   placeholder="Présentez votre projet et ce que vous souhaitez apprendre…"
                 >{% if donnees %}{{ donnees.motivation }}{% endif %}</textarea>
                 <small class="field-note" id="motivation-note">
-                  40 caractères minimum.
+                  Entre 40 et 150 caractères. <span data-motivation-compteur>0 / 150</span>
                 </small>
               </div>
             </div>
@@ -374,7 +389,7 @@
                 </span>
                 <div>
                   <strong id="candidate-cv-selection">Choisir un fichier</strong>
-                  <small id="candidate-cv-help">Un seul PDF · 5 Mo maximum</small>
+                  <small id="candidate-cv-help">Un seul PDF · 2 Mo maximum</small>
                 </div>
                 <input
                   id="candidate-cv"
@@ -596,7 +611,7 @@
     --slate-600: #475569;
     --slate-500: #526077;
     --line: #cbd5e1;
-    --line-strong: #7c8ba1;
+    --line-strong: #a6b2c3;
     --danger: #dc2626;
     --bg-soft: #f8fafc;
 
@@ -1681,6 +1696,101 @@
     .formation-page.application-page .form-footer:has([data-finish]:not([hidden])) {
       flex-direction: column-reverse;
       align-items: stretch;
+    }
+  }
+
+  /* -------------------------------------------------------------------------
+     Page en colonne (850 px et moins) : la section bleue reste COMPLÈTE
+     (badge, titre, texte, avantages), mais compacte, et sa hauteur suit son
+     contenu (plus de grand vide bleu quand le formulaire est court).
+     Ce bloc est le dernier : il remplace les anciennes règles qui cachaient
+     ces éléments sur mobile.
+  ------------------------------------------------------------------------- */
+  @media (max-width: 850px) {
+    .formation-page.application-page .application-layout {
+      min-height: 100vh;
+      grid-template-rows: auto 1fr;  /* bleu = sa hauteur, formulaire = le reste */
+    }
+    .formation-page.application-page .application-brand {
+      min-height: 0;
+      align-items: flex-start;
+      padding: 20px 18px 24px;
+    }
+    .formation-page.application-page .application-brand .brand-content {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 12px 14px;
+      width: 100%;
+      max-width: none;
+    }
+    /* Ligne 1 : logo à gauche, « Retour au site » à droite */
+    .formation-page.application-page .application-brand .login-brand-lockup {
+      grid-column: 1;
+      grid-row: 1;
+      margin: 0;
+    }
+    .formation-page.application-page .application-brand .application-back-link {
+      grid-column: 2;
+      grid-row: 1;
+      margin: 0;
+      padding: 0;
+      font-size: 0.8rem;
+    }
+    /* Badge, titre, texte et avantages : sur toute la largeur, les uns sous les autres */
+    .formation-page.application-page .application-brand .brand-badge,
+    .formation-page.application-page .application-brand .brand-name,
+    .formation-page.application-page .application-brand .brand-copy,
+    .formation-page.application-page .application-brand .auth-perks {
+      grid-column: 1 / -1;
+    }
+    .formation-page.application-page .application-brand .brand-badge {
+      display: inline-flex;
+      justify-self: start;
+      margin: 6px 0 0;
+      padding: 5px 12px;
+      font-size: 0.7rem;
+    }
+    .formation-page.application-page .application-brand .brand-name {
+      position: static;   /* annule l'ancien masquage « lecteur d'écran seulement » */
+      width: auto;
+      height: auto;
+      overflow: visible;
+      clip-path: none;
+      max-width: 28ch;
+      margin: 0;
+      font-size: clamp(1.35rem, 5.5vw, 1.9rem);
+      line-height: 1.22;
+    }
+    .formation-page.application-page .application-brand .brand-copy {
+      display: block;
+      max-width: 52ch;
+      font-size: 0.9rem;
+      line-height: 1.55;
+    }
+    /* Les 3 avantages deviennent de petites pastilles */
+    .formation-page.application-page .application-brand .auth-perks {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 2px 0 0;
+    }
+    .formation-page.application-page .application-brand .auth-perks li {
+      gap: 7px;
+      padding: 6px 12px 6px 6px;
+      border-radius: 999px;
+      background: rgb(255 255 255 / 12%);
+      font-size: 0.78rem;
+      line-height: 1.2;
+    }
+    .formation-page.application-page .application-brand .auth-perks i {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      font-size: 0.72rem;
+    }
+    .formation-page.application-page .application-workspace {
+      min-height: 0;
     }
   }
 </style>

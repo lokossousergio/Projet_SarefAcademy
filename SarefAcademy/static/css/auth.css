@@ -574,7 +574,7 @@ h2,
 .admin-login-field .input-group {
   overflow: hidden;
   min-height: 54px;
-  border: 1px solid #7c8ba1;
+  border: 1px solid #a6b2c3;
   border-radius: 12px;
   background: #f9fbff;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -748,7 +748,7 @@ h2,
 .member-login-field .input-group {
   overflow: hidden;
   min-height: 52px;
-  border: 1px solid #7c8ba1;
+  border: 1px solid #a6b2c3;
   border-radius: 12px;
   background: #f8fafc;
   transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
@@ -962,9 +962,35 @@ h2,
     line-height: 1.3;
   }
 
-  .member-login-brand .brand-copy,
+  /* Texte et avantages gardés sur téléphone, en version compacte
+     (avant, ils étaient cachés et la section paraissait coupée). */
+  .member-login-brand .brand-copy {
+    margin-top: 10px;
+    font-size: 0.88rem;
+    line-height: 1.55;
+  }
+
   .member-login-brand .auth-perks {
-    display: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .member-login-brand .auth-perks li {
+    gap: 7px;
+    padding: 6px 12px 6px 6px;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 12%);
+    font-size: 0.78rem;
+    line-height: 1.2;
+  }
+
+  .member-login-brand .auth-perks i {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    font-size: 0.72rem;
   }
 
   .member-login-area {
@@ -1107,7 +1133,7 @@ h2,
   overflow: hidden;
   flex-wrap: nowrap;
   min-height: 52px;
-  border: 1px solid #7c8ba1;
+  border: 1px solid #a6b2c3;
   border-radius: 12px;
   background: #f8fafc;
   transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
