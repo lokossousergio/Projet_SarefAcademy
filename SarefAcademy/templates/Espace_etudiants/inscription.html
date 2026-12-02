@@ -28,6 +28,7 @@
       href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
       rel="stylesheet"
     />
+    {% include "partials/phone_input_styles.html" %}
 
     <link href="{% static 'css/formation.css' %}" rel="stylesheet" />
     <style>
@@ -216,7 +217,7 @@
               <p class="text-secondary mb-4">
                 Renseignez vos coordonnées pour créer votre compte étudiant.
               </p>
-              <form class="row g-3" method="post" novalidate>
+              <form class="row g-3" method="post" action="{% url 'inscription-etudiant' %}" novalidate>
                 {% csrf_token %}
                 {% if next %}
                 <input type="hidden" name="next" value="{{ next }}" />
@@ -279,10 +280,14 @@
                     class="form-control"
                     id="telephone"
                     name="telephone"
+                    data-intl-phone
+                    data-phone-region-field="telephone_region"
                     autocomplete="tel"
                     value="{{ request.POST.telephone|default:'' }}"
                     placeholder="+229 00 00 00 00"
                   />
+                  <input type="hidden" name="telephone_region" value="{{ request.POST.telephone_region|default:'BJ' }}" />
+                  <div class="invalid-feedback" data-phone-error hidden></div>
                   <div class="invalid-feedback">
                     Saisissez votre numéro de téléphone.
                   </div>
@@ -341,19 +346,8 @@
     </main>
     {% include "partials/site_footer.html" %}
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    {% include "partials/phone_input_scripts.html" %}
     <script>
-      // Vérifie le format et la confirmation avant l'envoi.
-      document.querySelector("form").addEventListener("submit", function (event) {
-        const password = document.getElementById("password");
-        const confirmation = document.getElementById("password-confirmation");
-        const formatValide = /^(?=.*[A-Za-z])(?=.*\d).{8,}$/.test(password.value);
-        password.setCustomValidity(formatValide ? "" : "Au moins 8 caractères, une lettre et un chiffre.");
-        confirmation.setCustomValidity(password.value === confirmation.value ? "" : "Les mots de passe ne correspondent pas.");
-        if (!password.checkValidity() || !confirmation.checkValidity()) {
-          event.preventDefault();
-          showFeedbackModal(formatValide ? "Les deux mots de passe ne correspondent pas." : "Le mot de passe doit contenir au moins 8 caractères, une lettre et un chiffre.");
-        }
-      });
       // Affichage du mot de passe.
       document.querySelectorAll("[data-toggle-password]").forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -366,5 +360,6 @@
         });
       });
     </script>
-  </body>
+      {% include "partials/form_validation_scripts.html" %}
+</body>
 </html>

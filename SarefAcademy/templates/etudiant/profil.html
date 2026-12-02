@@ -31,6 +31,7 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="{% static 'css/espace.css' %}" />
+    {% include "partials/phone_input_styles.html" %}
   </head>
   <body class="espace espace-etudiant">
     <div class="app">
@@ -177,9 +178,13 @@
                       id="profilePhone"
                       name="telephone"
                       type="tel"
+                      data-intl-phone
+                      data-phone-region-field="telephone_region"
                       value="{{ etudiant.telephone }}"
                       readonly
                     />
+                    <input type="hidden" name="telephone_region" value="BJ" />
+                    <div class="invalid-feedback" data-phone-error hidden></div>
                   </div>
                   <div class="col-12">
                     <label class="s-label" for="profileLevel">
@@ -368,6 +373,7 @@
     </div>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="{% static 'js/espace.js' %}" defer></script>
+    {% include "partials/phone_input_scripts.html" %}
             <script>
       (function () {
         var form = document.getElementById("profileForm"),
@@ -414,20 +420,15 @@
               photoError.textContent = "";
               photoError.classList.add("d-none");
             }
+            photoInput.setCustomValidity("");
             if (!file) return;
 
             if (!TYPES_AUTORISES.includes(file.type)) {
-              if (window.showFeedbackModal) {
-                window.showFeedbackModal("Format invalide. Veuillez choisir un fichier JPG, PNG ou WEBP.", false);
-              }
-              photoInput.value = "";
+              photoInput.setCustomValidity("Format invalide. Choisissez un fichier JPG, PNG ou WEBP.");
               return;
             }
             if (file.size > TAILLE_MAX) {
-              if (window.showFeedbackModal) {
-                window.showFeedbackModal("Ce fichier dépasse la taille maximale autorisée de 2 Mo.", false);
-              }
-              photoInput.value = "";
+              photoInput.setCustomValidity("Ce fichier dépasse la taille maximale autorisée de 2 Mo.");
               return;
             }
 
@@ -463,19 +464,14 @@
         // Validation mot de passe
         var pwdForm = document.getElementById("passwordForm");
         if (pwdForm) {
+          var a = document.getElementById("newPassword"),
+            b = document.getElementById("confirmPassword");
+          function verifierCorrespondance() {
+            b.setCustomValidity(b.value && a.value !== b.value ? "Les deux nouveaux mots de passe ne correspondent pas." : "");
+          }
+          [a, b].forEach(function (field) { field.addEventListener("input", verifierCorrespondance); });
           pwdForm.addEventListener("submit", function (event) {
-            var a = document.getElementById("newPassword"),
-              b = document.getElementById("confirmPassword");
-            if (a.value !== b.value) {
-              event.preventDefault();
-              if (window.showFeedbackModal) {
-                window.showFeedbackModal("Les deux nouveaux mots de passe ne correspondent pas.", false);
-              } else {
-                alert("Les deux nouveaux mots de passe ne correspondent pas.");
-              }
-            } else {
-              b.setCustomValidity("");
-            }
+            verifierCorrespondance();
           });
         }
 
@@ -489,5 +485,6 @@
       })();
     </script>
     <script></script>
-  </body>
+      {% include "partials/form_validation_scripts.html" %}
+</body>
 </html>

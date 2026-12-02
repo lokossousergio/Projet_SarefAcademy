@@ -118,7 +118,7 @@
               </div>
             </div>
           </div>
-          <form method="get" class="s-card toolbar reveal">
+          <form method="get" action="{% url 'admin_etudiants' %}" class="s-card toolbar reveal">
             <nav class="pill-tabs" aria-label="Filtrer">
               <a
                 class="pill {% if not filtre_type %}active{% endif %}"
@@ -301,5 +301,6 @@
     </div>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="{% static 'js/espace.js' %}" defer></script>
-  </body>
+      {% include "partials/form_validation_scripts.html" %}
+</body>
 </html>

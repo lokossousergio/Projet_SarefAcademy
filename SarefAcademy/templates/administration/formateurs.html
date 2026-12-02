@@ -34,6 +34,7 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="{% static 'css/espace.css' %}" />
+    {% include "partials/phone_input_styles.html" %}
     <style>
       .trainer-portrait {
         position: relative;
@@ -437,6 +438,8 @@
                           name="prenom"
                           value="{{ creation_data.prenom|default:'' }}"
                           autocomplete="given-name"
+                          minlength="2"
+                          maxlength="100"
                           required
                         />
                       </div>
@@ -448,6 +451,8 @@
                           name="nom"
                           value="{{ creation_data.nom|default:'' }}"
                           autocomplete="family-name"
+                          minlength="2"
+                          maxlength="100"
                           required
                         />
                       </div>
@@ -477,11 +482,15 @@
                           id="newPhone"
                           name="telephone"
                           type="tel"
+                          data-intl-phone
+                          data-phone-region-field="telephone_region"
                           value="{{ creation_data.telephone|default:'' }}"
                           placeholder="+229 01 00 00 00 00"
                           autocomplete="tel"
                           required
                         />
+                        <input type="hidden" name="telephone_region" value="{{ creation_data.telephone_region|default:'BJ' }}" />
+                        <div class="invalid-feedback" data-phone-error hidden></div>
                       </div>
                       <div class="col-12">
                         <label for="newFormation" class="s-label">
@@ -628,7 +637,7 @@
             ></button>
           </div>
           <div class="modal-body px-4">
-            <form
+            <div
               data-wa
               data-wa-name="#accessName"
               data-wa-email="#accessEmail"
@@ -678,7 +687,7 @@
                 class="message-preview"
                 aria-live="polite"
               ></div>
-            </form>
+            </div>
             <p class="small text-secondary mt-3 mb-0">
               WhatsApp s’ouvrira avec le message prérempli.
             </p>
@@ -701,14 +710,16 @@
     </div>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="{% static 'js/espace.js' %}" defer></script>
+    {% include "partials/phone_input_scripts.html" %}
     <script>
       document.querySelectorAll('[data-bs-target="#accessModal"]').forEach(function(button){button.addEventListener('click',function(){document.getElementById('accessName').value=button.dataset.name||'';document.getElementById('accessEmail').value=button.dataset.email||'';document.getElementById('accessPhone').value=button.dataset.phone||'';document.getElementById('accessPassword').value='';});});
       var firstName=document.getElementById('newPrenom'),lastName=document.getElementById('newNom'),newEmail=document.getElementById('newEmail'),newPhone=document.getElementById('newPhone'),newPassword=document.getElementById('newPassword'),newMessage=document.getElementById('newMessage'),newForm=document.getElementById('newFormateurForm'),creationModal=document.getElementById('addFormateurModal');
-      var creationPatterns={name:/^[\p{L}\p{M}][\p{L}\p{M} '-]{1,99}$/u,email:/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/,phone:/^\+?[0-9][0-9\s().-]{6,18}$/,password:/^(?=.*[A-Za-z])(?=.*\d).{8,}$/};
       function updateNewPreview(){var name=(firstName.value+' '+lastName.value).trim()||'…';newMessage.textContent='Bonjour '+name+', voici vos accès à l’espace formateur SAREF Academy.\nLien : '+location.origin+'/connexion-formateur/\nIdentifiant : '+(newEmail.value||'(adresse email)')+'\nMot de passe provisoire : '+(newPassword.value||'(à définir)');}
-      function showCreationFeedback(message){creationModal.addEventListener('hidden.bs.modal',function onCreationHidden(){creationModal.removeEventListener('hidden.bs.modal',onCreationHidden);var feedback=document.getElementById('feedbackModal');feedback.addEventListener('hidden.bs.modal',function(){bootstrap.Modal.getOrCreateInstance(creationModal).show();},{once:true});window.showFeedbackModal(message,false);},{once:true});bootstrap.Modal.getOrCreateInstance(creationModal).hide();}
-      newForm.addEventListener('submit',function(event){var errors=[],digits=newPhone.value.replace(/\D/g,'');if(!creationPatterns.name.test(firstName.value.trim()))errors.push('Le prénom doit contenir au moins 2 lettres; accents, espaces, apostrophes et tirets sont acceptés.');if(!creationPatterns.name.test(lastName.value.trim()))errors.push('Le nom doit contenir au moins 2 lettres; accents, espaces, apostrophes et tirets sont acceptés.');if(!creationPatterns.email.test(newEmail.value.trim()))errors.push('Saisissez une adresse email valide.');if(!creationPatterns.phone.test(newPhone.value.trim())||digits.length<8||digits.length>15||!/^(?:\+|00)/.test(newPhone.value.trim()))errors.push('Saisissez un numéro international avec indicatif, de 8 à 15 chiffres.');if(!document.getElementById('newFormation').value)errors.push('Choisissez une formation.');if(!creationPatterns.password.test(newPassword.value))errors.push('Le mot de passe doit contenir au moins 8 caractères, une lettre et un chiffre.');if(errors.length){event.preventDefault();showCreationFeedback(errors.join(' '));}});
+      function validerCreation(){firstName.setCustomValidity(/^[\p{L}\p{M}][\p{L}\p{M}\s'’-]{1,99}$/u.test(firstName.value.trim())?'':'invalid');lastName.setCustomValidity(/^[\p{L}\p{M}][\p{L}\p{M}\s'’-]{1,99}$/u.test(lastName.value.trim())?'':'invalid');document.getElementById('newFormation').setCustomValidity(document.getElementById('newFormation').value?'':'invalid');newPassword.setCustomValidity(/^(?=.*[\p{L}])(?=.*\d).{8,}$/u.test(newPassword.value)?'':'invalid');}
+      [firstName,lastName,document.getElementById('newFormation'),newPassword].forEach(function(field){field.addEventListener('input',validerCreation);field.addEventListener('change',validerCreation);});
+      newForm.addEventListener('submit',validerCreation);
       [firstName,lastName,newEmail,newPhone,newPassword].forEach(function(field){field.addEventListener('input',updateNewPreview);});updateNewPreview();{% if creation_data %}var feedbackModal=document.getElementById('feedbackModal');if(feedbackModal&&feedbackModal.dataset.showOnLoad==='true'){feedbackModal.addEventListener('hidden.bs.modal',function(){bootstrap.Modal.getOrCreateInstance(creationModal).show();},{once:true});}else{bootstrap.Modal.getOrCreateInstance(creationModal).show();}{% endif %}
     </script>
-  </body>
+      {% include "partials/form_validation_scripts.html" %}
+</body>
 </html>

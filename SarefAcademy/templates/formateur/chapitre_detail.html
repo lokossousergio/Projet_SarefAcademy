@@ -142,6 +142,7 @@
                 <h2 class="s-card-title mb-3">Modifier le chapitre</h2>
                 <form
                   method="post"
+                  action="{% url 'formateur_chapitre_detail' formation_id chapitre_id %}"
                   enctype="multipart/form-data"
                   class="chapter-editor"
                 >
@@ -319,5 +320,6 @@
     </div>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="{% static 'js/espace.js' %}" defer></script>
-  </body>
+      {% include "partials/form_validation_scripts.html" %}
+</body>
 </html>

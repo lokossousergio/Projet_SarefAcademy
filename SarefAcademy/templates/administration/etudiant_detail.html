@@ -277,6 +277,7 @@
             <div class="modal-dialog modal-dialog-centered">
               <form
                 method="post"
+                action="{% url 'admin_etudiant_detail' pk=etudiant.pk %}"
                 class="modal-content"
                 style="border-radius: 20px; border: 0"
               >
@@ -333,5 +334,6 @@
     </div>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="{% static 'js/espace.js' %}" defer></script>
-  </body>
+      {% include "partials/form_validation_scripts.html" %}
+</body>
 </html>

@@ -44,6 +44,7 @@
       href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
       rel="stylesheet"
     />
+    {% include "partials/phone_input_styles.html" %}
     <link
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
       rel="stylesheet"
@@ -447,7 +448,9 @@
                 <label for="candidate-phone">Téléphone <span>*</span></label>
                 <div class="input-group">
                   <span class="input-group-text" aria-hidden="true"><i class="bi bi-telephone"></i></span>
-                  <input class="form-control" id="candidate-phone" name="telephone" type="tel" maxlength="100" autocomplete="tel" value="{{ donnees.telephone|default:'' }}" placeholder="+229 00 00 00 00" required />
+                  <input class="form-control" id="candidate-phone" name="telephone" type="tel" maxlength="100" autocomplete="tel" value="{{ donnees.telephone|default:'' }}" placeholder="+229 00 00 00 00" data-intl-phone data-phone-region-field="telephone_region" required />
+                  <input type="hidden" name="telephone_region" value="{{ donnees.telephone_region|default:'BJ' }}" />
+                  <div class="invalid-feedback" data-phone-error hidden></div>
                 </div>
               </div>
               <div class="field">
@@ -552,7 +555,9 @@
       </section>
     </main>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-  </body>
+    {% include "partials/phone_input_scripts.html" %}
+      {% include "partials/form_validation_scripts.html" %}
+</body>
 </html>
 <style>
   /* ===== Aucune vague active ===== */

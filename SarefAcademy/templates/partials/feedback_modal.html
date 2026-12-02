@@ -65,10 +65,14 @@
 </style>
 <script>
   document.addEventListener("DOMContentLoaded", function () {
-    const modal = document.getElementById("feedbackModal");
-    if (modal && window.bootstrap && modal.dataset.showOnLoad === "true") {
-      bootstrap.Modal.getOrCreateInstance(modal).show();
-    }
+    window.setTimeout(function () {
+      const modal = document.getElementById("feedbackModal");
+      if (modal && window.bootstrap && modal.dataset.showOnLoad === "true") {
+        const message = document.getElementById("feedbackModalBody").textContent.trim();
+        if (modal.dataset.level === "error" && window.afficherErreurChamp && window.afficherErreurChamp(message)) return;
+        bootstrap.Modal.getOrCreateInstance(modal).show();
+      }
+    }, 0);
   });
   // niveau : true (succès), false (erreur) ou "success" | "error" | "warning" | "info".
   window.showFeedbackModal = function (message, niveau) {

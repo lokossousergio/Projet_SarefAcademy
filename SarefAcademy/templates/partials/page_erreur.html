@@ -1,13 +1,13 @@
 {% load static %}
 {% comment %}
-  Page d'erreur commune (404 et 500) : carte centrale + raccourcis.
+  Page d'erreur commune (404 et 500) : message dans une carte seule.
   Utilisée par error_404.html et error_500.html avec :
     {% include "partials/page_erreur.html" with code="404" titre="..." texte="..." icone="bi-compass" erreur_serveur=False %}
   Paramètres :
     code           : numéro affiché en grand ("404" ou "500")
     titre, texte   : titre et explication
     icone          : icône Bootstrap Icons de la carte (ex. "bi-compass")
-    erreur_serveur : True pour la 500 (bouton « Réessayer » au lieu de « Retour »)
+    erreur_serveur : conservé pour compatibilité avec les vues d'erreur.
   Aucune donnée de la base n'est utilisée : la page s'affiche même si la base
   ou une vue est en panne (important pour la 500).
 {% endcomment %}
@@ -23,8 +23,6 @@
     <link rel="apple-touch-icon" sizes="180x180" href="{% static 'images/apple-touch-icon.png' %}" />
     <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
-    <!-- Barre de navigation commune du site -->
-    <link rel="stylesheet" href="{% static 'css/site_navbar.css' %}" />
     <style>
       /* Couleurs de la charte Saref Academy */
       :root {
@@ -41,19 +39,16 @@
       body {
         margin: 0;
         min-height: 100vh;
-        display: flex;
-        flex-direction: column;
         background: var(--fond);
         color: var(--encre);
         font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
       }
       .erreur-zone {
-        flex: 1;
+        min-height: 100vh;
         display: flex;
-        flex-direction: column;
         align-items: center;
         justify-content: center;
-        padding: 48px 16px 64px;
+        padding: 24px 16px;
         /* Halos de couleur discrets en fond */
         background:
           radial-gradient(circle at 15% 20%, rgb(51 92 236 / 10%), transparent 40%),
@@ -94,124 +89,22 @@
         color: transparent;
       }
       .erreur-titre { margin: 8px 0 10px; font-size: 1.5rem; font-weight: 800; }
-      .erreur-texte { margin: 0 auto 28px; max-width: 380px; color: var(--texte); line-height: 1.6; }
+      .erreur-texte { margin: 0 auto; max-width: 380px; color: var(--texte); line-height: 1.6; }
 
-      /* Boutons */
-      .erreur-boutons { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
-      .erreur-bouton {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        padding: 12px 22px;
-        border: 1px solid var(--ligne);
-        border-radius: 999px;
-        background: #fff;
-        color: var(--encre);
-        font-family: inherit;
-        font-size: 0.95rem;
-        font-weight: 700;
-        text-decoration: none;
-        cursor: pointer;
-        transition: transform 0.2s, border-color 0.2s, color 0.2s;
-      }
-      .erreur-bouton:hover { transform: translateY(-2px); border-color: var(--bleu); color: var(--bleu); }
-      .erreur-bouton.principal { border-color: var(--bleu); background: var(--bleu); color: #fff; }
-      .erreur-bouton.principal:hover { background: var(--bleu-fonce); color: #fff; }
-
-      /* Raccourcis sous la carte */
-      .erreur-raccourcis { width: min(100%, 720px); margin-top: 36px; text-align: center; }
-      .erreur-raccourcis h2 { margin: 0 0 14px; color: var(--texte); font-size: 0.95rem; font-weight: 600; }
-      .raccourcis-liste { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-      .raccourci {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        padding: 14px 16px;
-        border: 1px solid var(--ligne);
-        border-radius: 16px;
-        background: #fff;
-        color: var(--encre);
-        text-align: left;
-        text-decoration: none;
-        transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
-      }
-      .raccourci:hover { transform: translateY(-2px); border-color: var(--bleu); box-shadow: 0 12px 28px -18px rgb(30 58 138 / 45%); }
-      .raccourci i {
-        flex: none;
-        display: grid;
-        place-items: center;
-        width: 40px;
-        height: 40px;
-        border-radius: 12px;
-        background: var(--bleu-clair);
-        color: var(--bleu);
-        font-size: 1.15rem;
-      }
-      .raccourci b { display: block; font-size: 0.92rem; }
-      .raccourci small { color: var(--texte); font-size: 0.8rem; }
-
-      /* Mobile : boutons et raccourcis sur toute la largeur */
       @media (max-width: 575.98px) {
-        .erreur-carte { padding: 32px 20px 24px; border-radius: 20px; }
-        .erreur-bouton { flex: 1 1 100%; justify-content: center; }
-        .raccourcis-liste { grid-template-columns: 1fr; }
+        .erreur-carte { padding: 32px 20px; border-radius: 20px; }
       }
     </style>
   </head>
   <body>
-    {% include "partials/site_navbar.html" %}
-
     <main class="erreur-zone">
-      <!-- Carte : numéro de l'erreur, explication et boutons -->
+      <!-- Carte avec le message d'erreur uniquement -->
       <section class="erreur-carte" aria-labelledby="erreur-titre">
         <span class="erreur-icone" aria-hidden="true"><i class="bi {{ icone }}"></i></span>
         <p class="erreur-code" aria-hidden="true">{{ code }}</p>
         <h1 class="erreur-titre" id="erreur-titre">{{ titre }}</h1>
         <p class="erreur-texte">{{ texte }}</p>
-        <div class="erreur-boutons">
-          {% if erreur_serveur %}
-          <!-- 500 : on propose de recharger la page -->
-          <button type="button" class="erreur-bouton" onclick="location.reload()">
-            <i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Réessayer
-          </button>
-          {% else %}
-          <!-- 404 : retour à la page précédente (masqué s'il n'y en a pas) -->
-          <button type="button" class="erreur-bouton" id="bouton-retour" onclick="history.back()">
-            <i class="bi bi-arrow-left" aria-hidden="true"></i> Retour
-          </button>
-          {% endif %}
-          <a class="erreur-bouton principal" href="{% url 'index' %}">
-            <i class="bi bi-house-door" aria-hidden="true"></i> Accueil
-          </a>
-        </div>
       </section>
-
-      <!-- Raccourcis vers les pages les plus utilisées -->
-      <nav class="erreur-raccourcis" aria-labelledby="raccourcis-titre">
-        <h2 id="raccourcis-titre">Vous cherchiez peut-être :</h2>
-        <div class="raccourcis-liste">
-          <a class="raccourci" href="{% url 'index' %}#modules">
-            <i class="bi bi-mortarboard" aria-hidden="true"></i>
-            <span><b>Nos formations</b><small>Programmes et tarifs</small></span>
-          </a>
-          <a class="raccourci" href="{% url 'candidature-formation' %}">
-            <i class="bi bi-pencil-square" aria-hidden="true"></i>
-            <span><b>Postuler</b><small>Candidature en ligne</small></span>
-          </a>
-          <a class="raccourci" href="{% url 'connexion-etudiant' %}">
-            <i class="bi bi-person-circle" aria-hidden="true"></i>
-            <span><b>Espace étudiant</b><small>Cours et paiements</small></span>
-          </a>
-        </div>
-      </nav>
     </main>
-
-    <script>
-      // Sans page précédente (lien ouvert directement), le bouton « Retour » ne sert à rien.
-      var boutonRetour = document.getElementById("bouton-retour");
-      if (boutonRetour && history.length <= 1) {
-        boutonRetour.hidden = true;
-      }
-    </script>
   </body>
 </html>

@@ -225,7 +225,7 @@
           <div class="modal-body confirmation-body">Les candidatures seront fermées et il n’y aura plus de vague active. La vague passera en suivi : les paiements, les résultats et les candidatures en attente pourront toujours être traités.</div>
           <div class="modal-footer confirmation-footer">
             <button type="button" class="btn confirmation-cancel" data-bs-dismiss="modal">Annuler</button>
-            <form method="post">{% csrf_token %}<input type="hidden" name="action" value="desactiver" /><button type="submit" class="btn confirmation-accept">Désactiver</button></form>
+            <form method="post" action="{% url 'admin_vague_archive' vague.pk %}">{% csrf_token %}<input type="hidden" name="action" value="desactiver" /><button type="submit" class="btn confirmation-accept">Désactiver</button></form>
           </div>
         </div>
       </div>
@@ -250,7 +250,7 @@
           </div>
           <div class="modal-footer confirmation-footer">
             <button type="button" class="btn confirmation-cancel" data-bs-dismiss="modal">Annuler</button>
-            <form method="post">
+            <form method="post" action="{% url 'admin_vague_archive' vague.pk %}">
               {% csrf_token %}
               <input type="hidden" name="action" value="reactiver" />
               <input type="hidden" name="confirmer_reactivation" value="1" />
@@ -283,7 +283,7 @@
             <button type="button" class="btn confirmation-cancel" data-bs-dismiss="modal">Fermer</button>
           </div>
           {% else %}
-          <form method="post">
+          <form method="post" action="{% url 'admin_vague_archive' vague.pk %}">
             {% csrf_token %}
             <input type="hidden" name="action" value="archiver" />
             <div class="modal-body confirmation-body">
@@ -325,7 +325,7 @@
             <h2 class="confirmation-title" id="modifierDatesTitre">Modifier les dates de la formation</h2>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
           </div>
-          <form method="post">
+          <form method="post" action="{% url 'admin_vague_archive' vague.pk %}">
             {% csrf_token %}
             <input type="hidden" name="action" value="modifier_dates" />
             <div class="modal-body confirmation-body">
@@ -366,7 +366,7 @@
           </div>
           <div class="modal-footer confirmation-footer">
             <button type="button" class="btn confirmation-cancel" data-bs-dismiss="modal">Annuler</button>
-            <form method="post">{% csrf_token %}<input type="hidden" name="action" value="rouvrir" /><button type="submit" class="btn confirmation-accept">Rouvrir le suivi</button></form>
+            <form method="post" action="{% url 'admin_vague_archive' vague.pk %}">{% csrf_token %}<input type="hidden" name="action" value="rouvrir" /><button type="submit" class="btn confirmation-accept">Rouvrir le suivi</button></form>
           </div>
         </div>
       </div>
@@ -377,7 +377,7 @@
     {% if not est_archivee %}{% for c in candidatures_attente %}
     <div class="modal fade" id="candidature{{ c.pk }}" tabindex="-1" aria-labelledby="candidatureTitre{{ c.pk }}" aria-hidden="true">
       <div class="modal-dialog modal-dialog-centered modal-lg">
-        <form method="post" class="modal-content" style="border-radius: 20px; border: 0">
+        <form method="post" action="{% url 'admin_vague_archive' vague.pk %}" class="modal-content" style="border-radius: 20px; border: 0">
           {% csrf_token %}
           <input type="hidden" name="action" value="decider" />
           <input type="hidden" name="candidature" value="{{ c.pk }}" />
@@ -428,5 +428,6 @@
       });
     </script>
     <script src="{% static 'js/espace.js' %}" defer></script>
-  </body>
+      {% include "partials/form_validation_scripts.html" %}
+</body>
 </html>

@@ -34,6 +34,7 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="{% static 'css/espace.css' %}" />
+    {% include "partials/phone_input_styles.html" %}
     <style>
       .trainer-avatar-lg {
         width: 72px;
@@ -144,7 +145,7 @@
           </div>
           <div class="row g-4">
             <div class="col-xl-8">
-              <form method="post" id="formateurProfileForm" novalidate>
+              <form method="post" action="{% url 'admin_formateur_detail' formateur.pk %}" id="formateurProfileForm" novalidate>
                 {% csrf_token %}
                 <section class="s-card s-card-pad mb-4">
                   <div class="d-flex align-items-center gap-3">
@@ -179,6 +180,7 @@
                         name="prenom"
                         value="{% if form_data %}{{ form_data.prenom }}{% else %}{{ formateur.prenom }}{% endif %}"
                         placeholder="Ex. Aïcha"
+                        minlength="2"
                         required
                       />
                     </div>
@@ -190,6 +192,7 @@
                         name="nom"
                         value="{% if form_data %}{{ form_data.nom }}{% else %}{{ formateur.nom }}{% endif %}"
                         placeholder="Ex. Hounkpe"
+                        minlength="2"
                         required
                       />
                     </div>
@@ -216,10 +219,14 @@
                         id="telephone"
                         name="telephone"
                         type="tel"
+                        data-intl-phone
+                        data-phone-region-field="telephone_region"
                         value="{% if form_data %}{{ form_data.telephone }}{% else %}{{ formateur.telephone }}{% endif %}"
                         placeholder="+229 00 00 00 00"
                         required
                       />
+                      <input type="hidden" name="telephone_region" value="{% if form_data %}{{ form_data.telephone_region|default:'BJ' }}{% else %}BJ{% endif %}" />
+                      <div class="invalid-feedback" data-phone-error hidden></div>
                     </div>
                   </div>
                 </section>
@@ -452,6 +459,7 @@
     </div>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="{% static 'js/espace.js' %}" defer></script>
+    {% include "partials/phone_input_scripts.html" %}
     <script>
       const passField = document.getElementById("password_provisoire"),
         phoneField = document.getElementById("telephone"),
@@ -459,13 +467,6 @@
         firstName = document.getElementById("prenom"),
         lastName = document.getElementById("nom"),
         profileForm = document.getElementById("formateurProfileForm");
-
-      const profilePatterns = {
-        personName: /^[\p{L}\p{M}][\p{L}\p{M} '-]{1,99}$/u,
-        email: /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/,
-        phone: /^\+?[0-9][0-9\s().-]{6,18}$/,
-        password: /^(?=.*[A-Za-z])(?=.*\d).{8,}$/,
-      };
 
       function updateWhatsApp() {
         const pass = passField.value.trim(),
@@ -476,42 +477,12 @@
         document.getElementById("whatsappMessage").textContent = message;
       }
 
-      profileForm.addEventListener("submit", function (event) {
-        const errors = [];
-        const prenom = firstName.value.trim();
-        const nom = lastName.value.trim();
-        const email = emailField.value.trim();
-        const telephone = phoneField.value.trim();
-        const password = passField.value.trim();
-        const phoneDigits = telephone.replace(/\D/g, "");
-
-        if (!profilePatterns.personName.test(prenom)) {
-          errors.push("Le prénom doit contenir au moins 2 lettres; accents, espaces, apostrophes et tirets sont acceptés.");
-        }
-        if (!profilePatterns.personName.test(nom)) {
-          errors.push("Le nom doit contenir au moins 2 lettres; accents, espaces, apostrophes et tirets sont acceptés.");
-        }
-        if (!profilePatterns.email.test(email)) {
-          errors.push("Saisissez une adresse email valide.");
-        }
-        if (!profilePatterns.phone.test(telephone) || phoneDigits.length < 8 || phoneDigits.length > 15) {
-          errors.push("Le téléphone doit contenir de 8 à 15 chiffres; +, espaces, parenthèses, points et tirets sont acceptés.");
-        }
-        if (password && !profilePatterns.password.test(password)) {
-          errors.push("Le mot de passe provisoire doit contenir au moins 8 caractères, une lettre et un chiffre.");
-        }
-
-        if (errors.length) {
-          event.preventDefault();
-          window.showFeedbackModal(errors.join(" "), false);
-        }
-      });
-
       [passField, phoneField, emailField, firstName, lastName].forEach(
         function (field) {
           field.addEventListener("input", updateWhatsApp);
         },
       );
     </script>
-  </body>
+      {% include "partials/form_validation_scripts.html" %}
+</body>
 </html>

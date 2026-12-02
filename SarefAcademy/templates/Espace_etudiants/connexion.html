@@ -190,7 +190,6 @@
     <link rel="stylesheet" href="{% static 'css/site_footer.css' %}" />
   </head>
   <body>
-    {% include "partials/feedback_modal.html" %}
     {% include "partials/site_navbar.html" with nav_active="etudiant" %}
     <header class="auth-hero">
       <div class="container">
@@ -216,7 +215,7 @@
               <p class="text-secondary mb-4">
                 Connectez-vous pour reprendre votre parcours de formation.
               </p>
-              <form class="needs-validation" method="post" novalidate>
+              <form class="needs-validation" method="post" action="{% url 'connexion-etudiant' %}" novalidate>
                 {% csrf_token %}
                 {% if next %}
                 <input type="hidden" name="next" value="{{ next }}" />
@@ -247,7 +246,7 @@
                   <div class="input-group has-validation">
                     <input
                       type="password"
-                      class="form-control"
+                      class="form-control{% if erreur_connexion %} is-invalid{% endif %}"
                       id="password"
                       name="password"
                       autocomplete="current-password"
@@ -263,7 +262,7 @@
                       <i class="bi bi-eye"></i>
                     </button>
                     <div class="invalid-feedback">
-                      Saisissez au moins 8 caractères.
+                      Champ invalide.
                     </div>
                   </div>
                 </div>
@@ -305,19 +304,6 @@
     {% include "partials/site_footer.html" %}
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-      // Validation Bootstrap + affichage du mot de passe
-      document.querySelectorAll(".needs-validation").forEach((form) => {
-        form.addEventListener("submit", (e) => {
-          const email = document.getElementById("email");
-          email.setCustomValidity(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim()) ? "" : "Saisissez une adresse e-mail valide.");
-          if (!form.checkValidity()) {
-            e.preventDefault();
-            e.stopPropagation();
-            showFeedbackModal("Saisissez une adresse e-mail valide et un mot de passe correct.");
-          }
-          form.classList.add("was-validated");
-        });
-      });
       document.querySelectorAll("[data-toggle-password]").forEach((btn) => {
         btn.addEventListener("click", () => {
           const input = document.querySelector(btn.dataset.togglePassword);
@@ -329,5 +315,6 @@
         });
       });
     </script>
-  </body>
+      {% include "partials/form_validation_scripts.html" %}
+</body>
 </html>

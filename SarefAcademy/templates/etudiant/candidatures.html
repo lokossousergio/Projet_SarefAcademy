@@ -339,7 +339,6 @@
             message = "Le fichier ne doit pas dépasser 2 Mo.";
           }
           cv.setCustomValidity(message);
-          if (message) cv.reportValidity();
         });
       });
 
@@ -359,5 +358,6 @@
         });
       });
     </script>
-  </body>
+      {% include "partials/form_validation_scripts.html" %}
+</body>
 </html>

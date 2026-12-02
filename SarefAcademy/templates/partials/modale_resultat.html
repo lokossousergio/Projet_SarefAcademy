@@ -6,7 +6,7 @@
 <!-- Modale : saisir / modifier un résultat -->
           <div class="modal fade" id="res" tabindex="-1" aria-labelledby="res-t" aria-hidden="true">
             <div class="modal-dialog modal-dialog-centered modal-lg">
-              <form method="post" enctype="multipart/form-data" class="modal-content" style="border-radius: 20px; border: 0">
+              <form method="post" action="{{ request.path }}" enctype="multipart/form-data" class="modal-content" style="border-radius: 20px; border: 0">
                 {% csrf_token %}
                 <input type="hidden" name="action" value="resultat" />
                 <input type="hidden" name="vague" value="{{ vague.pk }}" />
@@ -115,3 +115,4 @@
         });
       })();
     </script>
+{% include "partials/form_validation_scripts.html" %}

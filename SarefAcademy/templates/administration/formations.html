@@ -476,6 +476,7 @@
       <div class="modal-dialog modal-dialog-centered modal-lg">
         <form
           method="post"
+          action="{% url 'admin_formations' %}"
           enctype="multipart/form-data"
           id="newFormationForm"
           class="modal-content"
@@ -498,7 +499,6 @@
             ></button>
           </div>
           <div class="modal-body">
-            <div class="alert alert-danger py-2 px-3 small rounded-3 d-none mb-3" id="modalAlertError" role="alert"></div>
             <div class="row g-3">
               <div class="col-12">
                 <label class="s-label" for="nom">Nom de la formation <span class="text-danger">*</span></label>
@@ -506,6 +506,8 @@
                   class="s-input"
                   id="nom"
                   name="nom"
+                  minlength="2"
+                  maxlength="100"
                   placeholder="Ex. Développement Web &amp; Mobile, UI/UX Design…"
                   required
                 />
@@ -609,12 +611,13 @@
         const prixInput = document.getElementById("prix");
         const modulesInput = document.getElementById("nb_modules_prevus");
         const photoInput = document.getElementById("photo");
-        const formAlert = document.getElementById("modalAlertError");
+        const formAlert = null;
 
         function clearErrors() {
           [nomInput, dureeInput, prixInput, modulesInput, photoInput].forEach(function (el) {
             if (el) {
               el.classList.remove("is-invalid");
+              el.setCustomValidity("");
               const err = document.getElementById(el.id + "-error");
               if (err) {
                 err.textContent = "";
@@ -631,9 +634,10 @@
         function setFieldError(input, message) {
           if (!input) return;
           input.classList.add("is-invalid");
+          input.setCustomValidity("invalid");
           const err = document.getElementById(input.id + "-error");
           if (err) {
-            err.textContent = message;
+            err.textContent = "Champ invalide.";
             err.classList.remove("d-none");
           }
         }
@@ -643,6 +647,7 @@
           if (!el) return;
           el.addEventListener("input", function () {
             el.classList.remove("is-invalid");
+              el.setCustomValidity("");
             const err = document.getElementById(el.id + "-error");
             if (err) {
               err.textContent = "";
@@ -661,6 +666,17 @@
             }
           });
         });
+
+        if (photoInput) {
+          photoInput.addEventListener("change", function () {
+            const file = photoInput.files && photoInput.files[0];
+            photoInput.setCustomValidity(file && (file.size > 2 * 1024 * 1024 || !file.type.startsWith("image/")) ? "invalid" : "");
+            if (photoInput.validity.valid) {
+              const error = document.getElementById("photo-error");
+              if (error) { error.textContent = ""; error.classList.add("d-none"); }
+            }
+          });
+        }
 
         form.addEventListener("submit", function (event) {
           clearErrors();
@@ -709,10 +725,12 @@
             const photo = photoInput.files[0];
             if (photo.size > 2 * 1024 * 1024) {
               const msg = "La photo de couverture ne doit pas dépasser 2 Mo.";
+              photoInput.setCustomValidity("invalid");
               erreurs.push(msg);
               setFieldError(photoInput, msg);
             } else if (!photo.type.startsWith("image/")) {
               const msg = "Le fichier sélectionné doit être une image valide.";
+              photoInput.setCustomValidity("invalid");
               erreurs.push(msg);
               setFieldError(photoInput, msg);
             }
@@ -720,10 +738,6 @@
 
           if (erreurs.length > 0) {
             event.preventDefault();
-            if (formAlert) {
-              formAlert.innerHTML = '<strong class="d-block mb-1"><i class="bi bi-exclamation-triangle-fill me-1"></i> Veuillez corriger les points suivants :</strong><ul class="mb-0 ps-3">' + erreurs.map(function(e) { return "<li>" + e + "</li>"; }).join("") + "</ul>";
-              formAlert.classList.remove("d-none");
-            }
             const firstInvalid = form.querySelector(".is-invalid");
             if (firstInvalid) {
               firstInvalid.focus();
@@ -733,5 +747,6 @@
       });
     </script>
     <script src="{% static 'js/espace.js' %}" defer></script>
-  </body>
+      {% include "partials/form_validation_scripts.html" %}
+</body>
 </html>

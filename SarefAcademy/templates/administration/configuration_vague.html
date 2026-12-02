@@ -301,34 +301,35 @@
       const confirmationModal = document.getElementById("confirmationRemplacementModal");
       const boutonConfirmation = document.getElementById("confirmerRemplacementBouton");
       let remplacementApprouve = false;
+      const nomInput = document.getElementById("nom_vague");
+      const anneeInput = document.getElementById("annee_academique");
+      const debutInput = document.getElementById("date_debut");
+      const finInput = document.getElementById("date_fin");
+
+      function validerChampsPersonnalises() {
+        const nom = nomInput.value.trim();
+        const annee = anneeInput.value.trim();
+        const anneeCorrespondance = annee.match(/^(\d{4})-(\d{4})$/);
+        const nomDuplique = nomsVagues.some(function (nomDejaUtilise) {
+          return nom && nomDejaUtilise.trim().toLocaleLowerCase("fr") === nom.toLocaleLowerCase("fr");
+        });
+        nomInput.setCustomValidity(nomDuplique ? "Nom déjà utilisé." : "");
+        anneeInput.setCustomValidity(!anneeCorrespondance || Number(anneeCorrespondance[2]) !== Number(anneeCorrespondance[1]) + 1 ? "Année invalide." : "");
+        finInput.setCustomValidity(debutInput.value && finInput.value && finInput.value < debutInput.value ? "Date invalide." : "");
+      }
+      [nomInput, anneeInput, debutInput, finInput].forEach(function (field) {
+        field.addEventListener("input", validerChampsPersonnalises);
+        field.addEventListener("change", validerChampsPersonnalises);
+      });
 
       form.addEventListener("submit", function (event) {
+        validerChampsPersonnalises();
         const nom = document.getElementById("nom_vague").value.trim();
         const annee = document.getElementById("annee_academique").value.trim();
         const debut = document.getElementById("date_debut").value;
         const fin = document.getElementById("date_fin").value;
-        const erreurs = [];
-
-        if (!nom || nom.length > 100) {
-          erreurs.push("Le nom de la vague est obligatoire et ne doit pas dépasser 100 caractères.");
-        } else if (nomsVagues.some(function (nomDejaUtilise) {
-          return nomDejaUtilise.trim().toLocaleLowerCase("fr") === nom.toLocaleLowerCase("fr");
-        })) {
-          erreurs.push("Ce nom de vague est déjà utilisé. Choisissez un autre nom.");
-        }
-        const anneeCorrespondance = annee.match(/^(\d{4})-(\d{4})$/);
-        if (!anneeCorrespondance || Number(anneeCorrespondance[2]) !== Number(anneeCorrespondance[1]) + 1) {
-          erreurs.push("L’année doit être au format AAAA-AAAA, par exemple 2026-2027.");
-        }
-        if (!debut || !fin || fin < debut) {
-          erreurs.push("La date de clôture doit être égale ou postérieure à la date d’ouverture.");
-        }
-
-        if (erreurs.length > 0) {
-          event.preventDefault();
-          window.showFeedbackModal(erreurs.join(" "), false);
-          return;
-        }
+        if (nom.length > 100) nomInput.setCustomValidity("Champ invalide.");
+        if (nomInput.validationMessage || anneeInput.validationMessage || finInput.validationMessage) return;
 
         // Demande l’accord avant de remplacer la vague déjà active.
         if (vagueActive && !remplacementApprouve) {
@@ -348,5 +349,6 @@
         bootstrap.Modal.getOrCreateInstance(confirmationModal).show();
       }
     </script>
-  </body>
+      {% include "partials/form_validation_scripts.html" %}
+</body>
 </html>

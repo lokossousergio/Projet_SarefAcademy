@@ -6,7 +6,7 @@
 <!-- Modale : enregistrer un paiement -->
           <div class="modal fade" id="paiement" tabindex="-1" aria-labelledby="paiement-t" aria-hidden="true">
             <div class="modal-dialog modal-dialog-centered modal-lg">
-              <form method="post" id="formPaiement" class="modal-content" style="border-radius: 20px; border: 0">
+              <form method="post" action="{{ request.path }}" id="formPaiement" class="modal-content" style="border-radius: 20px; border: 0">
                 {% csrf_token %}
                 <!-- Identifiant unique du formulaire : évite un double enregistrement -->
                 <input type="hidden" name="jeton" value="{{ jeton }}" />
@@ -106,3 +106,4 @@
         });
       })();
     </script>
+{% include "partials/form_validation_scripts.html" %}

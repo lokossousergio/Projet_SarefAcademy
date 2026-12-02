@@ -447,7 +447,7 @@
               </div>
 
               <!-- Formulaire de réinitialisation -->
-              <form method="post" class="needs-validation" id="resetForm" novalidate>
+              <form method="post" action="{% url 'verifier_code_etudiant' %}" class="needs-validation" id="resetForm" novalidate>
                 {% csrf_token %}
 
                 <!-- Champ Code -->
@@ -639,6 +639,7 @@
       // Nettoie l'entrée du code pour ne conserver que les chiffres (gère aussi le collage de texte)
       codeInput.addEventListener("input", function () {
         this.value = this.value.replace(/\D/g, "").slice(0, 6);
+        validerChamps();
       });
 
       // Toggle affichage mot de passe
@@ -667,6 +668,7 @@
         toggleRule(ruleNumber, hasNumber);
 
         checkMatch();
+        validerChamps();
       }
 
       function toggleRule(el, valid) {
@@ -682,6 +684,7 @@
       }
 
       function checkMatch() {
+        pass2Input.setCustomValidity(pass2Input.value && passInput.value !== pass2Input.value ? "invalid" : "");
         if (!pass2Input.value) {
           matchFeedback.className = "match-feedback";
           matchFeedback.textContent = "";
@@ -697,6 +700,11 @@
         }
       }
 
+      function validerChamps() {
+        codeInput.setCustomValidity(codeInput.value && !/^[0-9]{6}$/.test(codeInput.value.trim()) ? "invalid" : "");
+        passInput.setCustomValidity(passInput.value && !/^(?=.*[A-Za-z])(?=.*\d).{8,}$/.test(passInput.value) ? "invalid" : "");
+      }
+
       passInput.addEventListener("input", updateRules);
       pass2Input.addEventListener("input", checkMatch);
 
@@ -706,27 +714,14 @@
         const passValid = /^(?=.*[A-Za-z])(?=.*\d).{8,}$/.test(passInput.value);
         const matchValid = passInput.value === pass2Input.value && passInput.value !== "";
 
-        codeInput.setCustomValidity(codeValid ? "" : "Le code doit comporter 6 chiffres.");
-        passInput.setCustomValidity(passValid ? "" : "Le mot de passe doit comporter au moins 8 caractères, une lettre et un chiffre.");
-        pass2Input.setCustomValidity(matchValid ? "" : "Les mots de passe ne correspondent pas.");
+        validerChamps();
+        checkMatch();
 
         if (!form.checkValidity() || !codeValid || !passValid || !matchValid) {
           event.preventDefault();
           event.stopPropagation();
           form.classList.add("was-validated");
 
-          let errorMessage = "Vérifiez les informations saisies.";
-          if (!codeValid) {
-            errorMessage = "Veuillez saisir le code à 6 chiffres reçu par e-mail.";
-          } else if (!passValid) {
-            errorMessage = "Le mot de passe doit comporter au moins 8 caractères, une lettre et un chiffre.";
-          } else if (!matchValid) {
-            errorMessage = "Les deux mots de passe ne correspondent pas.";
-          }
-
-          if (typeof showFeedbackModal === "function") {
-            showFeedbackModal(errorMessage, "warning");
-          }
         } else {
           // État de chargement
           submitBtn.disabled = true;
@@ -737,5 +732,6 @@
         }
       });
     </script>
-  </body>
+      {% include "partials/form_validation_scripts.html" %}
+</body>
 </html>

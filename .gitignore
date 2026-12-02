@@ -3,6 +3,7 @@
 db.sqlite3
 media/
 uploads/
+/candidatures/
 __pycache__/
 *.log
 settings.py

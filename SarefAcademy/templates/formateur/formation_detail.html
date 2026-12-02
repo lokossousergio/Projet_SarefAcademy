@@ -262,7 +262,7 @@
           <div class="modal fade" id="newModuleModal" tabindex="-1" aria-labelledby="newModuleModalTitle" aria-hidden="true">
             <div class="modal-dialog modal-dialog-centered module-modal-dialog">
               <div class="modal-content module-modal-content border-0">
-                <form method="post">
+                <form method="post" action="{% url 'formateur_formation_detail' formation.pk %}">
                   {% csrf_token %}
                   <input type="hidden" name="action" value="ajouter_module" />
                   <div class="modal-header module-modal-header">
@@ -302,7 +302,7 @@
           <div class="modal fade" id="modifierModule" tabindex="-1" aria-labelledby="modifierModuleTitle" aria-hidden="true">
             <div class="modal-dialog modal-dialog-centered module-modal-dialog">
               <div class="modal-content module-modal-content border-0">
-                <form method="post">
+                <form method="post" action="{% url 'formateur_formation_detail' formation.pk %}">
                   {% csrf_token %}
                   <input type="hidden" name="action" value="modifier_module" />
                   <input type="hidden" name="module_id" id="edit-module-id" />
@@ -349,7 +349,7 @@
           <div class="modal fade" id="chapitre" tabindex="-1" aria-labelledby="chapitreTitle" aria-hidden="true">
             <div class="modal-dialog modal-dialog-centered module-modal-dialog">
               <div class="modal-content module-modal-content border-0">
-                <form method="post" enctype="multipart/form-data">
+                <form method="post" action="{% url 'formateur_formation_detail' formation.pk %}" enctype="multipart/form-data">
                   {% csrf_token %}
                   <input type="hidden" name="action" value="ajouter_chapitre" />
                   <div class="modal-header module-modal-header">
@@ -401,7 +401,7 @@
           <!-- MODALE CONFIRMATION DE SUPPRESSION -->
           <div class="modal fade" id="deleteContentModal" tabindex="-1" aria-labelledby="deleteContentTitle" aria-hidden="true">
             <div class="modal-dialog modal-dialog-centered">
-              <form method="post" class="modal-content border-0 rounded-4">
+              <form method="post" action="{% url 'formateur_formation_detail' formation.pk %}" class="modal-content border-0 rounded-4">
                 {% csrf_token %}
                 <input type="hidden" name="action" id="delete-content-action" />
                 <input type="hidden" name="module_id" id="delete-content-module-id" />
@@ -476,5 +476,6 @@
       }
     </script>
     <script src="{% static 'js/espace.js' %}" defer></script>
-  </body>
+      {% include "partials/form_validation_scripts.html" %}
+</body>
 </html>

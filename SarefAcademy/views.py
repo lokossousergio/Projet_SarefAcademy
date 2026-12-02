@@ -56,6 +56,7 @@ from django.utils.crypto import constant_time_compare, salted_hmac
 from django.utils.http import url_has_allowed_host_and_scheme
 
 from .emails import EnvoiEmailErreur, envoyer_email
+from .phone_numbers import normaliser_telephone
 from .models import (
     Admin,
     Archive,
@@ -685,6 +686,16 @@ def Journalisme_web(request):
 
 
 def bourse_de_formation(request):
+    if request.method == "POST":
+        telephone = request.POST.get("whatsapp", "").strip()
+        _, erreur = normaliser_telephone(telephone, request.POST.get("whatsapp_region", "BJ"))
+        if not telephone:
+            erreur = "Saisissez votre numéro WhatsApp."
+        if erreur:
+            return render(request, "bourse_de_formation.html", {
+                "erreur_telephone": True,
+                "form_source": request.POST.get("form_source", "application_haut"),
+            }, status=400)
     return render(request, "bourse_de_formation.html")
 
 
@@ -693,6 +704,13 @@ def inscription_valide(request):
 
 
 def tunel(request):
+    if request.method == "POST":
+        telephone = request.POST.get("whatsapp", "").strip()
+        _, erreur = normaliser_telephone(telephone, request.POST.get("whatsapp_region", "BJ"))
+        if not telephone:
+            erreur = "Saisissez votre numéro WhatsApp."
+        if erreur:
+            return render(request, "tunel.html", {"erreur_telephone": True}, status=400)
     return render(request, "tunel.html")
 
 
@@ -815,6 +833,14 @@ def _erreurs_candidature(request, donnees, formation, etudiant):
                     erreurs.append("Cette adresse e-mail possède déjà un compte. Connectez-vous pour candidater.")
             except ValidationError:
                 erreurs.append("Saisissez une adresse e-mail valide.")
+        if donnees["telephone"]:
+            telephone, erreur_telephone = normaliser_telephone(
+                donnees["telephone"], donnees.get("telephone_region")
+            )
+            if erreur_telephone:
+                erreurs.append(erreur_telephone)
+            else:
+                donnees["telephone"] = telephone
         mot_de_passe = request.POST.get("password", "")
         if not mot_de_passe_valide(mot_de_passe):
             erreurs.append("Le mot de passe doit contenir au moins 8 caractères, une lettre et un chiffre.")
@@ -874,6 +900,7 @@ def _envoyer_candidature(request, etudiant):
         "prenom": request.POST.get("prenom", "").strip(),
         "email": request.POST.get("email", "").strip().lower(),
         "telephone": request.POST.get("telephone", "").strip(),
+        "telephone_region": request.POST.get("telephone_region", "BJ").strip(),
     }
     formation_id = _lire_entier(donnees["formation"])
     formation = Formation.objects.filter(pk=formation_id, statut="active").first() if formation_id else None
@@ -986,6 +1013,7 @@ def _connecter_etudiant(request, etudiant):
 def connexion_etudiant(request):
     """Connexion d'un étudiant avec son e-mail et son mot de passe."""
     lien_retour = _lien_next(request)
+    erreur_connexion = False
     if request.session.get(SESSION_ETUDIANT_ID):
         return redirect(lien_retour or "etudiant_dashboard")
 
@@ -997,9 +1025,9 @@ def connexion_etudiant(request):
             _connecter_etudiant(request, etudiant)
             messages.success(request, f"Connexion réussie. Bon retour, {etudiant.prenom} !")
             return redirect(lien_retour or "etudiant_dashboard")
-        messages.error(request, "Adresse e-mail ou mot de passe incorrect.")
+        erreur_connexion = True
 
-    return render(request, "Espace_etudiants/connexion.html", {"next": lien_retour})
+    return render(request, "Espace_etudiants/connexion.html", {"next": lien_retour, "erreur_connexion": erreur_connexion})
 
 
 def inscription_etudiant(request):
@@ -1011,7 +1039,13 @@ def inscription_etudiant(request):
     if request.method == "POST":
         email = request.POST.get("email", "").strip().lower()
         mot_de_passe = request.POST.get("password", "")
-        if Etudiants.actifs.filter(email__iexact=email).exists():
+        telephone_saisi = request.POST.get("telephone", "").strip()
+        telephone, erreur_telephone = normaliser_telephone(
+            telephone_saisi, request.POST.get("telephone_region", "BJ")
+        )
+        if erreur_telephone:
+            messages.error(request, erreur_telephone)
+        elif Etudiants.actifs.filter(email__iexact=email).exists():
             messages.error(request, "Cette adresse e-mail est déjà utilisée.")
         elif not mot_de_passe_valide(mot_de_passe):
             messages.error(request, "Le mot de passe doit contenir au moins 8 caractères, une lettre et un chiffre.")
@@ -1023,7 +1057,7 @@ def inscription_etudiant(request):
                         nom=request.POST.get("nom", "").strip(),
                         prenom=request.POST.get("prenom", "").strip(),
                         email=email,
-                        telephone=request.POST.get("telephone", "").strip(),
+                        telephone=telephone,
                         niveau_etudes=request.POST.get("niveau_etudes", "").strip() or "Non renseigné",
                         mot_de_passe=make_password(mot_de_passe),
                     )
@@ -1663,11 +1697,16 @@ def _profil_modifier_infos(request, etudiant):
     nom = request.POST.get("nom", "").strip()
     prenom = request.POST.get("prenom", "").strip()
     photo = request.FILES.get("photo")
+    telephone, erreur_telephone = normaliser_telephone(
+        request.POST.get("telephone", ""), request.POST.get("telephone_region", "BJ")
+    )
     erreurs = []
     if not nom:
         erreurs.append("Le nom est obligatoire.")
     if not prenom:
         erreurs.append("Le prénom est obligatoire.")
+    if erreur_telephone:
+        erreurs.append(erreur_telephone)
     if photo:
         erreur = _erreur_image(photo, "La photo")
         if erreur:
@@ -1678,7 +1717,7 @@ def _profil_modifier_infos(request, etudiant):
 
     etudiant.nom = nom
     etudiant.prenom = prenom
-    etudiant.telephone = request.POST.get("telephone", "").strip()
+    etudiant.telephone = telephone
     niveau = request.POST.get("niveau_etudes", "").strip()
     if niveau:  # sans nouveau choix, on garde le niveau déjà enregistré
         etudiant.niveau_etudes = niveau
@@ -2959,12 +2998,15 @@ def _creer_formateur(request):
         "nom": request.POST.get("nom", "").strip(),
         "email": request.POST.get("email", "").strip().lower(),
         "telephone": request.POST.get("telephone", "").strip(),
+        "telephone_region": request.POST.get("telephone_region", "BJ").strip(),
         "formation": request.POST.get("formations", "").strip(),
     }
     mot_de_passe = request.POST.get("password", "").strip()
     formation_id = _lire_entier(donnees["formation"])
     formation = Formation.objects.filter(pk=formation_id).first() if formation_id else None
-    nb_chiffres = len([c for c in donnees["telephone"] if c.isdigit()])
+    telephone, erreur_telephone = normaliser_telephone(
+        donnees["telephone"], donnees["telephone_region"]
+    )
 
     erreurs = []
     if not all([donnees["prenom"], donnees["nom"], donnees["email"], donnees["telephone"], mot_de_passe]):
@@ -2975,10 +3017,8 @@ def _creer_formateur(request):
         validate_email(donnees["email"])
     except ValidationError:
         erreurs.append("Saisissez une adresse email valide.")
-    # Numéro international : commence par « + » ou « 00 », de 8 à 15 chiffres.
-    format_ok = re.fullmatch(r"(\+|00)[0-9\s().-]+", donnees["telephone"])
-    if not format_ok or not 8 <= nb_chiffres <= 15:
-        erreurs.append("Saisissez un numéro international valide avec son indicatif, par exemple +229.")
+    if erreur_telephone:
+        erreurs.append(erreur_telephone)
     if not mot_de_passe_valide(mot_de_passe):
         erreurs.append("Le mot de passe doit contenir au moins 8 caractères, une lettre et un chiffre.")
     if formation is None:
@@ -2997,7 +3037,7 @@ def _creer_formateur(request):
             )
             formateur = Formateurs.objects.create(
                 prenom=donnees["prenom"], nom=donnees["nom"], email=donnees["email"],
-                telephone=donnees["telephone"], actif=True, doit_changer_mot_de_passe=True, user=user,
+                telephone=telephone, actif=True, doit_changer_mot_de_passe=True, user=user,
             )
             formateur.formations.add(formation)
     except IntegrityError:
@@ -3058,9 +3098,13 @@ def _modifier_formateur(request, formateur):
         "nom": request.POST.get("nom", "").strip(),
         "email": request.POST.get("email", "").strip().lower(),
         "telephone": request.POST.get("telephone", "").strip(),
+        "telephone_region": request.POST.get("telephone_region", "BJ").strip(),
         "formations": request.POST.getlist("formations"),
         "actif": request.POST.get("actif") == "1",
     }
+    telephone, erreur_telephone = normaliser_telephone(
+        donnees["telephone"], donnees["telephone_region"]
+    )
     mot_de_passe = request.POST.get("password_provisoire", "").strip()
     # Saisie gardée pour réafficher le formulaire en cas d'erreur.
     request.session[f"formateur_profile_data_{pk}"] = donnees
@@ -3071,6 +3115,9 @@ def _modifier_formateur(request, formateur):
 
     if not all([donnees["prenom"], donnees["nom"], donnees["email"], donnees["telephone"]]):
         messages.error(request, "Le prénom, le nom, l’adresse email et le téléphone sont obligatoires.")
+        return
+    if erreur_telephone:
+        messages.error(request, erreur_telephone)
         return
     try:
         validate_email(donnees["email"])
@@ -3092,7 +3139,7 @@ def _modifier_formateur(request, formateur):
             formateur.prenom = donnees["prenom"]
             formateur.nom = donnees["nom"]
             formateur.email = donnees["email"]
-            formateur.telephone = donnees["telephone"]
+            formateur.telephone = telephone
             formateur.actif = donnees["actif"]
             if mot_de_passe:
                 formateur.doit_changer_mot_de_passe = True

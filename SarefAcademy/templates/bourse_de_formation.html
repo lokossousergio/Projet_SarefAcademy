@@ -26,10 +26,7 @@
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
       rel="stylesheet"
     />
-    <link
-      rel="stylesheet"
-      href="https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/css/intlTelInput.css"
-    />
+    {% include "partials/phone_input_styles.html" %}
     <link rel="stylesheet" href="{% static 'css/bourse_de_formation.css' %}" />
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <!-- Facebook Pixel Code -->
@@ -209,6 +206,7 @@
             action="{% url 'bourse-de-formation' %}"
           >
             {% csrf_token %}
+            <input type="hidden" name="form_source" value="application_haut" />
             <div class="mb-3">
               <label class="small text-uppercase mb-1" style="opacity: 0.8">
                 Nom et prénom *
@@ -250,12 +248,14 @@
                 name="whatsapp"
                 id="whatsapp"
                 class="form-control form-input-saref js-whatsapp"
+                data-intl-phone
+                data-phone-region-field="whatsapp_region"
+                data-phone-value-field="number"
                 required
               />
+              <input type="hidden" name="whatsapp_region" value="BJ" />
               <input type="hidden" name="number" class="js-whatsapp-e164" />
-              <div class="invalid-feedback">
-                Entrez un numéro WhatsApp valide.
-              </div>
+              <div class="invalid-feedback" data-phone-error {% if not erreur_telephone or form_source != 'application_haut' %}hidden{% endif %}>{% if erreur_telephone and form_source == 'application_haut' %}Champ invalide.{% endif %}</div>
             </div>
             <div class="mb-3">
               <label class="small text-uppercase mb-1" style="opacity: 0.8">
@@ -745,6 +745,7 @@
             action="{% url 'bourse-de-formation' %}"
           >
             {% csrf_token %}
+            <input type="hidden" name="form_source" value="application_bas" />
             <div class="mb-3">
               <label class="small text-uppercase mb-1" style="opacity: 0.8">
                 Nom et prénom *
@@ -786,12 +787,14 @@
                 name="whatsapp"
                 id="whatsapp"
                 class="form-control form-input-saref js-whatsapp"
+                data-intl-phone
+                data-phone-region-field="whatsapp_region"
+                data-phone-value-field="number"
                 required
               />
+              <input type="hidden" name="whatsapp_region" value="BJ" />
               <input type="hidden" name="number" class="js-whatsapp-e164" />
-              <div class="invalid-feedback">
-                Entrez un numéro WhatsApp valide.
-              </div>
+              <div class="invalid-feedback" data-phone-error {% if not erreur_telephone or form_source != 'application_bas' %}hidden{% endif %}>{% if erreur_telephone and form_source == 'application_bas' %}Champ invalide.{% endif %}</div>
             </div>
             <div class="mb-3">
               <label class="small text-uppercase mb-1" style="opacity: 0.8">
@@ -880,36 +883,8 @@
     </section>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
   <script src="{% static 'js/bouton_chargement.js' %}" defer></script>
-  </body>
-</html>
-<script src="https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/js/intlTelInput.min.js"></script>
+  {% include "partials/phone_input_scripts.html" %}
 <script>
-  const paysAfricains = [
-    "bj", // Bénin
-    "bf", // Burkina Faso
-    "bi", // Burundi
-    "cm", // Cameroun
-    "cf", // République centrafricaine
-    "td", // Tchad
-    "km", // Comores
-    "cg", // Congo
-    "cd", // RDC
-    "ci", // Côte d'Ivoire
-    "dj", // Djibouti
-    "ga", // Gabon
-    "gn", // Guinée
-    "gq", // Guinée équatoriale
-    "mg", // Madagascar
-    "ml", // Mali
-    "ne", // Niger
-    "rw", // Rwanda
-    "sn", // Sénégal
-    "sc", // Seychelles
-    "tg", // Togo
-  ];
-
-  const telephoneInstances = new WeakMap();
-
   const regexNom = /^[A-Za-zÀ-ÿ' -]{2,80}$/;
   const regexEmail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -921,22 +896,9 @@
   document.querySelectorAll(".js-application-form").forEach((formulaire) => {
     const nom = formulaire.querySelector(".js-fullname");
     const email = formulaire.querySelector(".js-email");
-    const whatsapp = formulaire.querySelector(".js-whatsapp");
     const niveau = formulaire.querySelector(".js-study-level");
-    const whatsappInternational = formulaire.querySelector(".js-whatsapp-e164");
     const spinner = formulaire.querySelector(".spinner-border");
     const reason = formulaire.querySelector(".js-reason");
-
-    const telephone = window.intlTelInput(whatsapp, {
-      initialCountry: "bj",
-      onlyCountries: paysAfricains,
-      separateDialCode: true,
-      nationalMode: true,
-      loadUtils: () =>
-        import("https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/js/utils.js"),
-    });
-
-    telephoneInstances.set(whatsapp, telephone);
 
     function validerNom() {
       const valide = regexNom.test(nom.value.trim());
@@ -947,12 +909,6 @@
     function validerEmail() {
       const valide = regexEmail.test(email.value.trim());
       afficherEtat(email, valide);
-      return valide;
-    }
-
-    function validerWhatsApp() {
-      const valide = whatsapp.value.trim() !== "" && telephone.isValidNumber();
-      afficherEtat(whatsapp, valide);
       return valide;
     }
 
@@ -970,7 +926,6 @@
 
     nom.addEventListener("input", validerNom);
     email.addEventListener("input", validerEmail);
-    whatsapp.addEventListener("blur", validerWhatsApp);
     niveau.addEventListener("change", validerNiveau);
     reason.addEventListener("input", validerReason);
 
@@ -978,7 +933,6 @@
       const formulaireValide =
         validerNom() &&
         validerEmail() &&
-        validerWhatsApp() &&
         validerNiveau() &&
         validerReason();
 
@@ -991,8 +945,6 @@
         spinner.style.display = "inline-block";
       }
 
-      // Numéro propre à envoyer au serveur : +22997000000
-      whatsappInternational.value = telephone.getNumber();
     });
   });
 </script>
@@ -1588,3 +1540,6 @@
     });
   });
 </script>
+    {% include "partials/form_validation_scripts.html" %}
+</body>
+</html>

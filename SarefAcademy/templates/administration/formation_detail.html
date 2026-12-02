@@ -278,6 +278,7 @@
                       </a>
                       <form
                         method="post"
+                        action="{% url 'admin_formation_detail' pk=formation.pk %}"
                         class="ms-auto d-flex align-items-center gap-2"
                       >
                         <input type="hidden" name="module" value="1" />
@@ -433,6 +434,7 @@
                       </a>
                       <form
                         method="post"
+                        action="{% url 'admin_formation_detail' pk=formation.pk %}"
                         class="ms-auto d-flex align-items-center gap-2"
                       >
                         <input type="hidden" name="module" value="2" />
@@ -568,6 +570,7 @@
                       </a>
                       <form
                         method="post"
+                        action="{% url 'admin_formation_detail' pk=formation.pk %}"
                         class="ms-auto d-flex align-items-center gap-2"
                       >
                         <input type="hidden" name="module" value="3" />
@@ -703,6 +706,7 @@
                       </a>
                       <form
                         method="post"
+                        action="{% url 'admin_formation_detail' pk=formation.pk %}"
                         class="ms-auto d-flex align-items-center gap-2"
                       >
                         <input type="hidden" name="module" value="4" />
@@ -836,6 +840,7 @@
                       </a>
                       <form
                         method="post"
+                        action="{% url 'admin_formation_detail' pk=formation.pk %}"
                         class="ms-auto d-flex align-items-center gap-2"
                       >
                         <input type="hidden" name="module" value="5" />
@@ -940,6 +945,7 @@
                       </a>
                       <form
                         method="post"
+                        action="{% url 'admin_formation_detail' pk=formation.pk %}"
                         class="ms-auto d-flex align-items-center gap-2"
                       >
                         <input type="hidden" name="module" value="6" />
@@ -1039,6 +1045,7 @@
                       </a>
                       <form
                         method="post"
+                        action="{% url 'admin_formation_detail' pk=formation.pk %}"
                         class="ms-auto d-flex align-items-center gap-2"
                       >
                         <input type="hidden" name="module" value="7" />
@@ -1140,6 +1147,7 @@
                       </a>
                       <form
                         method="post"
+                        action="{% url 'admin_formation_detail' pk=formation.pk %}"
                         class="ms-auto d-flex align-items-center gap-2"
                       >
                         <input type="hidden" name="module" value="8" />
@@ -1241,6 +1249,7 @@
                       </a>
                       <form
                         method="post"
+                        action="{% url 'admin_formation_detail' pk=formation.pk %}"
                         class="ms-auto d-flex align-items-center gap-2"
                       >
                         <input type="hidden" name="module" value="9" />
@@ -1342,6 +1351,7 @@
                       </a>
                       <form
                         method="post"
+                        action="{% url 'admin_formation_detail' pk=formation.pk %}"
                         class="ms-auto d-flex align-items-center gap-2"
                       >
                         <input type="hidden" name="module" value="10" />
@@ -1438,6 +1448,7 @@
             <div class="modal-dialog modal-dialog-centered modal-lg">
               <form
                 method="post"
+                action="{% url 'admin_formation_detail' pk=formation.pk %}"
                 enctype="multipart/form-data"
                 class="modal-content"
                 style="border-radius: 20px; border: 0"
@@ -1563,6 +1574,7 @@
             <div class="modal-dialog modal-dialog-centered module-modal-dialog">
               <form
                 method="post"
+                action="{% url 'admin_formation_detail' pk=formation.pk %}"
                 class="modal-content module-modal-content"
               >
                 {% csrf_token %}
@@ -1655,6 +1667,7 @@
             <div class="modal-dialog modal-dialog-centered modal-lg">
               <form
                 method="post"
+                action="{% url 'admin_formation_detail' pk=formation.pk %}"
                 class="modal-content"
                 style="border-radius: 20px; border: 0"
               >
@@ -1757,6 +1770,7 @@
             <div class="modal-dialog modal-dialog-centered modal-lg">
               <form
                 method="post"
+                action="{% url 'admin_formation_detail' pk=formation.pk %}"
                 enctype="multipart/form-data"
                 class="modal-content border-0 rounded-4"
               >
@@ -1927,7 +1941,7 @@
             aria-hidden="true"
           >
             <div class="modal-dialog modal-dialog-centered">
-              <form method="post" class="modal-content border-0 rounded-4">
+              <form method="post" action="{% url 'admin_formation_detail' pk=formation.pk %}" class="modal-content border-0 rounded-4">
                 {% csrf_token %}
                 <input type="hidden" name="action" id="delete-content-action" />
                 <input type="hidden" name="module_id" id="delete-content-module-id" />
@@ -2020,5 +2034,6 @@
 
     </script>
     <script src="/static/js/espace.js" defer></script>
-  </body>
+      {% include "partials/form_validation_scripts.html" %}
+</body>
 </html>

@@ -26,6 +26,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
     <link rel="stylesheet" href="{% static 'css/site_navbar.css' %}" />
     <link rel="stylesheet" href="{% static 'css/site_footer.css' %}" />
+    {% include "partials/phone_input_styles.html" %}
   </head>
   <body>
     {% include "partials/site_navbar.html" %}
@@ -350,7 +351,7 @@
             </div>
           </div>
           <div class="insc-right">
-            <form method="post" action="">
+            <form method="post" action="{% url 'tunel' %}">
               {% csrf_token %}
               <div class="field-row">
                 <div class="field">
@@ -369,9 +370,13 @@
                     id="tel"
                     name="whatsapp"
                     type="tel"
+                    data-intl-phone
+                    data-phone-region-field="whatsapp_region"
                     required
                     placeholder="Votre numéro WhatsApp"
                   />
+                  <input type="hidden" name="whatsapp_region" value="BJ" />
+                  <div class="invalid-feedback" data-phone-error {% if not erreur_telephone %}hidden{% endif %}>{% if erreur_telephone %}Champ invalide.{% endif %}</div>
                 </div>
               </div>
               <div class="field">
@@ -533,6 +538,8 @@
         const timer = setInterval(updateCountdown, 1000);
       }
     </script>
-  </body>
+    {% include "partials/phone_input_scripts.html" %}
+      {% include "partials/form_validation_scripts.html" %}
+</body>
 </html>
 <!-- jjjjj: -->

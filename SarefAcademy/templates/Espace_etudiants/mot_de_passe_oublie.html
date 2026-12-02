@@ -334,7 +334,7 @@
               </p>
 
               <!-- Formulaire de demande -->
-              <form method="post" class="needs-validation" id="emailForm" novalidate>
+              <form method="post" action="{% url 'mot-de-passe-oublie' %}" class="needs-validation" id="emailForm" novalidate>
                 {% csrf_token %}
 
                 <div class="mb-4">
@@ -407,14 +407,7 @@
         const isValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim());
         email.setCustomValidity(isValid ? "" : "Adresse e-mail invalide.");
 
-        if (!emailForm.checkValidity()) {
-          event.preventDefault();
-          event.stopPropagation();
-          emailForm.classList.add("was-validated");
-          if (typeof showFeedbackModal === "function") {
-            showFeedbackModal("Veuillez saisir une adresse e-mail valide.", "warning");
-          }
-        } else {
+        if (isValid) {
           // Effet de chargement
           submitBtn.disabled = true;
           submitBtn.innerHTML = `
@@ -424,5 +417,6 @@
         }
       });
     </script>
-  </body>
+      {% include "partials/form_validation_scripts.html" %}
+</body>
 </html>

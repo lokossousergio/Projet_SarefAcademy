@@ -20,16 +20,20 @@
         avec des parcours pratiques et certifiants pour propulser votre
         carrière professionnelle.
       </p>
+      <p class="sfoot-contact" style="display:grid;gap:.35rem;margin-top:.75rem">
+        <a href="tel:+2290154150530" style="color:#cbd5e1">+229 01 54 15 05 30</a>
+        <a href="mailto:sarefacademy@gmail.com" style="color:#cbd5e1">sarefacademy@gmail.com</a>
+      </p>
     </div>
 
     <div class="sfoot-news">
       <h2>Abonnez-vous à notre newsletter</h2>
       <p>Recevez les actualités de Saref Academy et nos nouvelles formations directement par email.</p>
-      <form class="sfoot-news-form" onsubmit="return false;">
+      <div class="sfoot-news-form">
         <label class="sfoot-sr" for="sfootEmail">Votre adresse email</label>
         <input id="sfootEmail" type="email" name="email" placeholder="Email" autocomplete="email" required />
-        <button type="submit">S’abonner</button>
-      </form>
+        <button type="button">S’abonner</button>
+      </div>
       <label class="sfoot-consent">
         <input type="checkbox" required />
         <span>J’accepte de recevoir des emails d’information et d’actualité.</span>
@@ -71,3 +75,4 @@
     </div>
   </div>
 </footer>
+{% include "partials/form_validation_scripts.html" %}

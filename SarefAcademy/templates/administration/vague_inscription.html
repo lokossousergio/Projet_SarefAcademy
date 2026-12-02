@@ -280,7 +280,7 @@
             <h2 class="confirmation-title" id="modifierPrixTitre">Corriger le prix de cette inscription</h2>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
           </div>
-          <form method="post">
+          <form method="post" action="{% url 'admin_vague_inscription' vague.pk candidat.pk %}">
             {% csrf_token %}
             <input type="hidden" name="action" value="modifier_prix" />
             <div class="modal-body confirmation-body">
@@ -306,7 +306,7 @@
             <h2 class="confirmation-title" id="annulerPaiementTitre{{ paiement.pk }}">Annuler le paiement de {{ paiement.montant|floatformat:"0g" }} FCFA ?</h2>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
           </div>
-          <form method="post">
+          <form method="post" action="{% url 'admin_vague_inscription' vague.pk candidat.pk %}">
             {% csrf_token %}
             <input type="hidden" name="action" value="annuler_paiement" />
             <input type="hidden" name="paiement" value="{{ paiement.pk }}" />
@@ -328,5 +328,6 @@
     {% include "partials/modale_paiement.html" %}
     {% include "partials/modale_resultat.html" %}
     <script src="{% static 'js/espace.js' %}" defer></script>
-  </body>
+      {% include "partials/form_validation_scripts.html" %}
+</body>
 </html>
