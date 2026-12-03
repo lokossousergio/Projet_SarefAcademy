@@ -1,0 +1,6 @@
+{% autoescape off %}{{ titre }}
+----------------------------------------
+{% for libelle, valeur in lignes %}{{ libelle }} : {{ valeur }}
+{% endfor %}----------------------------------------
+Demande reçue depuis le site Saref Academy. Répondez au candidat sur WhatsApp ou par e-mail.
+{% endautoescape %}

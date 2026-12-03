@@ -1,6 +1,7 @@
 document.addEventListener("DOMContentLoaded", () => {
   const form = document.querySelector(".application-form");
-  if (!form) return;
+  // Pas de formulaire en étapes (ex. toutes les formations déjà choisies) : rien à faire.
+  if (!form || !form.querySelector("[data-next]")) return;
 
   const steps = [...form.querySelectorAll(".form-step")];
   const indicators = [...document.querySelectorAll("[data-step-indicator]")];
@@ -31,49 +32,29 @@ document.addEventListener("DOMContentLoaded", () => {
     finish.hidden = currentStep !== steps.length - 1;
   };
 
+  // Téléphone (intl-tel-input) : vérifié ici, car il est dans une étape et
+  // qu'à l'envoi final son message serait caché dans une étape masquée.
+  const telephoneValide = (field) => {
+    const valeur = field.value.trim();
+    const instance = field._intlPhoneInstance;
+    const utils = window.intlTelInput && window.intlTelInput.utils;
+    const valide = valeur ? !(instance && utils) || instance.isValidNumber() : !field.required;
+    if (!valide) field.dispatchEvent(new Event("blur")); // phone_input.js affiche le message
+    return valide;
+  };
+
+  // Vérifie les champs d'une étape. Les règles (format, CV en PDF de 2 Mo
+  // maximum, confirmation du mot de passe...) sont celles de form_validation.js :
+  // le message précis s'affiche sous le champ, et il disparaît dès que la
+  // saisie est corrigée (ex. un nouveau CV plus léger).
   const validateStep = (index) => {
-    for (const field of steps[index].querySelectorAll(
-      "input, textarea, select",
-    )) {
-      if (field.required && !field.checkValidity()) {
-        field.reportValidity();
-        return false;
-      }
-      if (field.type === "file") {
-        if (field.files.length > 1) {
-          field.setCustomValidity("Ajoutez un seul CV.");
-          field.reportValidity();
-          return false;
-        }
-        const file = field.files[0];
-        const isPdf =
-          !file ||
-          file.type === "application/pdf" ||
-          file.name.toLowerCase().endsWith(".pdf");
-        field.setCustomValidity(
-          file && !isPdf ? "Veuillez choisir un fichier PDF." : "",
-        );
-        if (file && !isPdf) {
-          field.reportValidity();
-          return false;
-        }
-        if (file && file.size > 2 * 1024 * 1024) {
-          field.setCustomValidity("Le fichier ne doit pas dépasser 2 Mo.");
-          field.reportValidity();
-          return false;
-        }
-      }
-    }
-    const password = form.elements.password;
-    const passwordConfirmation = form.elements.password_confirmation;
-    if (password && passwordConfirmation && index === steps.length - 1) {
-      passwordConfirmation.setCustomValidity(
-        password.value === passwordConfirmation.value
-          ? ""
-          : "Les deux mots de passe ne correspondent pas.",
-      );
-      if (!passwordConfirmation.checkValidity()) {
-        passwordConfirmation.reportValidity();
+    for (const field of steps[index].querySelectorAll("input, textarea, select")) {
+      const valide = field.matches("[data-intl-phone]")
+        ? telephoneValide(field)
+        : window.validerChamp ? window.validerChamp(field) : field.checkValidity();
+      if (!valide) {
+        setStep(index);
+        field.focus();
         return false;
       }
     }

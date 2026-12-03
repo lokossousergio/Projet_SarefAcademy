@@ -66,16 +66,21 @@
   });
   // 6 bis) Tableaux responsive : chaque cellule reçoit le titre de sa colonne (data-label).
   //        Sur mobile, le CSS affiche alors chaque ligne comme une carte « titre : valeur ».
-  document.querySelectorAll('.s-table').forEach(function (table) {
-    var heads = Array.prototype.map.call(table.querySelectorAll('thead th'), function (th) { return th.textContent.trim(); });
-    if (!heads.length) return;
-    table.classList.add('s-table-stack');
-    table.querySelectorAll('tbody tr').forEach(function (tr) {
-      Array.prototype.forEach.call(tr.children, function (td, i) {
-        if (!td.hasAttribute('colspan') && !td.hasAttribute('data-label')) td.setAttribute('data-label', heads[i] || '');
+  //        Disponible pour filtres_ajax.js, qui remplace un tableau sans recharger la page.
+  function preparerTableaux(racine) {
+    racine.querySelectorAll('.s-table').forEach(function (table) {
+      var heads = Array.prototype.map.call(table.querySelectorAll('thead th'), function (th) { return th.textContent.trim(); });
+      if (!heads.length) return;
+      table.classList.add('s-table-stack');
+      table.querySelectorAll('tbody tr').forEach(function (tr) {
+        Array.prototype.forEach.call(tr.children, function (td, i) {
+          if (!td.hasAttribute('colspan') && !td.hasAttribute('data-label')) td.setAttribute('data-label', heads[i] || '');
+        });
       });
     });
-  });
+  }
+  preparerTableaux(document);
+  window.preparerTableaux = preparerTableaux;
 
   // 6) Mots de passe : afficher / masquer, générer un mot de passe aléatoire
   document.querySelectorAll('[data-toggle-pass]').forEach(function (btn) {
@@ -86,8 +91,13 @@
   });
   document.querySelectorAll('[data-gen-pass]').forEach(function (btn) {
     btn.addEventListener('click', function () {
-      var i = document.querySelector(btn.dataset.genPass), c = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789', a = new Uint32Array(10);
-      crypto.getRandomValues(a); i.value = Array.from(a, function (x) { return c[x % c.length]; }).join('');
+      var i = document.querySelector(btn.dataset.genPass), c = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789', a = new Uint32Array(10), mdp;
+      // On recommence tant qu'il manque une lettre ou un chiffre (règle du site).
+      do {
+        crypto.getRandomValues(a);
+        mdp = Array.from(a, function (x) { return c[x % c.length]; }).join('');
+      } while (!/[A-Za-z]/.test(mdp) || !/[0-9]/.test(mdp));
+      i.value = mdp;
       i.type = 'text'; i.dispatchEvent(new Event('input', { bubbles: true }));
     });
   });

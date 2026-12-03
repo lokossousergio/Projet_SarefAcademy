@@ -20,7 +20,8 @@
         countryNameLocale: "fr",
         separateDialCode: true,
         nationalMode: true,
-        autoPlaceholder: "polite",
+        // Pas d'exemple de numéro d'un pays : on ne sait pas d'où vient la personne.
+        autoPlaceholder: "off",
         loadUtils: function () {
           return import("https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/js/utils.js");
         },
@@ -61,7 +62,7 @@
       async function validerEnDirect(force = false) {
         const valeur = input.value.trim();
         if (!valeur) {
-          if (force && input.required) afficherErreur("Champ invalide.");
+          if (force && input.required) afficherErreur("Ce champ est obligatoire.");
           else effacerErreur();
           return;
         }
@@ -76,7 +77,7 @@
         if (tentative !== verificationEnCours) return;
         if (!window.intlTelInput.utils) return;
         if (instance.isValidNumber()) effacerErreur();
-        else afficherErreur("Champ invalide.");
+        else afficherErreur("Numéro non valide pour le pays choisi. Vérifiez le pays et le nombre de chiffres.");
       }
 
       input.addEventListener("input", function () {
@@ -134,7 +135,7 @@
             input.classList.add("is-invalid");
             input.setAttribute("aria-invalid", "true");
             if (error) {
-              error.textContent = "Champ invalide.";
+              error.textContent = valeur ? "Numéro non valide pour le pays choisi. Vérifiez le pays et le nombre de chiffres." : "Ce champ est obligatoire.";
               error.hidden = false;
             }
             premierInvalide = premierInvalide || input;

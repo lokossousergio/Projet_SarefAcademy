@@ -629,7 +629,6 @@
       const codeInput = document.getElementById("code");
       const passInput = document.getElementById("password");
       const pass2Input = document.getElementById("password2");
-      const submitBtn = document.getElementById("submitResetBtn");
 
       const ruleLength = document.getElementById("rule-length");
       const ruleLetter = document.getElementById("rule-letter");
@@ -660,7 +659,7 @@
       function updateRules() {
         const val = passInput.value;
         const hasLength = val.length >= 8;
-        const hasLetter = /[A-Za-z]/.test(val);
+        const hasLetter = /\p{L}/u.test(val); // lettre accentuée acceptée, comme le serveur
         const hasNumber = /\d/.test(val);
 
         toggleRule(ruleLength, hasLength);
@@ -695,14 +694,15 @@
           matchFeedback.className = "match-feedback matched";
           matchFeedback.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i> Les deux mots de passe correspondent.';
         } else {
-          matchFeedback.className = "match-feedback mismatched";
-          matchFeedback.innerHTML = '<i class="bi bi-x-circle-fill me-1"></i> Les mots de passe ne correspondent pas.';
+          // Le message rouge est affiché sous le champ par form_validation.js.
+          matchFeedback.className = "match-feedback";
+          matchFeedback.textContent = "";
         }
       }
 
       function validerChamps() {
         codeInput.setCustomValidity(codeInput.value && !/^[0-9]{6}$/.test(codeInput.value.trim()) ? "invalid" : "");
-        passInput.setCustomValidity(passInput.value && !/^(?=.*[A-Za-z])(?=.*\d).{8,}$/.test(passInput.value) ? "invalid" : "");
+        passInput.setCustomValidity(passInput.value && !/^(?=.*\p{L})(?=.*\d).{8,}$/u.test(passInput.value) ? "invalid" : "");
       }
 
       passInput.addEventListener("input", updateRules);
@@ -711,7 +711,7 @@
       // Validation finale à la soumission
       form.addEventListener("submit", function (event) {
         const codeValid = /^[0-9]{6}$/.test(codeInput.value.trim());
-        const passValid = /^(?=.*[A-Za-z])(?=.*\d).{8,}$/.test(passInput.value);
+        const passValid = /^(?=.*\p{L})(?=.*\d).{8,}$/u.test(passInput.value);
         const matchValid = passInput.value === pass2Input.value && passInput.value !== "";
 
         validerChamps();
@@ -721,15 +721,9 @@
           event.preventDefault();
           event.stopPropagation();
           form.classList.add("was-validated");
-
-        } else {
-          // État de chargement
-          submitBtn.disabled = true;
-          submitBtn.innerHTML = `
-            <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
-            Modification en cours...
-          `;
         }
+        // Le rond de chargement du bouton est géré par bouton_chargement.js :
+        // il ne s'affiche que si le formulaire part vraiment.
       });
     </script>
       {% include "partials/form_validation_scripts.html" %}

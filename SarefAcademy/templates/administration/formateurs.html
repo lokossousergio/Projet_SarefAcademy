@@ -449,6 +449,7 @@
                           class="s-input"
                           id="newNom"
                           name="nom"
+                          data-regle="personne"
                           value="{{ creation_data.nom|default:'' }}"
                           autocomplete="family-name"
                           minlength="2"
@@ -485,7 +486,7 @@
                           data-intl-phone
                           data-phone-region-field="telephone_region"
                           value="{{ creation_data.telephone|default:'' }}"
-                          placeholder="+229 01 00 00 00 00"
+                          placeholder="Numéro de téléphone"
                           autocomplete="tel"
                           required
                         />
@@ -715,7 +716,7 @@
       document.querySelectorAll('[data-bs-target="#accessModal"]').forEach(function(button){button.addEventListener('click',function(){document.getElementById('accessName').value=button.dataset.name||'';document.getElementById('accessEmail').value=button.dataset.email||'';document.getElementById('accessPhone').value=button.dataset.phone||'';document.getElementById('accessPassword').value='';});});
       var firstName=document.getElementById('newPrenom'),lastName=document.getElementById('newNom'),newEmail=document.getElementById('newEmail'),newPhone=document.getElementById('newPhone'),newPassword=document.getElementById('newPassword'),newMessage=document.getElementById('newMessage'),newForm=document.getElementById('newFormateurForm'),creationModal=document.getElementById('addFormateurModal');
       function updateNewPreview(){var name=(firstName.value+' '+lastName.value).trim()||'…';newMessage.textContent='Bonjour '+name+', voici vos accès à l’espace formateur SAREF Academy.\nLien : '+location.origin+'/connexion-formateur/\nIdentifiant : '+(newEmail.value||'(adresse email)')+'\nMot de passe provisoire : '+(newPassword.value||'(à définir)');}
-      function validerCreation(){firstName.setCustomValidity(/^[\p{L}\p{M}][\p{L}\p{M}\s'’-]{1,99}$/u.test(firstName.value.trim())?'':'invalid');lastName.setCustomValidity(/^[\p{L}\p{M}][\p{L}\p{M}\s'’-]{1,99}$/u.test(lastName.value.trim())?'':'invalid');document.getElementById('newFormation').setCustomValidity(document.getElementById('newFormation').value?'':'invalid');newPassword.setCustomValidity(/^(?=.*[\p{L}])(?=.*\d).{8,}$/u.test(newPassword.value)?'':'invalid');}
+      function validerCreation(){firstName.setCustomValidity(/^[\p{L}\p{M}][\p{L}\p{M}\s'’.-]{1,99}$/u.test(firstName.value.trim())?'':'invalid');lastName.setCustomValidity(/^[\p{L}\p{M}][\p{L}\p{M}\s'’.-]{1,99}$/u.test(lastName.value.trim())?'':'invalid');document.getElementById('newFormation').setCustomValidity(document.getElementById('newFormation').value?'':'invalid');newPassword.setCustomValidity(/^(?=.*[\p{L}])(?=.*\d).{8,}$/u.test(newPassword.value)?'':'invalid');}
       [firstName,lastName,document.getElementById('newFormation'),newPassword].forEach(function(field){field.addEventListener('input',validerCreation);field.addEventListener('change',validerCreation);});
       newForm.addEventListener('submit',validerCreation);
       [firstName,lastName,newEmail,newPhone,newPassword].forEach(function(field){field.addEventListener('input',updateNewPreview);});updateNewPreview();{% if creation_data %}var feedbackModal=document.getElementById('feedbackModal');if(feedbackModal&&feedbackModal.dataset.showOnLoad==='true'){feedbackModal.addEventListener('hidden.bs.modal',function(){bootstrap.Modal.getOrCreateInstance(creationModal).show();},{once:true});}else{bootstrap.Modal.getOrCreateInstance(creationModal).show();}{% endif %}

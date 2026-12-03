@@ -23,7 +23,7 @@
     </title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link
-      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Baloo+2:wght@700&display=swap"
       rel="stylesheet"
     />
     <link
@@ -135,22 +135,34 @@
           </div>
           {% endif %}
           {% if resultat %}
-          <section class="s-card s-card-pad mb-4" aria-label="Résultat final de la formation">
-            <span class="eyebrow-s">Résultat final</span>
-            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mt-2">
-              <div>
-                <h2 class="s-card-title mb-1">{{ resultat.get_decision_display }}</h2>
-                <p class="small text-secondary mb-0">Votre résultat final pour cette formation a été enregistré.</p>
-              </div>
-              {% if resultat.attestation %}
-              <a class="btn-s btn-primary-s" href="{{ resultat.attestation.url }}" target="_blank" rel="noopener">
-                <i class="bi bi-award me-1"></i>
-                Télécharger mon attestation
-              </a>
-              {% elif resultat.decision == 'admis' %}
-              <span class="small text-secondary">Votre attestation n’a pas encore été déposée.</span>
-              {% endif %}
+          <!-- Résultat final, style « certificat » : médaille, décision au centre, attestation.
+               La couleur suit resultat.decision (admis | non_admis | abandon). -->
+          <section class="certificat certificat-{{ resultat.decision }} mb-4" aria-label="Résultat final de la formation">
+            <div class="certificat-medaille" aria-hidden="true">
+              {% if resultat.decision == 'admis' %}<i class="bi bi-award-fill"></i>
+              {% elif resultat.decision == 'non_admis' %}<i class="bi bi-x-lg"></i>
+              {% else %}<i class="bi bi-pause-fill"></i>{% endif %}
             </div>
+            <div class="certificat-petit">Résultat final</div>
+            <h2 class="certificat-titre">{{ resultat.get_decision_display }}{% if resultat.decision != 'abandon' %}(e){% endif %}</h2>
+            <p class="certificat-texte">
+              {% if resultat.decision == 'admis' %}
+                Félicitations ! Vous avez validé la formation <b>{{ candidat.formation.nom }}</b>.
+                {% if resultat.attestation %}Votre attestation est disponible.{% else %}Votre attestation sera bientôt déposée.{% endif %}
+              {% elif resultat.decision == 'non_admis' %}
+                Vous n’avez pas validé la formation <b>{{ candidat.formation.nom }}</b> cette fois-ci.
+                Vous pourrez candidater à nouveau lors d’une prochaine vague.
+              {% else %}
+                La formation <b>{{ candidat.formation.nom }}</b> a été marquée comme abandonnée.
+                Contactez l’équipe Saref Academy pour reprendre votre parcours.
+              {% endif %}
+            </p>
+            {% if resultat.attestation %}
+            <a class="btn-s btn-primary-s certificat-bouton" href="{{ resultat.attestation.url }}" target="_blank" rel="noopener">
+              <i class="bi bi-download"></i>
+              Télécharger mon attestation
+            </a>
+            {% endif %}
           </section>
           {% endif %}
           <div class="row g-4">

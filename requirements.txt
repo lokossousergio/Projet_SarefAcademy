@@ -1,6 +1,4 @@
 Django>=5.2,<5.3
 requests>=2.32,<3
 phonenumbers>=9.0.43,<10
-
-
-j 
+reportlab>=4.2,<5

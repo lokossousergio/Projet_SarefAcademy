@@ -146,9 +146,10 @@
           {% endif %}
 
           <!-- Filtres -->
-          <form method="get" action="{% url 'admin_finance' %}" class="s-card toolbar">
+          <form method="get" action="{% url 'admin_finance' %}" class="s-card toolbar" data-filtre-ajax data-sans-chargement>
             <input type="hidden" name="vague" value="{{ vague.pk }}" />
-            <nav class="pill-tabs" aria-label="Filtrer">
+            <!-- Pastilles : remplacées par AJAX (compteurs et pastille active) -->
+            <nav class="pill-tabs" aria-label="Filtrer" data-ajax-zone="onglets">
               <a class="pill {% if not filtre_statut %}active{% endif %}" href="?vague={{ vague.pk }}{% if filtre_formation %}&formation={{ filtre_formation }}{% endif %}">
                 Tous <span class="n">{{ stats.total }}</span>
               </a>
@@ -164,7 +165,7 @@
             </nav>
             {% if filtre_statut %}<input type="hidden" name="statut" value="{{ filtre_statut }}" />{% endif %}
             <label class="visually-hidden" for="filtreFormation">Formation</label>
-            <select id="filtreFormation" name="formation" class="s-input form-select w-auto ms-lg-auto" onchange="this.form.submit()">
+            <select id="filtreFormation" name="formation" class="s-input form-select w-auto ms-lg-auto">
               <option value="">Toutes les formations</option>
               {% for f in formations %}
               <option value="{{ f.pk }}" {% if filtre_formation == f.pk|stringformat:"s" %}selected{% endif %}>{{ f.nom }}</option>
@@ -178,7 +179,7 @@
           </form>
 
           <!-- Liste des inscriptions -->
-          <div class="s-card overflow-hidden">
+          <div class="s-card overflow-hidden" data-ajax-zone="resultats">
             <div class="table-responsive">
               <table class="s-table">
                 <thead>
@@ -266,6 +267,8 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     {% if vague %}{% include "partials/modale_paiement.html" %}{% endif %}
     <script src="{% static 'js/espace.js' %}" defer></script>
+    <!-- Filtres sans recharger la page (voir les blocs data-ajax-zone) -->
+    <script src="{% static 'js/filtres_ajax.js' %}" defer></script>
       {% include "partials/form_validation_scripts.html" %}
 </body>
 </html>

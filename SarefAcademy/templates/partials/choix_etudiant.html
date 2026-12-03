@@ -32,7 +32,7 @@
       data-tarif="{{ i.formation.prix|floatformat:'0g' }}"
       data-initiales="{{ i.etudiant.prenom|slice:':1'|upper }}{{ i.etudiant.nom|slice:':1'|upper }}"
       data-reste="{% if i.finances %}{{ i.finances.reste|floatformat:'2u' }}{% else %}{{ i.reste_a_payer|floatformat:'2u' }}{% endif %}"
-      data-figee="{% if est_archivee and i.dernier_resultat %}{{ i.dernier_resultat.decision }}{% endif %}"
+      data-figee="{% if est_archivee and i.resultat_saisi %}{{ i.resultat_saisi.decision }}{% endif %}"
     >{{ i.etudiant.prenom }} {{ i.etudiant.nom }}</option>
     {% endfor %}
   </select>

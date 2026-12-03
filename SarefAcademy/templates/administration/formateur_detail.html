@@ -190,6 +190,7 @@
                         class="s-input"
                         id="nom"
                         name="nom"
+                        data-regle="personne"
                         value="{% if form_data %}{{ form_data.nom }}{% else %}{{ formateur.nom }}{% endif %}"
                         placeholder="Ex. Hounkpe"
                         minlength="2"
@@ -222,7 +223,7 @@
                         data-intl-phone
                         data-phone-region-field="telephone_region"
                         value="{% if form_data %}{{ form_data.telephone }}{% else %}{{ formateur.telephone }}{% endif %}"
-                        placeholder="+229 00 00 00 00"
+                        placeholder="Votre numéro de téléphone"
                         required
                       />
                       <input type="hidden" name="telephone_region" value="{% if form_data %}{{ form_data.telephone_region|default:'BJ' }}{% else %}BJ{% endif %}" />

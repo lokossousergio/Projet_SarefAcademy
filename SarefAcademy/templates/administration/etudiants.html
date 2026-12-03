@@ -56,9 +56,10 @@
               </p>
             </div>
             <div class="d-flex flex-wrap gap-2">
-              <a class="btn-s btn-line-s" href="?export=csv{% if filtre_type %}&type={{ filtre_type }}{% endif %}{% if filtre_q %}&q={{ filtre_q }}{% endif %}{% if filtre_formation %}&formation={{ filtre_formation }}{% endif %}{% if filtre_statut %}&statut={{ filtre_statut }}{% endif %}">
-                <i class="bi bi-download"></i>
-                Exporter (CSV)
+              <!-- Export PDF de la liste filtrée (mis à jour par les filtres AJAX) -->
+              <a class="btn-s btn-line-s" data-ajax-zone="export" href="?export=pdf{% if filtre_type %}&type={{ filtre_type|urlencode }}{% endif %}{% if filtre_q %}&q={{ filtre_q|urlencode }}{% endif %}{% if filtre_formation %}&formation={{ filtre_formation|urlencode }}{% endif %}{% if filtre_statut %}&statut={{ filtre_statut|urlencode }}{% endif %}">
+                <i class="bi bi-file-earmark-pdf"></i>
+                Exporter (PDF)
               </a>
             </div>
           </div>
@@ -118,32 +119,34 @@
               </div>
             </div>
           </div>
-          <form method="get" action="{% url 'admin_etudiants' %}" class="s-card toolbar reveal">
-            <nav class="pill-tabs" aria-label="Filtrer">
+          <!-- Filtres : envoyés en AJAX par filtres_ajax.js -->
+          <form method="get" action="{% url 'admin_etudiants' %}" class="s-card toolbar reveal" data-filtre-ajax data-sans-chargement>
+            <!-- Pastilles : remplacées par AJAX (compteurs et pastille active) -->
+            <nav class="pill-tabs" aria-label="Filtrer" data-ajax-zone="onglets">
               <a
                 class="pill {% if not filtre_type %}active{% endif %}"
-                href="?type={% if filtre_q %}&q={{ filtre_q }}{% endif %}{% if filtre_formation %}&formation={{ filtre_formation }}{% endif %}{% if filtre_statut %}&statut={{ filtre_statut }}{% endif %}"
+                href="?type={% if filtre_q %}&q={{ filtre_q|urlencode }}{% endif %}{% if filtre_formation %}&formation={{ filtre_formation|urlencode }}{% endif %}{% if filtre_statut %}&statut={{ filtre_statut }}{% endif %}"
               >
                 Tous
                 <span class="n">{{ total_etudiants }}</span>
               </a>
               <a
                 class="pill {% if filtre_type == 'avec' %}active{% endif %}"
-                href="?type=avec{% if filtre_q %}&q={{ filtre_q }}{% endif %}{% if filtre_formation %}&formation={{ filtre_formation }}{% endif %}{% if filtre_statut %}&statut={{ filtre_statut }}{% endif %}"
+                href="?type=avec{% if filtre_q %}&q={{ filtre_q|urlencode }}{% endif %}{% if filtre_formation %}&formation={{ filtre_formation|urlencode }}{% endif %}{% if filtre_statut %}&statut={{ filtre_statut }}{% endif %}"
               >
                 Avec candidature
                 <span class="n">{{ avec_candidature_count }}</span>
               </a>
               <a
                 class="pill {% if filtre_type == 'sans' %}active{% endif %}"
-                href="?type=sans{% if filtre_q %}&q={{ filtre_q }}{% endif %}{% if filtre_formation %}&formation={{ filtre_formation }}{% endif %}{% if filtre_statut %}&statut={{ filtre_statut }}{% endif %}"
+                href="?type=sans{% if filtre_q %}&q={{ filtre_q|urlencode }}{% endif %}{% if filtre_formation %}&formation={{ filtre_formation|urlencode }}{% endif %}{% if filtre_statut %}&statut={{ filtre_statut }}{% endif %}"
               >
                 Sans candidature
                 <span class="n">{{ sans_candidature_count }}</span>
               </a>
               <a
                 class="pill {% if filtre_type == 'supprimes' %}active{% endif %}"
-                href="?type=supprimes{% if filtre_q %}&q={{ filtre_q }}{% endif %}{% if filtre_formation %}&formation={{ filtre_formation }}{% endif %}{% if filtre_statut %}&statut={{ filtre_statut }}{% endif %}"
+                href="?type=supprimes{% if filtre_q %}&q={{ filtre_q|urlencode }}{% endif %}{% if filtre_formation %}&formation={{ filtre_formation|urlencode }}{% endif %}{% if filtre_statut %}&statut={{ filtre_statut }}{% endif %}"
               >
                 Comptes supprimés
                 <span class="n">{{ supprimes_count }}</span>
@@ -158,8 +161,6 @@
                 type="search"
                 class="s-input"
                 placeholder="Rechercher un étudiant…"
-                data-list="#t-app"
-                data-search
                 value="{{ filtre_q }}"
               />
             </div>
@@ -171,12 +172,10 @@
               id="f"
               name="formation"
               class="s-input form-select w-auto"
-              data-list="#t-app"
-              data-match
             >
               <option value="">Toutes les formations</option>
               {% for f in formations %}
-              <option value="{{ f.nom }}" {% if filtre_formation == f.nom %}selected{% endif %}>{{ f.nom }}</option>
+              <option value="{{ f.pk }}" {% if filtre_formation == f.pk|stringformat:"s" %}selected{% endif %}>{{ f.nom }}</option>
               {% endfor %}
             </select>
             <label class="visually-hidden" for="s">Statut</label>
@@ -184,15 +183,14 @@
               id="s"
               name="statut"
               class="s-input form-select w-auto"
-              data-list="#t-app"
-              data-match
             >
               <option value="">Tous les statuts</option>
               <option value="actif" {% if filtre_statut == 'actif' %}selected{% endif %}>Actif</option>
               <option value="bloque" {% if filtre_statut == 'bloque' or filtre_statut == 'bloqué' %}selected{% endif %}>Bloqué</option>
             </select>
           </form>
-          <div class="s-card overflow-hidden reveal">
+          <!-- Résultats : remplacés par AJAX -->
+          <div class="s-card overflow-hidden reveal" data-ajax-zone="resultats">
             <div class="table-responsive">
               <table class="s-table" id="t-app" data-empty="#vide-t-app">
                 <thead>
@@ -274,7 +272,7 @@
               {% if paginator.num_pages > 1 %}
               <nav class="pager" aria-label="Pagination">
                 {% if page_obj.has_previous %}
-                  <a href="?page={{ page_obj.previous_page_number }}{% if filtre_type %}&type={{ filtre_type }}{% endif %}{% if filtre_q %}&q={{ filtre_q }}{% endif %}{% if filtre_formation %}&formation={{ filtre_formation }}{% endif %}{% if filtre_statut %}&statut={{ filtre_statut }}{% endif %}">← Précédent</a>
+                  <a href="?page={{ page_obj.previous_page_number }}{% if filtre_type %}&type={{ filtre_type }}{% endif %}{% if filtre_q %}&q={{ filtre_q|urlencode }}{% endif %}{% if filtre_formation %}&formation={{ filtre_formation|urlencode }}{% endif %}{% if filtre_statut %}&statut={{ filtre_statut }}{% endif %}">← Précédent</a>
                 {% else %}
                   <span class="off">← Précédent</span>
                 {% endif %}
@@ -283,12 +281,12 @@
                   {% if p == page_obj.number %}
                     <span class="on" aria-current="page">{{ p }}</span>
                   {% elif p >= page_obj.number|add:"-2" and p <= page_obj.number|add:"2" %}
-                    <a href="?page={{ p }}{% if filtre_type %}&type={{ filtre_type }}{% endif %}{% if filtre_q %}&q={{ filtre_q }}{% endif %}{% if filtre_formation %}&formation={{ filtre_formation }}{% endif %}{% if filtre_statut %}&statut={{ filtre_statut }}{% endif %}">{{ p }}</a>
+                    <a href="?page={{ p }}{% if filtre_type %}&type={{ filtre_type }}{% endif %}{% if filtre_q %}&q={{ filtre_q|urlencode }}{% endif %}{% if filtre_formation %}&formation={{ filtre_formation|urlencode }}{% endif %}{% if filtre_statut %}&statut={{ filtre_statut }}{% endif %}">{{ p }}</a>
                   {% endif %}
                 {% endfor %}
 
                 {% if page_obj.has_next %}
-                  <a href="?page={{ page_obj.next_page_number }}{% if filtre_type %}&type={{ filtre_type }}{% endif %}{% if filtre_q %}&q={{ filtre_q }}{% endif %}{% if filtre_formation %}&formation={{ filtre_formation }}{% endif %}{% if filtre_statut %}&statut={{ filtre_statut }}{% endif %}">Suivant →</a>
+                  <a href="?page={{ page_obj.next_page_number }}{% if filtre_type %}&type={{ filtre_type }}{% endif %}{% if filtre_q %}&q={{ filtre_q|urlencode }}{% endif %}{% if filtre_formation %}&formation={{ filtre_formation|urlencode }}{% endif %}{% if filtre_statut %}&statut={{ filtre_statut }}{% endif %}">Suivant →</a>
                 {% else %}
                   <span class="off">Suivant →</span>
                 {% endif %}
@@ -301,6 +299,8 @@
     </div>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="{% static 'js/espace.js' %}" defer></script>
+    <!-- Filtres sans recharger la page (voir les blocs data-ajax-zone) -->
+    <script src="{% static 'js/filtres_ajax.js' %}" defer></script>
       {% include "partials/form_validation_scripts.html" %}
 </body>
 </html>

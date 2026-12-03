@@ -919,3 +919,33 @@ a.chap:hover { background: var(--blue-25); color: var(--ink); padding-left: 26px
 .espace .s-card p,
 .espace .s-card dd,
 .espace .s-card li { overflow-wrap: anywhere; }
+
+/* ===== Carte « Résultat final », style certificat (espace étudiant) =====
+   Cadre doré fin, médaille ronde, décision au centre. Couleur selon la décision :
+   .certificat-admis (or), .certificat-non_admis (rouge doux), .certificat-abandon (gris). */
+.certificat {
+  --cert-medaille: linear-gradient(135deg, #f5d77a, #d4a72c); --cert-ombre: rgb(180 130 20 / .7);
+  --cert-cadre: #e9d9a6; --cert-bord: #e7e2cf; --cert-petit: #a07c1c; --cert-titre: var(--brand-blue, #335cec);
+  position: relative; padding: 34px 28px 28px; text-align: center; background: #fff;
+  border: 1px solid var(--cert-bord); border-radius: 20px; box-shadow: 0 18px 40px -26px rgb(15 23 42 / .35);
+}
+.certificat-non_admis { --cert-medaille: linear-gradient(135deg, #fca5a5, #dc2626); --cert-ombre: rgb(220 38 38 / .5);
+  --cert-cadre: #fecaca; --cert-bord: #fde2e2; --cert-petit: #b91c1c; --cert-titre: #991b1b; }
+.certificat-abandon { --cert-medaille: linear-gradient(135deg, #cbd5e1, #64748b); --cert-ombre: rgb(71 85 105 / .5);
+  --cert-cadre: #e2e8f0; --cert-bord: #e2e8f0; --cert-petit: #64748b; --cert-titre: #334155; }
+/* Cadre fin intérieur, comme sur un diplôme. */
+.certificat::before { content: ""; position: absolute; inset: 10px; border: 1.5px solid var(--cert-cadre); border-radius: 14px; pointer-events: none; }
+.certificat > * { position: relative; }
+.certificat-medaille {
+  display: grid; place-items: center; width: 64px; height: 64px; margin: 0 auto 10px; border-radius: 50%;
+  background: var(--cert-medaille); color: #fff; font-size: 1.8rem; box-shadow: 0 8px 18px -8px var(--cert-ombre);
+}
+.certificat-petit { font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--cert-petit); }
+.certificat-titre { margin: 4px 0 6px; font-family: "Baloo 2", var(--bs-body-font-family), sans-serif; font-size: 2.1rem; font-weight: 700; color: var(--cert-titre); }
+.certificat-texte { max-width: 480px; margin: 0 auto; color: var(--ink-soft, #475569); line-height: 1.6; }
+.certificat-bouton { margin-top: 18px; text-decoration: none; }
+@media (max-width: 575.98px) {
+  .certificat { padding: 28px 18px 22px; }
+  .certificat-titre { font-size: 1.7rem; }
+  .certificat-bouton { width: 100%; }
+}

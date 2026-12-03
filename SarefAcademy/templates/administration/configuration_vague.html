@@ -331,8 +331,14 @@
         if (nom.length > 100) nomInput.setCustomValidity("Champ invalide.");
         if (nomInput.validationMessage || anneeInput.validationMessage || finInput.validationMessage) return;
 
-        // Demande l’accord avant de remplacer la vague déjà active.
-        if (vagueActive && !remplacementApprouve) {
+        // Un champ incorrect : form_validation.js affiche son message et bloque l'envoi.
+        const champs = Array.from(form.querySelectorAll("input, select, textarea"));
+        if (window.validerChamp && !champs.every(function (champ) { return window.validerChamp(champ); })) return;
+
+        // Demande l’accord avant de remplacer la vague déjà active, seulement si
+        // la nouvelle vague doit devenir active (même règle que le serveur).
+        const devientActive = document.getElementById("est_active").checked;
+        if (vagueActive && devientActive && !remplacementApprouve) {
           event.preventDefault();
           bootstrap.Modal.getOrCreateInstance(confirmationModal).show();
         }
@@ -340,8 +346,11 @@
 
       boutonConfirmation.addEventListener("click", function () {
         remplacementApprouve = true;
+        boutonConfirmation.disabled = true; // pas de double envoi
         document.getElementById("confirmerRemplacement").value = "1";
-        form.submit();
+        bootstrap.Modal.getOrCreateInstance(confirmationModal).hide();
+        // requestSubmit (et non submit) : les contrôles et le rond de chargement s'appliquent.
+        form.requestSubmit();
       });
 
       // Affiche aussi la confirmation si le serveur l’a demandée.

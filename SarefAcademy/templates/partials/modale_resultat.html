@@ -102,16 +102,18 @@
           nomFichier.textContent = fichier.files.length ? fichier.files[0].name : "Téléverser l’attestation";
         });
 
-        document.querySelectorAll("[data-saisir-resultat]").forEach(function (bouton) {
-          bouton.addEventListener("click", function () {
-            // Depuis la ligne d’un étudiant, sa fiche remplace les deux listes.
-            choixEtudiant.choisir(bouton.dataset.candidat);
-            decision.value = bouton.dataset.decision || "";
-            fichier.value = "";
-            nomFichier.textContent = "Téléverser l’attestation";
-            majImpaye();
-            bootstrap.Modal.getOrCreateInstance(modale).show();
-          });
+        // Écouteur posé sur document : il marche aussi pour les lignes du
+        // tableau remplacées par les filtres AJAX (filtres_ajax.js).
+        document.addEventListener("click", function (event) {
+          const bouton = event.target.closest("[data-saisir-resultat]");
+          if (!bouton) return;
+          // Depuis la ligne d’un étudiant, sa fiche remplace les deux listes.
+          choixEtudiant.choisir(bouton.dataset.candidat);
+          decision.value = bouton.dataset.decision || "";
+          fichier.value = "";
+          nomFichier.textContent = "Téléverser l’attestation";
+          majImpaye();
+          bootstrap.Modal.getOrCreateInstance(modale).show();
         });
       })();
     </script>

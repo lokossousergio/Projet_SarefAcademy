@@ -363,9 +363,16 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
                   </div>
                   <div class="modal-body module-modal-body">
-                    <div class="mb-3">
+                    <!-- Ouvert depuis un module : le module est déjà connu, on l'affiche seulement -->
+                    <div class="mb-3" id="chapitre-module-fixe" hidden>
+                      <span class="form-label fw-semibold d-block">Module associé</span>
+                      <p class="mb-0"><i class="bi bi-layers me-1 text-primary"></i><span data-nom-module></span></p>
+                    </div>
+                    <!-- Ouvert depuis « Nouveau chapitre » : on choisit le module -->
+                    <div class="mb-3" id="chapitre-module-choix">
                       <label class="form-label fw-semibold" for="chapitre-module">Module associé</label>
                       <select class="form-select" id="chapitre-module" name="module" required>
+                        <option value="">Choisir un module</option>
                         {% for mod in modules %}
                         <option value="{{ mod.pk }}">{{ mod.ordre }}. {{ mod.titre }}</option>
                         {% endfor %}
@@ -434,16 +441,26 @@
         document.body.appendChild(modal);
       });
 
-      const chapitreModal = document.getElementById("chapitre");
-      if (chapitreModal) {
-        chapitreModal.addEventListener("show.bs.modal", function (event) {
-          const bouton = event.relatedTarget;
-          const selectModule = document.getElementById("chapitre-module");
-          if (selectModule && bouton && bouton.dataset.moduleId) {
-            selectModule.value = bouton.dataset.moduleId;
-          }
-        });
+      // Ajout d'un chapitre :
+      //  - depuis le bouton d'un module : le module est déjà connu, la liste est
+      //    cachée et on affiche seulement son nom (la liste reste dans le
+      //    formulaire, cachée, pour envoyer le bon module au serveur) ;
+      //  - depuis « Nouveau chapitre » en haut : on choisit le module dans la liste.
+      function preparerChoixModule(event) {
+        const bouton = event.relatedTarget;
+        const selectModule = document.getElementById("chapitre-module");
+        const choix = document.getElementById("chapitre-module-choix");
+        const fixe = document.getElementById("chapitre-module-fixe");
+        const depuisUnModule = Boolean(bouton && bouton.dataset.moduleId);
+        selectModule.value = depuisUnModule ? bouton.dataset.moduleId : "";
+        choix.hidden = depuisUnModule;
+        fixe.hidden = !depuisUnModule;
+        if (depuisUnModule && selectModule.selectedIndex >= 0) {
+          fixe.querySelector("[data-nom-module]").textContent = selectModule.options[selectModule.selectedIndex].text;
+        }
       }
+      const chapitreModal = document.getElementById("chapitre");
+      if (chapitreModal) chapitreModal.addEventListener("show.bs.modal", preparerChoixModule);
 
       const modifierModuleModal = document.getElementById("modifierModule");
       if (modifierModuleModal) {

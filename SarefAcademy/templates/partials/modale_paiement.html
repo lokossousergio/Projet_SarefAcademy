@@ -90,16 +90,18 @@
           choix.dispatchEvent(new Event("change"));
           bootstrap.Modal.getOrCreateInstance(document.getElementById("paiement")).show();
         }
-        document.querySelectorAll("[data-payer]").forEach(function (bouton) {
-          bouton.addEventListener("click", function () { ouvrirPaiement(bouton.dataset.payer); });
+        // Écouteur posé sur document : il marche aussi pour les lignes du
+        // tableau remplacées par les filtres AJAX (filtres_ajax.js).
+        document.addEventListener("click", function (event) {
+          const bouton = event.target.closest("[data-payer]");
+          if (bouton) ouvrirPaiement(bouton.dataset.payer);
         });
         {% if payer and not messages %}
         ouvrirPaiement("{{ payer }}");
         {% endif %}
 
-        document.getElementById("formPaiement").addEventListener("submit", function () {
-          document.getElementById("boutonPaiement").disabled = true;
-        });
+        // Double envoi : bouton_chargement.js désactive le bouton, mais seulement
+        // si le formulaire part vraiment (pas quand un montant est refusé).
         // Page restaurée par le bouton « Retour » : on recharge pour un nouveau formulaire.
         window.addEventListener("pageshow", function (event) {
           if (event.persisted) window.location.reload();

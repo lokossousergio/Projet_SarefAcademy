@@ -8,7 +8,6 @@ class StaticSitemap(Sitemap):
     def items(self):
         return [
             'index',
-            'bourse-de-formation',
             'Marketing-digital',
             'Design-graphique',
             'Developpement-web',
@@ -24,8 +23,6 @@ class StaticSitemap(Sitemap):
     def priority(self, item):
         if item == 'index':
             return 1.0
-        elif item == 'bourse-de-formation':
-            return 0.9
         elif item == 'candidature-formation':
             return 0.7
         return 0.8
@@ -33,6 +30,4 @@ class StaticSitemap(Sitemap):
     def changefreq(self, item):
         if item == 'index':
             return 'daily'
-        elif item == 'bourse-de-formation':
-            return 'weekly'
         return 'weekly'

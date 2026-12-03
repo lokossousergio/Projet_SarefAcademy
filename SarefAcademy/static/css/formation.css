@@ -283,6 +283,16 @@ h4,
 }
 
 /* ============ CTA ============ */
+/* Espace sous le cadre du prix : il ne doit pas toucher le pied de page. */
+.formation-page #inscription {
+  padding-bottom: 96px;
+}
+@media (max-width: 767.98px) {
+  .formation-page #inscription {
+    padding-bottom: 56px;
+  }
+}
+
 .cta-card {
   background: linear-gradient(90deg, var(--slate-900) 0%, var(--blue-900) 100%);
   border-radius: 24px;
@@ -1078,4 +1088,31 @@ h4,
   .navbar-offcanvas {
     background: transparent;
   }
+}
+
+/* ===== Boutons des pages connexion / inscription / mot de passe (étudiant) =====
+   Même effet que les boutons de l'administration (.btn-primary-s) :
+   reflet blanc qui traverse le bouton et petite montée au survol. */
+.auth-main .btn-primary {
+  position: relative;
+  overflow: hidden;
+  transition: transform .2s ease, box-shadow .2s ease, background .2s ease;
+}
+.auth-main .btn-primary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / .28) 50%, transparent 70%);
+  transform: translateX(-120%);
+  transition: transform .7s ease;
+  pointer-events: none;
+}
+.auth-main .btn-primary:hover {
+  transform: translateY(-2px);
+}
+.auth-main .btn-primary:hover::after {
+  transform: translateX(120%);
+}
+.auth-main .btn-primary:active {
+  transform: translateY(1px) scale(.99);
 }

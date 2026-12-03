@@ -282,6 +282,8 @@
                 style="border-radius: 20px; border: 0"
               >
                 {% csrf_token %}
+                <!-- Action voulue (bloquer / debloquer) : un double clic ne l'inverse pas -->
+                <input type="hidden" name="action" value="{% if est_bloque %}debloquer{% else %}bloquer{% endif %}" />
                 <div class="modal-header border-0 pb-0">
                   <h2
                     class="modal-title fs-5 fw-bold d-flex align-items-center"

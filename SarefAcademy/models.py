@@ -127,6 +127,10 @@ def lecteur_video(url):
         return None
     url = url.strip()
     lien = _urlparse(url)
+    # Sécurité : seuls les vrais liens web sont lus. Un lien « javascript:… »
+    # placé dans le lecteur exécuterait du code chez la personne qui ouvre le chapitre.
+    if lien.scheme.lower() not in ("http", "https") or not lien.netloc:
+        return None
     hote = (lien.netloc or "").lower().removeprefix("www.").removeprefix("m.")
     chemin = lien.path or ""
 

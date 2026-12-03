@@ -85,6 +85,8 @@
     <link rel="stylesheet" href="{% static 'css/site_footer.css' %}" />
   </head>
     <body id="top">
+        <!-- Messages du serveur (message de contact envoyé, erreurs) -->
+        {% include "partials/feedback_modal.html" %}
         <!-- ================= LOADER ================= -->
         <div class="page-loader"
              role="status"
@@ -519,11 +521,13 @@
                             </a>
                         </div>
                     </div>
-                    <form class="sa-form sa-reveal" action="mailto:sarefacademy@gmail.com" method="post" enctype="text/plain">
+                    <!-- Message de contact : envoyé à la vue « contact », qui l'envoie par e-mail à l'équipe -->
+                    <form class="sa-form sa-reveal" action="{% url 'contact' %}" method="post">
+                        {% csrf_token %}
                         <h3>Envoyez-nous un message</h3>
                         <div class="sa-field">
                             <label for="c-nom">Nom complet</label>
-                            <input id="c-nom" name="nom" type="text" placeholder="Votre nom complet" autocomplete="name" required />
+                            <input id="c-nom" name="nom" data-regle="personne" type="text" placeholder="Votre nom complet" autocomplete="name" required />
                         </div>
                         <div class="sa-field-row">
                             <div class="sa-field">
@@ -532,14 +536,15 @@
                             </div>
                             <div class="sa-field">
                                 <label for="c-tel">Téléphone</label>
-                                <input id="c-tel" name="telephone" type="tel" placeholder="00 00 00 00" autocomplete="tel" data-intl-phone />
+                                <input id="c-tel" name="telephone" type="tel" placeholder="Votre numéro de téléphone" autocomplete="tel" data-intl-phone />
+                                <input type="hidden" name="telephone_region" value="BJ" />
                                 <div class="invalid-feedback" data-phone-error hidden></div>
                             </div>
                         </div>
                         <div class="sa-field">
                             <label for="c-sujet">Sujet</label>
-                            <select id="c-sujet" name="sujet">
-                                <option selected>Sélectionnez un sujet</option>
+                            <select id="c-sujet" name="sujet" required>
+                                <option value="" selected disabled>Sélectionnez un sujet</option>
                                 <option>Renseignement sur une formation</option>
                                 <option>Question administrative</option>
                                 <option>Partenariat</option>

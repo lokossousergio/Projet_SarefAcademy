@@ -68,8 +68,9 @@
     window.setTimeout(function () {
       const modal = document.getElementById("feedbackModal");
       if (modal && window.bootstrap && modal.dataset.showOnLoad === "true") {
-        const message = document.getElementById("feedbackModalBody").textContent.trim();
-        if (modal.dataset.authError !== "true" && modal.dataset.level === "error" && window.afficherErreurChamp && window.afficherErreurChamp(message)) return;
+        // Les messages du serveur (compte introuvable, code expiré...) s'affichent
+        // toujours ici. Le « Champ invalide. » sous un champ sert seulement aux
+        // erreurs de format détectées par form_validation.js.
         bootstrap.Modal.getOrCreateInstance(modal).show();
       }
     }, 0);

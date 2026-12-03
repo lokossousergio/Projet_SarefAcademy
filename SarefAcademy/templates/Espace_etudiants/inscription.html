@@ -233,6 +233,8 @@
                     class="form-control"
                     id="nom"
                     name="nom"
+                    data-regle="personne"
+                    required
                     maxlength="100"
                     value="{{ donnees.nom|default:'' }}"
                     placeholder="Votre nom de famille"
@@ -248,6 +250,7 @@
                     class="form-control"
                     id="prenom"
                     name="prenom"
+                    required
                     maxlength="100"
                     value="{{ donnees.prenom|default:'' }}"
                     placeholder="Votre prénom"
@@ -263,6 +266,7 @@
                     class="form-control"
                     id="email"
                     name="email"
+                    required
                     autocomplete="email"
                     value="{{ donnees.email|default:'' }}"
                     placeholder="vous@exemple.com"
@@ -283,8 +287,9 @@
                     data-intl-phone
                     data-phone-region-field="telephone_region"
                     autocomplete="tel"
+                    required
                     value="{{ donnees.telephone|default:'' }}"
-                    placeholder="+229 00 00 00 00"
+                    placeholder="Votre numéro de téléphone"
                   />
                   <input type="hidden" name="telephone_region" value="{{ donnees.telephone_region|default:'BJ' }}" />
                   <div class="invalid-feedback" data-phone-error hidden></div>
@@ -302,6 +307,7 @@
                       class="form-control"
                       id="password"
                       name="password"
+                      required
                       autocomplete="new-password"
                       placeholder="••••••••"
                       minlength="8"
@@ -320,7 +326,7 @@
                 <div class="col-sm-6">
                   <label for="password-confirmation" class="form-label fw-semibold">Confirmer le mot de passe</label>
                   <div class="input-group has-validation">
-                    <input type="password" class="form-control" id="password-confirmation" name="password_confirmation" autocomplete="new-password" placeholder="Répétez le mot de passe" />
+                    <input type="password" class="form-control" id="password-confirmation" name="password_confirmation" autocomplete="new-password" placeholder="Répétez le mot de passe" required />
                     <button class="btn btn-outline-primary" type="button" data-toggle-password="#password-confirmation" aria-label="Afficher la confirmation du mot de passe"><i class="bi bi-eye"></i></button>
                   </div>
                 </div>

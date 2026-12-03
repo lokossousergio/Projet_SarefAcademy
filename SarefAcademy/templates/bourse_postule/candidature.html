@@ -434,7 +434,7 @@
                 <label for="candidate-nom">Nom de famille <span>*</span></label>
                 <div class="input-group">
                   <span class="input-group-text" aria-hidden="true"><i class="bi bi-person-badge"></i></span>
-                  <input class="form-control" id="candidate-nom" name="nom" type="text" maxlength="100" autocomplete="family-name" value="{{ donnees.nom|default:'' }}" placeholder="Votre nom de famille" required />
+                  <input class="form-control" id="candidate-nom" name="nom" data-regle="personne" type="text" maxlength="100" autocomplete="family-name" value="{{ donnees.nom|default:'' }}" placeholder="Votre nom de famille" required />
                 </div>
               </div>
               <div class="field">
@@ -448,7 +448,7 @@
                 <label for="candidate-phone">Téléphone <span>*</span></label>
                 <div class="input-group">
                   <span class="input-group-text" aria-hidden="true"><i class="bi bi-telephone"></i></span>
-                  <input class="form-control" id="candidate-phone" name="telephone" type="tel" maxlength="100" autocomplete="tel" value="{{ donnees.telephone|default:'' }}" placeholder="+229 00 00 00 00" data-intl-phone data-phone-region-field="telephone_region" required />
+                  <input class="form-control" id="candidate-phone" name="telephone" type="tel" maxlength="100" autocomplete="tel" value="{{ donnees.telephone|default:'' }}" placeholder="Votre numéro de téléphone" data-intl-phone data-phone-region-field="telephone_region" required />
                   <input type="hidden" name="telephone_region" value="{{ donnees.telephone_region|default:'BJ' }}" />
                   <div class="invalid-feedback" data-phone-error hidden></div>
                 </div>

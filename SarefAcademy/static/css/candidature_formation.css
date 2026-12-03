@@ -730,3 +730,30 @@ h2 {
     padding: 18px 14px;
   }
 }
+
+/* ===== Boutons principaux du formulaire de candidature =====
+   Même effet que les boutons de l'administration (.btn-primary-s) :
+   reflet blanc qui traverse le bouton et petite montée au survol. */
+.button-primary {
+  position: relative;
+  overflow: hidden;
+  transition: transform .2s ease, box-shadow .2s ease, background .2s ease;
+}
+.button-primary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / .28) 50%, transparent 70%);
+  transform: translateX(-120%);
+  transition: transform .7s ease;
+  pointer-events: none;
+}
+.button-primary:hover {
+  transform: translateY(-2px);
+}
+.button-primary:hover::after {
+  transform: translateX(120%);
+}
+.button-primary:active {
+  transform: translateY(1px) scale(.99);
+}

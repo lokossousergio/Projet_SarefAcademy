@@ -27,14 +27,13 @@ Règles de sécurité appliquées partout :
     une transaction avec un verrou, pour éviter les doubles enregistrements.
 """
 
-import csv
 import re
 import secrets
 import uuid
 from datetime import datetime, timedelta
 from decimal import Decimal
 from functools import wraps
-from urllib.parse import quote
+from urllib.parse import quote, urlparse
 
 from django.conf import settings
 from django.contrib import messages
@@ -42,6 +41,7 @@ from django.contrib.auth import authenticate, get_user_model, login, logout, upd
 from django.contrib.auth.forms import PasswordChangeForm
 from django.contrib.auth.hashers import check_password, make_password
 from django.contrib.auth.password_validation import validate_password
+from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.core.validators import validate_email
@@ -86,6 +86,10 @@ TAILLE_MAX_ATTESTATION = 5 * MO
 TAILLE_MAX_SUPPORT_PDF = 20 * MO
 
 # Motivation d'une candidature : nombre de caractères autorisés.
+# Années acceptées pour les dates saisies (vagues, paiements).
+ANNEE_MIN = 2000
+ANNEE_MAX = 2100
+
 MOTIVATION_MIN = 40
 MOTIVATION_MAX = 150
 
@@ -109,6 +113,17 @@ def mot_de_passe_valide(valeur):
     a_une_lettre = any(c.isalpha() for c in valeur)
     a_un_chiffre = any(c.isdigit() for c in valeur)
     return len(valeur) >= 8 and a_une_lettre and a_un_chiffre
+
+
+# Nom ou prénom d'une personne : lettres (accents compris), espaces,
+# apostrophe, point et tiret ; commence par une lettre ; 2 à 100 caractères.
+# [^\W\d_] veut dire « une lettre ». Même règle que static/js/form_validation.js.
+REGEX_NOM_PERSONNE = re.compile(r"[^\W\d_](?:[^\W\d_]|[ '’.-]){1,99}")
+
+
+def nom_personne_valide(valeur):
+    """True si valeur est un nom ou un prénom acceptable (ex. « N'Dri Jean-Marc »)."""
+    return bool(REGEX_NOM_PERSONNE.fullmatch(valeur or ""))
 
 
 def _afficher_erreurs(request, erreurs):
@@ -173,6 +188,21 @@ def _erreur_pdf(fichier, taille_max, nom="Le fichier"):
     if not fichier.name.lower().endswith(".pdf") or b"%PDF" not in debut:
         return f"{nom} doit être un fichier PDF."
     return None
+
+
+def _lire_lien_video(texte):
+    """Lit le lien vidéo d'un chapitre. Retourne (lien ou None, message d'erreur ou None).
+
+    Seuls les liens http:// ou https:// sont acceptés : un lien « javascript:… »
+    serait exécuté chez l'admin ou l'étudiant qui ouvre le chapitre.
+    """
+    lien = (texte or "").strip()
+    if not lien:
+        return None, None
+    morceaux = urlparse(lien)
+    if morceaux.scheme.lower() not in ("http", "https") or not morceaux.netloc or len(lien) > 500:
+        return None, "Le lien vidéo doit être une adresse web commençant par http:// ou https:// (500 caractères maximum)."
+    return lien, None
 
 
 def _erreur_image(fichier, nom="L’image"):
@@ -241,11 +271,14 @@ def _supprimer_fichier_apres_enregistrement(fichier):
 # =============================================================================
 
 SESSION_ETUDIANT_ID = "etudiant_id"
+# Empreinte du mot de passe de l'étudiant au moment de la connexion : si le mot
+# de passe change, les autres sessions ouvertes sur ce compte sont fermées.
+SESSION_ETUDIANT_HASH = "etudiant_auth_hash"
 SESSION_FORMATEUR_ID = "formateur_user_id"
 SESSION_FORMATEUR_HASH = "formateur_auth_hash"
 # Clés à conserver quand l'admin se connecte ou se déconnecte (login() et
 # logout() de Django vident la session).
-CLES_AUTRES_ESPACES = (SESSION_ETUDIANT_ID, SESSION_FORMATEUR_ID, SESSION_FORMATEUR_HASH)
+CLES_AUTRES_ESPACES = (SESSION_ETUDIANT_ID, SESSION_ETUDIANT_HASH, SESSION_FORMATEUR_ID, SESSION_FORMATEUR_HASH)
 
 
 def _conserver_autres_espaces(request, action):
@@ -291,10 +324,24 @@ def _etudiant_connecte(request):
     if not etudiant_id:
         return None
     etudiant = Etudiants.actifs.filter(pk=etudiant_id).first()
-    if etudiant is None:
-        # Compte supprimé entre-temps : on retire seulement la connexion étudiant.
-        request.session.pop(SESSION_ETUDIANT_ID, None)
+    # Compte supprimé, ou mot de passe changé depuis la connexion (réinitialisation,
+    # changement dans le profil) : on retire seulement la connexion étudiant.
+    empreinte = request.session.get(SESSION_ETUDIANT_HASH, "")
+    if etudiant is None or not constant_time_compare(empreinte, _empreinte_etudiant(etudiant)):
+        _deconnecter_etudiant(request)
+        return None
     return etudiant
+
+
+def _empreinte_etudiant(etudiant):
+    """Empreinte secrète du mot de passe (haché) de l'étudiant, gardée en session."""
+    return salted_hmac("saref.session_etudiant", etudiant.mot_de_passe or "").hexdigest()
+
+
+def _deconnecter_etudiant(request):
+    """Retire la connexion étudiant (admin et formateur restent connectés)."""
+    request.session.pop(SESSION_ETUDIANT_ID, None)
+    request.session.pop(SESSION_ETUDIANT_HASH, None)
 
 
 def _vers_connexion(nom_url, request):
@@ -402,6 +449,10 @@ def _lire_dates_vague(texte_debut, texte_fin, annee_academique):
         fin = datetime.strptime(texte_fin, "%Y-%m-%d").date()
     except ValueError:
         return None, None, ["Choisissez une date d’ouverture et une date de clôture valides."]
+    # Années hors de 2000-2100 refusées : une date en l'an 1 fait planter la
+    # conversion de fuseau horaire (erreur 500).
+    if not (ANNEE_MIN <= debut.year <= ANNEE_MAX and ANNEE_MIN <= fin.year <= ANNEE_MAX):
+        return None, None, [f"Les dates doivent être comprises entre {ANNEE_MIN} et {ANNEE_MAX}."]
 
     erreurs = []
     if fin < debut:
@@ -661,6 +712,49 @@ def index(request):
     return render(request, "index.html")
 
 
+# Sujets proposés dans le formulaire de contact de la page d'accueil.
+SUJETS_CONTACT = ("Renseignement sur une formation", "Question administrative", "Partenariat", "Autre")
+
+
+def contact(request):
+    """Formulaire de contact de l'accueil : vérifié puis envoyé par e-mail à l'équipe (POST)."""
+    retour = f"{reverse('index')}#contacts"
+    if request.method != "POST":
+        return redirect(retour)
+    nom = request.POST.get("nom", "").strip()
+    email = request.POST.get("email", "").strip().lower()
+    sujet = request.POST.get("sujet", "").strip()
+    message = request.POST.get("message", "").strip()
+    telephone, erreur_telephone = normaliser_telephone(
+        request.POST.get("telephone", ""), request.POST.get("telephone_region", "BJ")
+    )  # facultatif : vide -> pas d'erreur
+
+    erreurs = []
+    if not nom_personne_valide(nom):
+        erreurs.append("Saisissez un nom valide (lettres, espaces, apostrophes ou tirets).")
+    try:
+        validate_email(email)
+    except ValidationError:
+        erreurs.append("Saisissez une adresse e-mail valide.")
+    if erreur_telephone:
+        erreurs.append(erreur_telephone)
+    if sujet not in SUJETS_CONTACT:
+        erreurs.append("Choisissez un sujet dans la liste.")
+    if not message or len(message) > 2000:
+        erreurs.append("Écrivez votre message (2 000 caractères maximum).")
+    if erreurs:
+        _afficher_erreurs(request, erreurs)
+        return redirect(retour)
+
+    envoye = _envoyer_demande_publique(request, f"Message de contact : {sujet}", [
+        ("Nom", nom), ("E-mail", email), ("Téléphone", telephone or "—"),
+        ("Sujet", sujet), ("Message", message),
+    ])
+    if envoye:
+        messages.success(request, "Votre message a bien été envoyé. Nous vous répondons sous 24 à 48 heures ouvrées.")
+    return redirect(retour)
+
+
 def Marketing_digital(request):
     return render(request, "formations/formation_marketing_digital.html")
 
@@ -685,37 +779,23 @@ def Journalisme_web(request):
     return render(request, "formations/formation_Journalisme_web.html")
 
 
-def bourse_de_formation(request):
-    if request.method == "POST":
-        telephone = request.POST.get("whatsapp", "").strip()
-        _, erreur = normaliser_telephone(telephone, request.POST.get("whatsapp_region", "BJ"))
-        if not telephone:
-            erreur = "Saisissez votre numéro WhatsApp."
-        if erreur:
-            request.session["erreur_telephone_bourse"] = request.POST.get("form_source", "application_haut")
-        return redirect("bourse-de-formation")
-    return render(request, "bourse_de_formation.html", {
-        "erreur_telephone": bool(request.session.get("erreur_telephone_bourse")),
-        "form_source": request.session.pop("erreur_telephone_bourse", ""),
-    })
+def _envoyer_demande_publique(request, titre, lignes):
+    """Envoie une demande (formulaire de contact) par e-mail à Saref Academy.
 
-
-def inscription_valide(request):
-    return render(request, "info.html")
-
-
-def tunel(request):
-    if request.method == "POST":
-        telephone = request.POST.get("whatsapp", "").strip()
-        _, erreur = normaliser_telephone(telephone, request.POST.get("whatsapp_region", "BJ"))
-        if not telephone:
-            erreur = "Saisissez votre numéro WhatsApp."
-        if erreur:
-            request.session["erreur_telephone_tunel"] = True
-        return redirect("tunel")
-    return render(request, "tunel.html", {
-        "erreur_telephone": request.session.pop("erreur_telephone_tunel", False),
-    })
+    lignes : liste de (libellé, valeur) affichée dans l'e-mail.
+    Retourne True si l'e-mail est parti.
+    """
+    try:
+        envoyer_email(
+            destinataire=getattr(settings, "BREVO_SENDER_EMAIL", "") or "sarefacademy@gmail.com",
+            sujet=f"{titre} — Saref Academy",
+            template="emails/demande_publique",
+            contexte={"titre": titre, "lignes": lignes},
+        )
+    except EnvoiEmailErreur as erreur:
+        messages.error(request, str(erreur))
+        return False
+    return True
 
 
 # =============================================================================
@@ -802,7 +882,11 @@ def deconnexion_admin(request):
 
 @formateur_requis
 def changer_mot_de_passe(request):
-    """Ancienne adresse : renvoie vers le tableau de bord du formateur."""
+    """Ancienne adresse : renvoie vers le tableau de bord du formateur.
+
+    Le formateur ne change pas lui-même son mot de passe : c'est
+    l'administrateur qui le définit (fiche du formateur).
+    """
     return redirect("formateur_dashboard")
 
 
@@ -839,6 +923,10 @@ def _erreurs_candidature(request, donnees, formation, etudiant):
         for champ, libelle in champs_obligatoires:
             if not donnees[champ]:
                 erreurs.append(f"Veuillez renseigner votre {libelle}.")
+        if donnees["nom"] and not nom_personne_valide(donnees["nom"]):
+            erreurs.append("Le nom ne doit contenir que des lettres, espaces, apostrophes ou tirets.")
+        if donnees["prenom"] and not nom_personne_valide(donnees["prenom"]):
+            erreurs.append("Le prénom ne doit contenir que des lettres, espaces, apostrophes ou tirets.")
         if donnees["email"]:
             try:
                 validate_email(donnees["email"])
@@ -866,6 +954,8 @@ def _erreurs_candidature(request, donnees, formation, etudiant):
         erreurs.append("Cette formation n’est pas disponible.")
     if not donnees["niveau_etudes"]:
         erreurs.append("Veuillez sélectionner votre niveau d’études.")
+    elif donnees["niveau_etudes"] not in NIVEAUX_ETUDES_RECONNUS:
+        erreurs.append("Choisissez votre niveau d’études dans la liste.")
     erreur = _erreur_motivation(donnees["motivation"])
     if erreur:
         erreurs.append(erreur)
@@ -934,7 +1024,7 @@ def _envoyer_candidature(request, etudiant):
             if etudiant:
                 etudiant = Etudiants.actifs.select_for_update().filter(pk=etudiant.pk).first()
                 if etudiant is None:  # compte supprimé dans un autre onglet
-                    request.session.pop(SESSION_ETUDIANT_ID, None)
+                    _deconnecter_etudiant(request)
                     messages.error(request, "Ce compte n’existe plus. Votre candidature n’a pas été envoyée.")
                     return redirect("connexion-etudiant")
                 motif = _motif_blocage_candidature(etudiant)
@@ -969,9 +1059,8 @@ def _envoyer_candidature(request, etudiant):
         return _retour_candidature(request, donnees, ["Cette candidature ou ce compte existe déjà."])
 
     # Le visiteur est connecté seulement une fois tout enregistré.
-    if not request.session.get(SESSION_ETUDIANT_ID):
-        request.session.cycle_key()
-        request.session[SESSION_ETUDIANT_ID] = etudiant.pk
+    if not _etudiant_connecte(request):
+        _connecter_etudiant(request, etudiant)
     messages.success(request, "Votre candidature a été envoyée à l’équipe pédagogique.")
     return redirect("etudiant_dashboard")
 
@@ -1021,13 +1110,13 @@ def _connecter_etudiant(request, etudiant):
     """Ouvre la session de l'étudiant (avec un nouvel identifiant de session)."""
     request.session.cycle_key()
     request.session[SESSION_ETUDIANT_ID] = etudiant.pk
+    request.session[SESSION_ETUDIANT_HASH] = _empreinte_etudiant(etudiant)
 
 
 def connexion_etudiant(request):
     """Connexion d'un étudiant avec son e-mail et son mot de passe."""
     lien_retour = _lien_next(request)
-    erreur_connexion = request.session.pop("erreur_connexion_etudiant", False)
-    if request.session.get(SESSION_ETUDIANT_ID):
+    if _etudiant_connecte(request):
         return redirect(lien_retour or "etudiant_dashboard")
 
     if request.method == "POST":
@@ -1038,34 +1127,56 @@ def connexion_etudiant(request):
             _connecter_etudiant(request, etudiant)
             messages.success(request, f"Connexion réussie. Bon retour, {etudiant.prenom} !")
             return redirect(lien_retour or "etudiant_dashboard")
-        request.session["erreur_connexion_etudiant"] = True
+        # Même message dans tous les cas : on ne dit pas si le compte existe.
+        messages.error(request, "Identifiant ou mot de passe incorrect.")
         url_connexion = reverse("connexion-etudiant")
         if lien_retour:
             url_connexion += f"?next={quote(lien_retour)}"
         return redirect(url_connexion)
 
-    return render(request, "Espace_etudiants/connexion.html", {"next": lien_retour, "erreur_connexion": erreur_connexion})
+    return render(request, "Espace_etudiants/connexion.html", {"next": lien_retour})
 
 
 def inscription_etudiant(request):
     """Création d'un compte étudiant (sans candidature)."""
     lien_retour = _lien_next(request)
-    if request.session.get(SESSION_ETUDIANT_ID):
+    if _etudiant_connecte(request):
         return redirect(lien_retour or "etudiant_dashboard")
 
     if request.method == "POST":
+        nom = request.POST.get("nom", "").strip()
+        prenom = request.POST.get("prenom", "").strip()
         email = request.POST.get("email", "").strip().lower()
         mot_de_passe = request.POST.get("password", "")
         telephone_saisi = request.POST.get("telephone", "").strip()
         telephone, erreur_telephone = normaliser_telephone(
             telephone_saisi, request.POST.get("telephone_region", "BJ")
         )
-        if erreur_telephone:
+        try:
+            validate_email(email)
+            email_valide = True
+        except ValidationError:
+            email_valide = False
+
+        # Une seule erreur à la fois, dans l'ordre du formulaire.
+        if not nom_personne_valide(nom):
+            messages.error(request, "Saisissez un nom valide (lettres, espaces, apostrophes ou tirets).")
+        elif not nom_personne_valide(prenom):
+            messages.error(request, "Saisissez un prénom valide (lettres, espaces, apostrophes ou tirets).")
+        elif not email_valide:
+            messages.error(request, "Saisissez une adresse e-mail valide.")
+        elif not telephone_saisi:
+            messages.error(request, "Saisissez votre numéro de téléphone.")
+        elif erreur_telephone:
             messages.error(request, erreur_telephone)
+        elif request.POST.get("niveau_etudes", "").strip() not in ("",) + NIVEAUX_ETUDES_RECONNUS:
+            messages.error(request, "Choisissez votre niveau d’études dans la liste.")
         elif Etudiants.actifs.filter(email__iexact=email).exists():
             messages.error(request, "Cette adresse e-mail est déjà utilisée.")
         elif not mot_de_passe_valide(mot_de_passe):
             messages.error(request, "Le mot de passe doit contenir au moins 8 caractères, une lettre et un chiffre.")
+        elif mot_de_passe != request.POST.get("password_confirmation", ""):
+            messages.error(request, "Les deux mots de passe ne correspondent pas.")
         else:
             try:
                 # atomic : si la base refuse un doublon, seule cette création est annulée.
@@ -1102,7 +1213,7 @@ def inscription_etudiant(request):
 
 def deconnexion_etudiant(request):
     """Déconnecte uniquement l'étudiant."""
-    request.session.pop(SESSION_ETUDIANT_ID, None)
+    _deconnecter_etudiant(request)
     messages.success(request, "Vous êtes déconnecté(e).")
     return redirect("connexion-etudiant")
 
@@ -1120,7 +1231,12 @@ def dashboard_etudiant(request):
 RESET_DUREE_MINUTES = 10   # durée de validité du code
 RESET_MAX_TENTATIVES = 5   # essais autorisés avant de devoir redemander un code
 RESET_DELAI_RENVOI = 60    # secondes minimum entre deux envois
-RESET_CLES_SESSION = ("reset_email", "reset_code_hash", "reset_expiration", "reset_attempts", "reset_envoye_le")
+RESET_MAX_ENVOIS_HEURE = 5  # codes envoyés au maximum par heure à une même adresse
+
+# Les limites (délai, envois, essais) sont comptées PAR ADRESSE E-MAIL dans le
+# cache de Django, et non dans la session : ouvrir plusieurs navigateurs ne
+# permet donc ni d'envoyer des codes en rafale, ni de multiplier les essais.
+RESET_CLES_SESSION = ("reset_email", "reset_code_hash", "reset_expiration", "reset_envoye_le")
 
 
 def _empreinte_code(code):
@@ -1133,13 +1249,23 @@ def _vider_session_reset(request):
         request.session.pop(cle, None)
 
 
+def _cle_reset(type_compteur, email):
+    """Nom de la case du cache pour une adresse (ex. « reset:essais:jean@x.com »)."""
+    return f"reset:{type_compteur}:{(email or '').lower()}"
+
+
 def _secondes_avant_renvoi(request, email):
     """Secondes à attendre avant de pouvoir renvoyer un code à cette adresse (0 si possible)."""
-    envoye_le = request.session.get("reset_envoye_le")
-    if not envoye_le or request.session.get("reset_email", "").lower() != email.lower():
+    envoye_le = cache.get(_cle_reset("envoi", email))
+    if not envoye_le:
         return 0
     ecoule = (timezone.now() - datetime.fromisoformat(envoye_le)).total_seconds()
     return max(0, int(RESET_DELAI_RENVOI - ecoule))
+
+
+def _trop_de_codes(email):
+    """True si cette adresse a déjà reçu le nombre maximum de codes dans l'heure."""
+    return cache.get(_cle_reset("envois_heure", email), 0) >= RESET_MAX_ENVOIS_HEURE
 
 
 def _envoyer_code_reset(request, etudiant):
@@ -1170,7 +1296,11 @@ def _envoyer_code_reset(request, etudiant):
     request.session["reset_code_hash"] = _empreinte_code(code)
     request.session["reset_expiration"] = (maintenant + timedelta(minutes=RESET_DUREE_MINUTES)).isoformat()
     request.session["reset_envoye_le"] = maintenant.isoformat()
-    request.session["reset_attempts"] = 0
+    # Compteurs par adresse : délai avant renvoi, codes envoyés dans l'heure, essais du code.
+    email = etudiant.email
+    cache.set(_cle_reset("envoi", email), maintenant.isoformat(), RESET_DELAI_RENVOI)
+    cache.set(_cle_reset("envois_heure", email), cache.get(_cle_reset("envois_heure", email), 0) + 1, 3600)
+    cache.set(_cle_reset("essais", email), 0, RESET_DUREE_MINUTES * 60)
     return True
 
 
@@ -1194,11 +1324,15 @@ def mot_de_passe_oublie(request):
         request.session["reset_email_saisi"] = email
         return redirect("mot-de-passe-oublie")
 
-    # Anti-spam : un seul envoi par minute pour la même adresse.
+    # Anti-spam : un envoi par minute et 5 par heure pour la même adresse.
+    deja_en_cours = request.session.get("reset_email", "").lower() == etudiant.email.lower()
+    if _trop_de_codes(etudiant.email):
+        messages.error(request, "Trop de codes ont été demandés pour cette adresse. Réessayez dans une heure.")
+        return redirect("verifier_code_etudiant" if deja_en_cours else "mot-de-passe-oublie")
     attente = _secondes_avant_renvoi(request, etudiant.email)
     if attente:
         messages.warning(request, f"Un code vient déjà d’être envoyé. Patientez {attente} s avant d’en demander un nouveau.")
-        return redirect("verifier_code_etudiant")
+        return redirect("verifier_code_etudiant" if deja_en_cours else "mot-de-passe-oublie")
 
     if not _envoyer_code_reset(request, etudiant):
         request.session["reset_email_saisi"] = email
@@ -1213,6 +1347,9 @@ def renvoyer_code_etudiant(request):
     if request.method != "POST" or not email:
         return redirect("mot-de-passe-oublie")
 
+    if _trop_de_codes(email):
+        messages.error(request, "Trop de codes ont été demandés pour cette adresse. Réessayez dans une heure.")
+        return redirect("verifier_code_etudiant")
     attente = _secondes_avant_renvoi(request, email)
     if attente:
         messages.warning(request, f"Patientez encore {attente} s avant de demander un nouveau code.")
@@ -1238,7 +1375,9 @@ def verifier_code_etudiant(request):
     if request.method == "POST":
         code = request.POST.get("code", "").strip()
         mot_de_passe = request.POST.get("password", "")
-        tentatives = request.session.get("reset_attempts", 0)
+        # Essais comptés par adresse (voir _cle_reset) : 5 au maximum pour un code.
+        cle_essais = _cle_reset("essais", request.session.get("reset_email", ""))
+        tentatives = cache.get(cle_essais, 0)
 
         if timezone.now() > datetime.fromisoformat(request.session["reset_expiration"]):
             _vider_session_reset(request)
@@ -1253,7 +1392,7 @@ def verifier_code_etudiant(request):
         # on ne peut donc pas deviner le code en mesurant la réponse.
         elif not constant_time_compare(_empreinte_code(code), request.session["reset_code_hash"]):
             tentatives += 1
-            request.session["reset_attempts"] = tentatives
+            cache.set(cle_essais, tentatives, RESET_DUREE_MINUTES * 60)
             restantes = RESET_MAX_TENTATIVES - tentatives
             if restantes:
                 messages.error(request, f"Le code saisi est incorrect. Il vous reste {restantes} tentative(s).")
@@ -1366,6 +1505,23 @@ def formateur_etudiants(request):
         inscriptions.sort(key=lambda i: i.progression, reverse=True)
     elif tri == "progression_asc":
         inscriptions.sort(key=lambda i: i.progression)
+
+    # Export PDF de la liste affichée (mêmes filtres, toutes les pages).
+    if request.GET.get("export") == "pdf":
+        lignes = [[
+            i.etudiant.nom, i.etudiant.prenom, i.etudiant.email, i.etudiant.telephone, i.formation.nom,
+        ] for i in inscriptions]
+        nom_formation = next((f.nom for f in formations if str(f.pk) == filtre_formation), "")
+        return _reponse_pdf(
+            "mes_etudiants.pdf", "Mes étudiants",
+            ["Nom", "Prénom", "Email", "Téléphone", "Formation"],
+            lignes,
+            _texte_filtres(
+                f"formation « {nom_formation} »" if nom_formation else "",
+                f"recherche « {q} »" if q else "",
+            ),
+            vague=vague,  # vague affichée, avec son année académique, dans l'en-tête
+        )
 
     return render(request, "formateur/etudiants.html", {
         "formateur": formateur,
@@ -1738,12 +1894,17 @@ def _profil_modifier_infos(request, etudiant):
         request.POST.get("telephone", ""), request.POST.get("telephone_region", "BJ")
     )
     erreurs = []
-    if not nom:
-        erreurs.append("Le nom est obligatoire.")
-    if not prenom:
-        erreurs.append("Le prénom est obligatoire.")
-    if erreur_telephone:
+    if not nom_personne_valide(nom):
+        erreurs.append("Saisissez un nom valide (lettres, espaces, apostrophes ou tirets).")
+    if not nom_personne_valide(prenom):
+        erreurs.append("Saisissez un prénom valide (lettres, espaces, apostrophes ou tirets).")
+    if not request.POST.get("telephone", "").strip():
+        erreurs.append("Le numéro de téléphone est obligatoire.")
+    elif erreur_telephone:
         erreurs.append(erreur_telephone)
+    niveau = request.POST.get("niveau_etudes", "").strip()
+    if niveau and niveau not in NIVEAUX_ETUDES_RECONNUS:
+        erreurs.append("Choisissez votre niveau d’études dans la liste.")
     if photo:
         erreur = _erreur_image(photo, "La photo")
         if erreur:
@@ -1781,7 +1942,10 @@ def _profil_changer_mot_de_passe(request, etudiant):
     else:
         etudiant.mot_de_passe = make_password(nouveau)
         etudiant.save(update_fields=["mot_de_passe"])
-        messages.success(request, "Mot de passe modifié avec succès.")
+        # Nouvelle empreinte pour CETTE session : l'étudiant reste connecté ici,
+        # ses autres sessions (autre appareil, autre personne) sont fermées.
+        request.session[SESSION_ETUDIANT_HASH] = _empreinte_etudiant(etudiant)
+        messages.success(request, "Mot de passe modifié avec succès. Vos autres connexions ont été fermées.")
         return True
     return False
 
@@ -1807,7 +1971,7 @@ def etudiant_profil(request):
             else:
                 _supprimer_compte_etudiant(etudiant.pk)
                 # On retire seulement la session étudiant (admin et formateur restent connectés).
-                request.session.pop(SESSION_ETUDIANT_ID, None)
+                _deconnecter_etudiant(request)
                 request.session.pop("candidature_form_data", None)
                 _vider_session_reset(request)
                 messages.success(request, "Votre compte a été supprimé.")
@@ -1851,18 +2015,12 @@ def admin_configuration_initiale(request):
         if not annee or int(annee.group(2)) != int(annee.group(1)) + 1:
             erreurs.append("L’année académique est invalide.")
 
-        try:
-            debut = datetime.fromisoformat(donnees["date_debut"])
-            fin = datetime.fromisoformat(donnees["date_fin"])
-            debut = timezone.make_aware(debut) if timezone.is_naive(debut) else debut
-            fin = timezone.make_aware(fin) if timezone.is_naive(fin) else fin
-            if fin < debut:
-                erreurs.append("La date de fin doit suivre la date de début.")
-            if annee and debut.year not in (int(annee.group(1)), int(annee.group(2))):
-                erreurs.append("La date de début ne correspond pas à l’année académique.")
-        except ValueError:
-            debut = fin = None
-            erreurs.append("Les dates de la vague sont invalides.")
+        # Même lecture des dates que pour les autres vagues : du début du premier
+        # jour à la fin du dernier jour, années entre 2000 et 2100.
+        debut, fin, erreurs_dates = _lire_dates_vague(
+            donnees["date_debut"], donnees["date_fin"], donnees["annee_academique"] if annee else ""
+        )
+        erreurs += erreurs_dates
 
         if erreurs:
             _afficher_erreurs(request, erreurs)
@@ -1993,15 +2151,161 @@ def admin_dashboard(request):
     })
 
 
-def _reponse_csv(nom_fichier, entetes, lignes):
-    """Fichier CSV à télécharger (s'ouvre correctement dans Excel grâce à utf-8-sig)."""
-    reponse = HttpResponse(content_type="text/csv; charset=utf-8-sig")
+def _nom_vague(vague):
+    """Nom de la vague avec son année académique, ex. « Vague 3 (2025-2026) »."""
+    if vague is None:
+        return "Aucune vague en cours"
+    return f"{vague.nom} ({vague.annee_academique})" if vague.annee_academique else vague.nom
+
+
+def _reponse_pdf(nom_fichier, titre, entetes, lignes, filtres="", vague=None):
+    """Fichier PDF à télécharger : tableau en A4 paysage.
+
+    Sur chaque page : un bandeau bleu (logo, titre, vague et année académique,
+    date d'export) et un pied de page (« Page 2 / 5 »).
+    entetes : titres des colonnes ; lignes : liste de listes de textes ;
+    vague : la vague concernée (affichée avec son année académique).
+    La bibliothèque reportlab est importée ici : si elle manque sur le serveur,
+    seul l'export échoue, le reste du site continue de marcher.
+    """
+    from io import BytesIO
+
+    from django.utils.html import escape
+    from reportlab.lib import colors
+    from reportlab.lib.pagesizes import A4, landscape
+    from reportlab.lib.styles import ParagraphStyle
+    from reportlab.lib.units import cm
+    from reportlab.pdfgen.canvas import Canvas
+    from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+
+    bleu = colors.HexColor("#335CEC")
+    vert = colors.HexColor("#22C55E")
+    gris = colors.HexColor("#64748B")
+    largeur, hauteur = landscape(A4)
+    marge = 1.5 * cm
+    hauteur_bandeau = 2.6 * cm
+    logo = settings.BASE_DIR / "SarefAcademy" / "static" / "images" / "logo-saref-512x512.png"
+    exporte_le = timezone.localtime().strftime("%d/%m/%Y à %H:%M")
+    texte_vague = _nom_vague(vague)
+
+    # --- Bandeau du haut et pied de page, dessinés sur chaque page ---
+    def decor(canvas, numero, total):
+        canvas.saveState()
+        # Bandeau bleu (une seule couleur) avec un liseré vert : couleurs du logo.
+        canvas.setFillColor(bleu)
+        canvas.rect(0, hauteur - hauteur_bandeau, largeur, hauteur_bandeau, stroke=0, fill=1)
+        canvas.setFillColor(vert)
+        canvas.rect(0, hauteur - hauteur_bandeau - 0.12 * cm, largeur, 0.12 * cm, stroke=0, fill=1)
+        # Logo dans un carré blanc arrondi.
+        haut_logo = hauteur - 0.55 * cm - 1.5 * cm
+        canvas.setFillColor(colors.white)
+        canvas.roundRect(marge, haut_logo, 1.5 * cm, 1.5 * cm, 0.3 * cm, stroke=0, fill=1)
+        if logo.exists():
+            canvas.drawImage(str(logo), marge + 0.15 * cm, haut_logo + 0.15 * cm, 1.2 * cm, 1.2 * cm, mask="auto")
+        # Nom de l'école et titre du document.
+        gauche = marge + 1.9 * cm
+        canvas.setFillColor(colors.HexColor("#DBE4FF"))
+        canvas.setFont("Helvetica-Bold", 8.5)
+        canvas.drawString(gauche, hauteur - 1.05 * cm, "SAREF ACADEMY")
+        canvas.setFillColor(colors.white)
+        canvas.setFont("Helvetica-Bold", 19)
+        canvas.drawString(gauche, hauteur - 1.85 * cm, titre)
+        # À droite : vague, année académique et date d'export.
+        droite = largeur - marge
+        canvas.setFont("Helvetica", 8)
+        canvas.setFillColor(colors.HexColor("#C7D3FF"))
+        canvas.drawRightString(droite, hauteur - 0.95 * cm, "VAGUE")
+        canvas.setFont("Helvetica-Bold", 12)
+        canvas.setFillColor(colors.white)
+        canvas.drawRightString(droite, hauteur - 1.5 * cm, texte_vague)
+        canvas.setFont("Helvetica", 8)
+        canvas.setFillColor(colors.HexColor("#C7D3FF"))
+        canvas.drawRightString(droite, hauteur - 2.05 * cm, f"Exporté le {exporte_le}")
+        # Pied de page : trait fin, mention et numéro de page.
+        canvas.setStrokeColor(colors.HexColor("#DBE2EC"))
+        canvas.setLineWidth(0.6)
+        canvas.line(marge, 1.25 * cm, largeur - marge, 1.25 * cm)
+        canvas.setFont("Helvetica", 7.5)
+        canvas.setFillColor(gris)
+        canvas.drawString(marge, 0.8 * cm, "Saref Academy · document généré depuis l’espace en ligne")
+        canvas.drawRightString(largeur - marge, 0.8 * cm, f"Page {numero} / {total}")
+        canvas.restoreState()
+
+    class CanevasNumerote(Canvas):
+        """Garde les pages en mémoire pour écrire « Page 2 / 5 » (le total est connu à la fin)."""
+
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            self._pages = []
+
+        def showPage(self):
+            self._pages.append(dict(self.__dict__))
+            self._startPage()
+
+        def save(self):
+            total = len(self._pages)
+            for numero, etat in enumerate(self._pages, start=1):
+                self.__dict__.update(etat)
+                decor(self, numero, total)
+                super().showPage()
+            super().save()
+
+    # --- Tableau ---
+    texte = ParagraphStyle("texte", fontName="Helvetica", fontSize=8.5, leading=11, textColor=colors.black)
+    entete = ParagraphStyle("entete", parent=texte, fontName="Helvetica-Bold", textColor=colors.black)
+    resume = ParagraphStyle("resume", parent=texte, fontSize=9, textColor=colors.HexColor("#334155"))
+
+    # Paragraph : le texte long passe à la ligne dans sa cellule.
+    # escape : un nom contenant « < » ou « & » ne casse pas la mise en page.
+    # Première colonne « N° » : numéro de la ligne (1, 2, 3...).
+    donnees = [[Paragraph("N°", entete)] + [Paragraph(escape(t), entete) for t in entetes]]
+    donnees += [
+        [Paragraph(str(numero), texte)] + [Paragraph(escape(str(v)), texte) for v in ligne]
+        for numero, ligne in enumerate(lignes, start=1)
+    ]
+    if not lignes:
+        donnees.append(["", Paragraph("Aucune donnée pour ces filtres.", texte)] + [""] * (len(entetes) - 1))
+
+    # Colonne « N° » étroite ; les autres se partagent le reste de la largeur.
+    largeur_utile = largeur - 2 * marge
+    largeur_numero = 1.1 * cm
+    largeurs = [largeur_numero] + [(largeur_utile - largeur_numero) / len(entetes)] * len(entetes)
+    tableau = Table(donnees, colWidths=largeurs, repeatRows=1)  # en-tête répété sur chaque page
+    tableau.setStyle(TableStyle([
+        # Tableau en noir, blanc et gris : en-tête gris clair, lignes blanches,
+        # grille grise complète (on voit les séparations des lignes et des colonnes).
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#E5E7EB")),
+        ("BACKGROUND", (0, 1), (-1, -1), colors.white),
+        ("GRID", (0, 0), (-1, -1), 0.6, colors.HexColor("#9CA3AF")),
+        ("BOX", (0, 0), (-1, -1), 0.9, colors.HexColor("#4B5563")),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("TOPPADDING", (0, 0), (-1, -1), 6),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+        ("LEFTPADDING", (0, 0), (-1, -1), 7),
+        ("SPAN", (1, 1), (-1, 1)) if not lignes else ("LEFTPADDING", (0, 0), (0, -1), 7),
+    ]))
+
+    # Au-dessus du tableau : seulement les filtres appliqués (s'il y en a).
+    contenu = [tableau]
+    if filtres:
+        contenu = [Paragraph(f"<b>Filtres :</b> {escape(filtres)}", resume), Spacer(1, 8), tableau]
+
+    tampon = BytesIO()
+    document = SimpleDocTemplate(
+        tampon, pagesize=landscape(A4), title=f"{titre} - Saref Academy",
+        leftMargin=marge, rightMargin=marge,
+        topMargin=hauteur_bandeau + 0.7 * cm, bottomMargin=1.8 * cm,
+    )
+    document.build(contenu, canvasmaker=CanevasNumerote)
+
+    reponse = HttpResponse(tampon.getvalue(), content_type="application/pdf")
     reponse["Content-Disposition"] = f'attachment; filename="{nom_fichier}"'
-    writer = csv.writer(reponse)
-    writer.writerow(entetes)
-    for ligne in lignes:
-        writer.writerow(ligne)
     return reponse
+
+
+def _texte_filtres(*morceaux):
+    """Résumé lisible des filtres pour l'en-tête du PDF (les vides sont ignorés)."""
+    return " · ".join(m for m in morceaux if m)
 
 
 @admin_requis
@@ -2028,9 +2332,12 @@ def admin_candidatures(request):
             Q(etudiant__nom__icontains=q) | Q(etudiant__prenom__icontains=q) | Q(etudiant__email__icontains=q)
         )
 
-    formation_filtre = request.GET.get("formation", "").strip()
-    if formation_filtre:
-        candidatures = candidatures.filter(formation__nom__icontains=formation_filtre)
+    # Filtre par identifiant exact : « Développement web » n'inclut pas
+    # « Développement web avancé ». Un identifiant invalide est ignoré.
+    formation_choisie = Formation.objects.filter(pk=_lire_entier(request.GET.get("formation"))).first()
+    formation_filtre = str(formation_choisie.pk) if formation_choisie else ""
+    if formation_choisie:
+        candidatures = candidatures.filter(formation=formation_choisie)
 
     tri = request.GET.get("tri", "").strip()
     if tri in ("nom", "Nom (A–Z)"):
@@ -2038,18 +2345,25 @@ def admin_candidatures(request):
     else:
         candidatures = candidatures.order_by("-date_candidature")
 
-    if request.GET.get("export") == "csv":
+    # Export PDF de la liste filtrée (toutes les pages, pas seulement la page affichée).
+    if request.GET.get("export") == "pdf":
         lignes = []
         for c in candidatures:
             lignes.append([
                 c.etudiant.nom, c.etudiant.prenom, c.etudiant.email, c.etudiant.telephone,
-                c.formation.nom, c.configVague.nom, c.get_statut_display(),
+                c.formation.nom, _nom_vague(c.configVague), c.get_statut_display(),
                 timezone.localtime(c.date_candidature).strftime("%d/%m/%Y %H:%M"),
             ])
-        return _reponse_csv(
-            "candidatures.csv",
-            ["Nom", "Prénom", "Email", "Téléphone", "Formation", "Vague", "Statut", "Date de candidature"],
+        return _reponse_pdf(
+            "candidatures.pdf", "Candidatures",
+            ["Nom", "Prénom", "Email", "Téléphone", "Formation", "Vague (année)", "Statut", "Date de candidature"],
             lignes,
+            _texte_filtres(
+                {"attente": "en attente", "en_attente": "en attente", "accepte": "acceptées", "refuse": "refusées"}.get(statut, ""),
+                f"formation « {formation_choisie.nom} »" if formation_choisie else "",
+                f"recherche « {q} »" if q else "",
+            ),
+            vague=vague_courante,
         )
 
     page_obj = Paginator(candidatures, 15).get_page(request.GET.get("page"))
@@ -2292,9 +2606,11 @@ def admin_etudiants(request):
         etudiants = etudiants.filter(
             Q(nom__icontains=q) | Q(prenom__icontains=q) | Q(email__icontains=q) | Q(telephone__icontains=q)
         )
-    formation_filtre = request.GET.get("formation", "").strip()
-    if formation_filtre:
-        etudiants = etudiants.filter(candidats__formation__nom__icontains=formation_filtre)
+    # Filtre par identifiant exact (voir admin_candidatures).
+    formation_choisie = Formation.objects.filter(pk=_lire_entier(request.GET.get("formation"))).first()
+    formation_filtre = str(formation_choisie.pk) if formation_choisie else ""
+    if formation_choisie:
+        etudiants = etudiants.filter(candidats__formation=formation_choisie)
     statut_filtre = request.GET.get("statut", "").strip().lower()
     if statut_filtre in ("bloqué", "bloque"):
         etudiants = etudiants.filter(est_bloque=True)
@@ -2307,20 +2623,27 @@ def admin_etudiants(request):
         nb_candidatures=Count("candidats", distinct=True)
     ).order_by("-date_inscription")
 
-    if request.GET.get("export") == "csv":
+    # Export PDF de la liste filtrée (toutes les pages, pas seulement la page affichée).
+    if request.GET.get("export") == "pdf":
         lignes = []
         for e in etudiants:
             lignes.append([
                 e.nom, e.prenom, e.email, e.telephone, e.niveau_etudes, e.nb_candidatures,
                 timezone.localtime(e.date_inscription).strftime("%d/%m/%Y"),
                 "Bloqué" if e.est_bloque else "Actif",
-                timezone.localtime(e.supprime_le).strftime("%d/%m/%Y") if e.supprime_le else "",
             ])
-        return _reponse_csv(
-            f"etudiants_{filtre_type or 'tous'}.csv",
+        return _reponse_pdf(
+            f"etudiants_{filtre_type or 'tous'}.pdf", "Étudiants",
             ["Nom", "Prénom", "Email", "Téléphone", "Niveau d'études", "Candidatures",
-             "Inscrit le", "Statut", "Compte supprimé le"],
+             "Inscrit le", "Statut"],
             lignes,
+            _texte_filtres(
+                {"avec": "avec candidature", "sans": "sans candidature", "supprimes": "comptes supprimés"}.get(filtre_type, ""),
+                f"formation « {formation_choisie.nom} »" if formation_choisie else "",
+                {"actif": "actifs", "bloque": "bloqués", "bloqué": "bloqués"}.get(statut_filtre, ""),
+                f"recherche « {q} »" if q else "",
+            ),
+            vague=_vague_courante(),
         )
 
     page_obj = Paginator(etudiants, 15).get_page(request.GET.get("page"))
@@ -2348,7 +2671,13 @@ def admin_etudiant_detail(request, pk):
     etudiant = get_object_or_404(Etudiants, pk=pk)
 
     if request.method == "POST":
-        etudiant.est_bloque = not etudiant.est_bloque
+        # L'action est envoyée par le formulaire (et non « inverser l'état ») :
+        # un double clic, ou deux admins en même temps, donnent le même résultat.
+        action = request.POST.get("action")
+        if action not in ("bloquer", "debloquer"):
+            messages.error(request, "Cette action n’a pas été reconnue.")
+            return redirect("admin_etudiant_detail", pk=etudiant.pk)
+        etudiant.est_bloque = action == "bloquer"
         etudiant.save(update_fields=["est_bloque"])
         if etudiant.est_bloque:
             messages.warning(request, f"L’accès de {etudiant.prenom} {etudiant.nom} a été bloqué.")
@@ -2408,7 +2737,10 @@ def _erreurs_paiement(request, candidat):
             jour = datetime.strptime(date_texte, "%Y-%m-%d")
             if jour.date() > timezone.localdate():
                 erreurs.append("La date du paiement ne peut pas être dans le futur.")
-            date_paiement = timezone.make_aware(jour)
+            elif jour.year < ANNEE_MIN:  # évite l'erreur 500 d'une date en l'an 1
+                erreurs.append(f"La date du paiement doit être postérieure à {ANNEE_MIN}.")
+            else:
+                date_paiement = timezone.make_aware(jour)
         except ValueError:
             erreurs.append("La date du paiement n’est pas valide.")
     return erreurs, montant, date_paiement
@@ -2579,7 +2911,9 @@ def _resultat_modifiable(inscription, est_archivee):
     Un résultat manquant ou une attestation restent possibles.
     À appeler après _ajouter_resultats().
     """
-    resultat = inscription.dernier_resultat
+    # resultat_saisi (et non dernier_resultat) : un « Admis » suspendu pour
+    # impayé reste une décision enregistrée, qu'on ne change pas sans rouvrir.
+    resultat = inscription.resultat_saisi
     return not est_archivee or resultat is None or resultat.decision == "admis"
 
 
@@ -2600,7 +2934,9 @@ def _erreurs_resultat(candidat, decision, attestation, vague):
             )
     if candidat and _est_archivee(vague):
         _ajouter_resultats([candidat])
-        if candidat.dernier_resultat and candidat.dernier_resultat.decision != decision:
+        # resultat_saisi : même un « Admis » suspendu (impayé après une annulation
+        # de paiement ou une hausse du prix) ne peut pas être changé sans rouvrir.
+        if candidat.resultat_saisi and candidat.resultat_saisi.decision != decision:
             erreurs.append(
                 "Cette vague est archivée : la décision finale déjà enregistrée ne peut pas "
                 "être changée. Si c’est une erreur, rouvrez d’abord le suivi de la vague."
@@ -2797,12 +3133,15 @@ def _ajouter_chapitre(request, formation):
     nom = request.POST.get("nom", "").strip()
     duree = _lire_entier(request.POST.get("duree"))
     pdf = request.FILES.get("support_pdf")
+    lien_video, erreur_video = _lire_lien_video(request.POST.get("support_video_url"))
 
     erreurs = []
     if not nom:
         erreurs.append("Le nom du chapitre est obligatoire.")
     if not duree:
         erreurs.append("La durée du chapitre doit être un nombre supérieur à zéro.")
+    if erreur_video:
+        erreurs.append(erreur_video)
     if pdf:
         erreur = _erreur_pdf(pdf, TAILLE_MAX_SUPPORT_PDF, "Le support PDF")
         if erreur:
@@ -2811,12 +3150,15 @@ def _ajouter_chapitre(request, formation):
         _afficher_erreurs(request, erreurs)
         return
 
+    # Ordre : à la suite du plus grand (et pas « nombre + 1 », qui donne un
+    # doublon quand un chapitre du milieu a été supprimé).
+    dernier = module.chapitres.order_by("-ordre").first()
     Chapitres.objects.create(
         modules=module,
         nom=nom,
-        ordre=module.chapitres.count() + 1,
+        ordre=(dernier.ordre if dernier else 0) + 1,
         duree=duree,
-        support_video_url=request.POST.get("support_video_url", "").strip() or None,
+        support_video_url=lien_video,
         support_pdf=pdf,
     )
     messages.success(request, f"Le chapitre a été ajouté au module « {module.titre} ».")
@@ -2835,7 +3177,10 @@ def _gerer_contenu_formation(request, formation):
             formation=formation,
             titre=request.POST.get("titre", "").strip(),
             description=request.POST.get("description", "").strip(),
-            ordre=_lire_entier(request.POST.get("ordre")) or formation.modules.count() + 1,
+            # Ordre par défaut : à la suite du plus grand (voir _ajouter_chapitre).
+            ordre=_lire_entier(request.POST.get("ordre")) or (
+                (formation.modules.order_by("-ordre").values_list("ordre", flat=True).first() or 0) + 1
+            ),
         )
         if _enregistrer_module(request, module):
             messages.success(request, _message_module_ajoute(formation))
@@ -2877,12 +3222,15 @@ def _modifier_chapitre(request, chapitre):
     duree = _lire_entier(request.POST.get("duree"))
     pdf = request.FILES.get("support_pdf")
     retirer_pdf = request.POST.get("retirer_support_pdf") == "1"
+    lien_video, erreur_video = _lire_lien_video(request.POST.get("support_video_url"))
 
     erreurs = []
     if not nom:
         erreurs.append("Le nom du chapitre est obligatoire.")
     if not duree:
         erreurs.append("La durée du chapitre doit être un nombre supérieur à zéro.")
+    if erreur_video:
+        erreurs.append(erreur_video)
     if pdf:
         erreur = _erreur_pdf(pdf, TAILLE_MAX_SUPPORT_PDF, "Le support PDF")
         if erreur:
@@ -2895,7 +3243,7 @@ def _modifier_chapitre(request, chapitre):
     chapitre.nom = nom
     chapitre.duree = duree
     chapitre.description = request.POST.get("description", "").strip()
-    chapitre.support_video_url = request.POST.get("support_video_url", "").strip() or None
+    chapitre.support_video_url = lien_video
     chapitre.est_active = request.POST.get("est_active") == "1"
     if pdf:
         chapitre.support_pdf = pdf          # le nouveau fichier remplace l'ancien
@@ -3119,8 +3467,8 @@ def _creer_formateur(request):
     erreurs = []
     if not all([donnees["prenom"], donnees["nom"], donnees["email"], donnees["telephone"], mot_de_passe]):
         erreurs.append("Tous les champs sont obligatoires.")
-    if len(donnees["prenom"]) < 2 or len(donnees["nom"]) < 2:
-        erreurs.append("Le prénom et le nom doivent contenir au moins 2 caractères.")
+    if not nom_personne_valide(donnees["prenom"]) or not nom_personne_valide(donnees["nom"]):
+        erreurs.append("Le prénom et le nom : 2 caractères minimum, lettres, espaces, apostrophes ou tirets.")
     try:
         validate_email(donnees["email"])
     except ValidationError:
@@ -3223,6 +3571,9 @@ def _modifier_formateur(request, formateur):
 
     if not all([donnees["prenom"], donnees["nom"], donnees["email"], donnees["telephone"]]):
         messages.error(request, "Le prénom, le nom, l’adresse email et le téléphone sont obligatoires.")
+        return
+    if not nom_personne_valide(donnees["prenom"]) or not nom_personne_valide(donnees["nom"]):
+        messages.error(request, "Le prénom et le nom : 2 caractères minimum, lettres, espaces, apostrophes ou tirets.")
         return
     if erreur_telephone:
         messages.error(request, erreur_telephone)

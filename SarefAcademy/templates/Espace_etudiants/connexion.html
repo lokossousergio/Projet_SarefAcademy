@@ -190,6 +190,8 @@
     <link rel="stylesheet" href="{% static 'css/site_footer.css' %}" />
   </head>
   <body>
+    <!-- Modale des messages Django (déconnexion, mot de passe modifié...) + spinner des boutons -->
+    {% include "partials/feedback_modal.html" %}
     {% include "partials/site_navbar.html" with nav_active="etudiant" %}
     <header class="auth-hero">
       <div class="container">
@@ -246,7 +248,7 @@
                   <div class="input-group has-validation">
                     <input
                       type="password"
-                      class="form-control{% if erreur_connexion %} is-invalid{% endif %}"
+                      class="form-control"
                       id="password"
                       name="password"
                       autocomplete="current-password"

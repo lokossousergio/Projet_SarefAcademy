@@ -4,6 +4,7 @@ from django.views.generic import TemplateView
 urlpatterns = [
     # ===== Site Public & Formations =====
     path('', views.index, name='index'),
+    path('contact/', views.contact, name='contact'),
     path('Marketing-digital/', views.Marketing_digital, name='Marketing-digital'),
     path('Design-graphique/', views.Design_graphique, name='Design-graphique'),
     path('Developpement-web/', views.Developpement_web, name='Developpement-web'),
@@ -11,9 +12,6 @@ urlpatterns = [
     path('Montage-video/', views.Montage_video, name='Montage-video'),
     path('Journalisme-web/', views.Journalisme_web, name='Journalisme-web'),
     path('candidature-formation/', views.candidature_formation, name='candidature-formation'),
-    path('bourse-de-formation/', views.bourse_de_formation, name='bourse-de-formation'),
-    path('inscription_valide/', views.inscription_valide, name='inscription_valide'),
-    path('tunel/', views.tunel, name='tunel'),
 
     # ===== Authentification & Compte =====
     path('espace-etudiant/connexion/', views.connexion_etudiant, name='connexion-etudiant'),

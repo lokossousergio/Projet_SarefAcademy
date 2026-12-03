@@ -142,7 +142,7 @@
                 <h2 class="s-card-title mb-3">Modifier le chapitre</h2>
                 <form
                   method="post"
-                  action="{% url 'formateur_chapitre_detail' formation_id chapitre_id %}"
+                  action="{% url 'formateur_chapitre_detail' formation_id chapitre.pk %}"
                   enctype="multipart/form-data"
                   class="chapter-editor"
                 >

@@ -69,47 +69,30 @@
         flex-direction: column;
       }
 
-      /* Hero d'authentification */
+      /* Bannière du haut : mêmes réglages que la page de connexion
+         (photo + voile sombre pour que le texte blanc reste lisible). */
       .auth-hero {
         position: relative;
         min-height: 0;
         display: flex;
         align-items: flex-start;
-        padding: 2.75rem 0 6rem;
-        background: url("https://i.postimg.cc/sg2tQ540/man-ordering-groceries-online-high-angle.jpg")
-          center / cover no-repeat;
+        padding: 2.5rem 0 5rem;
+        background:
+          linear-gradient(rgba(15, 23, 42, 0.65), rgba(15, 23, 42, 0.65)),
+          url("https://i.postimg.cc/sg2tQ540/man-ordering-groceries-online-high-angle.jpg")
+            center / cover no-repeat;
         color: #fff;
       }
 
       .auth-hero h1 {
-        font-family: "Plus Jakarta Sans", "Outfit", sans-serif;
-        font-size: clamp(1.85rem, 3.5vw, 2.5rem);
-        line-height: 1.2;
-        font-weight: 800;
-        letter-spacing: -0.02em;
-        text-shadow: 0 2px 10px rgba(0, 0, 0, 0.75);
+        font-size: clamp(1.875rem, 4vw, 2.625rem);
+        line-height: 1.15;
+        font-weight: 700;
       }
 
       .auth-hero .lead {
-        color: #ffffff;
-        max-width: 34rem;
-        font-size: 1.05rem;
-        text-shadow: 0 1px 8px rgba(0, 0, 0, 0.75);
-      }
-
-      .hero-badge {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.5rem;
-        padding: 0.4rem 0.9rem;
-        border-radius: 9999px;
-        background: rgba(15, 23, 42, 0.75);
-        backdrop-filter: blur(8px);
-        -webkit-backdrop-filter: blur(8px);
-        border: 1px solid rgba(255, 255, 255, 0.3);
-        color: #f8fafc;
-        font-size: 0.85rem;
-        font-weight: 600;
+        color: var(--blue-50);
+        max-width: 32rem;
       }
 
       /* Carte principale */
@@ -119,7 +102,7 @@
       }
 
       .auth-card {
-        margin-top: -3.75rem;
+        margin-top: -3.5rem;
         border-radius: 1.5rem;
         border: 1px solid var(--blue-100);
         background: #ffffff;
@@ -264,11 +247,15 @@
 
       @media (max-width: 767.98px) {
         .auth-hero {
-          padding: 1.75rem 0 4.75rem;
+          padding: 1.25rem 0 4.5rem;
+        }
+        .auth-hero h1 {
+          max-width: 16ch;
+          margin-bottom: 0.75rem;
         }
         .auth-card {
-          margin-top: -2rem;
-          border-radius: 1.25rem;
+          margin-top: -1.5rem;
+          border-radius: 1rem;
         }
         .auth-card .card-body {
           padding: 1.75rem !important;
@@ -283,14 +270,10 @@
     <!-- Bannière Hero -->
     <header class="auth-hero">
       <div class="container">
-        <div class="row align-items-center gy-3">
-          <div class="col-lg-8">
-            <div class="hero-badge mb-3">
-              <i class="bi bi-shield-lock-fill text-warning"></i>
-              <span>Sécurité du compte &bull; Saref Academy</span>
-            </div>
+        <div class="row align-items-center gy-4">
+          <div class="col-lg-6">
             <h1>Mot de passe oublié ?</h1>
-            <p class="lead mt-2 mb-0">
+            <p class="lead mt-3 mb-0">
               Pas d’inquiétude ! Saisissez votre adresse e-mail pour recevoir votre code de vérification temporaire et réinitialiser votre mot de passe.
             </p>
           </div>
@@ -353,7 +336,6 @@
                       class="form-control"
                       autocomplete="email"
                       required
-                      value="{{ request.POST.email|default:'' }}"
                       placeholder="exemple@email.com"
                       aria-describedby="email-addon"
                       autofocus
@@ -399,25 +381,8 @@
     {% include "partials/site_footer.html" %}
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    <script>
-      const emailForm = document.getElementById("emailForm");
-      const submitBtn = document.getElementById("submitBtn");
-
-      emailForm.addEventListener("submit", function (event) {
-        const email = document.getElementById("email");
-        const isValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim());
-        email.setCustomValidity(isValid ? "" : "Adresse e-mail invalide.");
-
-        if (isValid) {
-          // Effet de chargement
-          submitBtn.disabled = true;
-          submitBtn.innerHTML = `
-            <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
-            Envoi du code en cours...
-          `;
-        }
-      });
-    </script>
+    <!-- Contrôle de l'e-mail : form_validation.js (inclus plus bas).
+         Rond de chargement du bouton : bouton_chargement.js (via la modale). -->
       {% include "partials/form_validation_scripts.html" %}
 </body>
 </html>
