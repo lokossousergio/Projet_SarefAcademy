@@ -58,6 +58,7 @@
             class="form-control"
             name="nom"
             placeholder="Ex. 2026-A"
+            value="{{ donnees.nom|default:'' }}"
             required=""
           />
         </div>
@@ -67,6 +68,7 @@
             <input
               class="form-control"
               name="date_debut"
+              value="{{ donnees.date_debut|default:'' }}"
               required=""
               type="datetime-local"
             />
@@ -76,6 +78,7 @@
             <input
               class="form-control"
               name="date_fin"
+              value="{{ donnees.date_fin|default:'' }}"
               required=""
               type="datetime-local"
             />
@@ -87,6 +90,7 @@
             class="form-control"
             name="annee_academique"
             placeholder="2026-2027"
+            value="{{ donnees.annee_academique|default:'' }}"
             required=""
           />
         </div>

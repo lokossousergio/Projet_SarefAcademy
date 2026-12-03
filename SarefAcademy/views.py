@@ -1669,11 +1669,14 @@ def etudiant_module_detail(request, pk):
     else:
         chapitre = chapitres.first()
 
-    if chapitre and request.method == "POST" and request.POST.get("action") == "terminer":
-        _, nouveau = ChapitreTermine.objects.get_or_create(candidats=candidat, chapitre=chapitre)
-        if nouveau:
-            messages.success(request, f"Le chapitre « {chapitre.nom} » est marqué comme terminé.")
-        return redirect(f"{request.path}?chapitre={chapitre.pk}")
+    if request.method == "POST":
+        if chapitre and request.POST.get("action") == "terminer":
+            _, nouveau = ChapitreTermine.objects.get_or_create(candidats=candidat, chapitre=chapitre)
+            if nouveau:
+                messages.success(request, f"Le chapitre « {chapitre.nom} » est marqué comme terminé.")
+            return redirect(f"{request.path}?chapitre={chapitre.pk}")
+        messages.error(request, "Cette action n’a pas été reconnue.")
+        return redirect(request.path)
 
     return render(request, "etudiant/chapitre_detail.html", {
         "etudiant": etudiant,

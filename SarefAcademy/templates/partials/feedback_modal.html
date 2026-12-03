@@ -5,7 +5,7 @@
   La fenêtre s'ouvre seule s'il y a au moins un message. Charge aussi js/bouton_chargement.js.
 {% endcomment %}
 <link rel="stylesheet" href="{% static 'css/modal_global.css' %}" />
-<div class="modal fade saref-feedback-modal" id="feedbackModal" data-level="{% for message in messages %}{% if forloop.first %}{% if message.level_tag == 'success' or message.level_tag == 'warning' or message.level_tag == 'info' %}{{ message.level_tag }}{% else %}error{% endif %}{% endif %}{% empty %}error{% endfor %}" data-show-on-load="{% if messages %}true{% else %}false{% endif %}" tabindex="-1" aria-labelledby="feedbackModalTitle" aria-hidden="true">
+<div class="modal fade saref-feedback-modal" id="feedbackModal" data-level="{% for message in messages %}{% if forloop.first %}{% if message.level_tag == 'success' or message.level_tag == 'warning' or message.level_tag == 'info' %}{{ message.level_tag }}{% else %}error{% endif %}{% endif %}{% empty %}error{% endfor %}" data-show-on-load="{% if messages %}true{% else %}false{% endif %}" data-auth-error="{% for message in messages %}{% if 'auth' in message.tags %}true{% endif %}{% endfor %}" tabindex="-1" aria-labelledby="feedbackModalTitle" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
       <div class="feedback-brand">
@@ -69,7 +69,7 @@
       const modal = document.getElementById("feedbackModal");
       if (modal && window.bootstrap && modal.dataset.showOnLoad === "true") {
         const message = document.getElementById("feedbackModalBody").textContent.trim();
-        if (modal.dataset.level === "error" && window.afficherErreurChamp && window.afficherErreurChamp(message)) return;
+        if (modal.dataset.authError !== "true" && modal.dataset.level === "error" && window.afficherErreurChamp && window.afficherErreurChamp(message)) return;
         bootstrap.Modal.getOrCreateInstance(modal).show();
       }
     }, 0);
