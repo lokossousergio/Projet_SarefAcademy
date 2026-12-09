@@ -258,7 +258,7 @@
                       id="newPassword" name="nouveau_mot_de_passe"
                       type="password"
                       autocomplete="new-password"
-                      placeholder="8 caractères minimum"
+                      placeholder="8 caractères, une lettre et un chiffre"
                       minlength="8"
                       required
                     />
@@ -426,7 +426,7 @@
             if (!file) return;
 
             if (!TYPES_AUTORISES.includes(file.type)) {
-              photoInput.setCustomValidity("Format invalide. Choisissez un fichier JPG, PNG ou WEBP.");
+              photoInput.setCustomValidity("Format non accepté. Choisissez un fichier JPG, PNG, WEBP ou GIF.");
               return;
             }
             if (file.size > TAILLE_MAX) {

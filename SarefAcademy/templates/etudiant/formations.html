@@ -171,8 +171,8 @@
             <div class="col-12">
               <div class="s-card s-card-pad text-center py-4">
                 <i class="bi bi-mortarboard fs-2 text-muted d-block mb-2"></i>
-                <p class="mb-1 fw-semibold text-dark">Vous n'avez aucune formation inscrite</p>
-                <p class="small text-secondary mb-3">{% if candidature_en_attente %}Votre candidature à « {{ candidature_en_attente.formation.nom }} » est en cours d’examen.{% else %}Aucune candidature acceptée pour le moment.{% endif %}</p>
+                <p class="mb-1 fw-semibold text-dark">Vous n’êtes inscrit(e) à aucune formation</p>
+                <p class="small text-secondary mb-3">{% if candidature_en_attente %}Votre candidature à « {{ candidature_en_attente.formation.nom }} » est en cours d’examen.{% else %}Postulez à l’une des formations ci-dessous pour commencer.{% endif %}</p>
                 <a href="#formations-disponibles" class="btn-s btn-primary-s btn-sm-s">
                   <i class="bi bi-arrow-down-short me-1"></i>
                   Voir les formations disponibles
@@ -250,7 +250,7 @@
             <div class="col-12">
               <p class="small text-secondary">
                 Aucune autre formation n’est actuellement ouverte aux
-                candidatures.
+                candidatures. Suivez vos demandes dans « Mes candidatures ».
               </p>
             </div>
             {% endfor %}

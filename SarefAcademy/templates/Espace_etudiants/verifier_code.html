@@ -385,9 +385,9 @@
               <i class="bi bi-shield-check-fill text-success"></i>
               <span>Vérification sécurisée &bull; Saref Academy</span>
             </div>
-            <h1>Validez votre code &amp; nouveau mot de passe</h1>
+            <h1>Choisissez votre nouveau mot de passe</h1>
             <p class="lead mt-2 mb-0">
-              Vérifiez votre messagerie, saisissez le code de validation reçu et choisissez un mot de passe sécurisé pour réactiver votre accès.
+              Saisissez le code reçu par e-mail, puis choisissez un nouveau mot de passe.
             </p>
           </div>
         </div>
@@ -405,12 +405,12 @@
               <div class="stepper-container mb-4" aria-label="Progression de la réinitialisation">
                 <div class="step-item completed">
                   <span class="step-number"><i class="bi bi-check-lg"></i></span>
-                  <span>1. Demande envoyée</span>
+                  <span>Demande envoyée</span>
                 </div>
                 <div class="step-divider"></div>
                 <div class="step-item active">
                   <span class="step-number">2</span>
-                  <span>Validation &amp; Nouveau MDP</span>
+                  <span>Nouveau mot de passe</span>
                 </div>
               </div>
 
@@ -434,7 +434,7 @@
                   </div>
                   <div class="text-secondary">
                     {% if request.session.reset_email %}
-                      À l'adresse : <strong class="text-dark">{{ request.session.reset_email }}</strong>
+                      À l’adresse : <strong class="text-dark">{{ request.session.reset_email }}</strong>
                     {% else %}
                       Veuillez consulter votre boîte de messagerie.
                     {% endif %}
@@ -456,7 +456,7 @@
                     <label for="code" class="form-label fw-semibold small text-dark mb-0">
                       Code de vérification (6 chiffres) <span class="text-danger">*</span>
                     </label>
-                    <span class="badge bg-light text-secondary border small">Reçu par mail</span>
+                    <span class="badge bg-light text-secondary border small">Reçu par e-mail</span>
                   </div>
                   <div class="code-input-container">
                     <input

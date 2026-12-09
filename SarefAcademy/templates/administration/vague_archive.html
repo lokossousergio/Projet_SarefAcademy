@@ -293,7 +293,7 @@
               {% if bilan.nb_impayes_sans_resultat %}
               <p class="mt-3 mb-0">
                 <b>{{ bilan.nb_impayes_sans_resultat }}</b> étudiant{{ bilan.nb_impayes_sans_resultat|pluralize }} avec un impayé
-                et sans résultat valable : ni statut « Admis », ni attestation, ni nouvelle candidature pour l’instant.
+                et sans résultat : ils ne peuvent pas encore être déclarés « Admis », recevoir leur attestation ni déposer une nouvelle candidature.
                 Vous pourrez toujours enregistrer les paiements, puis le résultat et l’attestation une fois tout payé.
               </p>
               {% endif %}
@@ -316,13 +316,13 @@
     {% endif %}
 
     {% if not est_archivee %}
-    <!-- Modifier les dates de la formation -->
+    <!-- Modifier les dates de la vague -->
     <div class="modal fade" id="modifierDates" tabindex="-1" aria-labelledby="modifierDatesTitre" aria-hidden="true">
       <div class="modal-dialog modal-dialog-centered confirmation-dialog">
         <div class="modal-content confirmation-modal">
           <div class="modal-header confirmation-header">
             <span class="confirmation-icon"><i class="bi bi-calendar-event"></i></span>
-            <h2 class="confirmation-title" id="modifierDatesTitre">Modifier les dates de la formation</h2>
+            <h2 class="confirmation-title" id="modifierDatesTitre">Modifier les dates de la vague</h2>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
           </div>
           <form method="post" action="{% url 'admin_vague_archive' vague.pk %}">
@@ -339,7 +339,7 @@
                   <input class="s-input" id="dateFinVague" name="date_fin" type="date" value="{{ vague.date_fin|date:'Y-m-d' }}" required />
                 </div>
               </div>
-              <p class="small mt-3 mb-0">Ces dates n’ouvrent et ne ferment pas les candidatures.</p>
+              <p class="small mt-3 mb-0">Ces dates n’ouvrent ni ne ferment les candidatures.</p>
             </div>
             <div class="modal-footer confirmation-footer">
               <button type="button" class="btn confirmation-cancel" data-bs-dismiss="modal">Annuler</button>

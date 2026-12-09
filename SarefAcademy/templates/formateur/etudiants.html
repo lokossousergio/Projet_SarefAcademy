@@ -20,7 +20,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#335cec" />
-    <title>Mes Étudiants | SAREF Academy — Formateur</title>
+    <title>Mes étudiants | SAREF Academy — Formateur</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -61,7 +61,7 @@
         <main class="app-main">
           <div class="page-head">
             <div>
-              <span class="eyebrow-s">Cohortes &amp; assiduité</span>
+              <span class="eyebrow-s">Suivi des étudiants</span>
               <h1 class="page-title">Mes étudiants</h1>
               <p class="page-sub">
                 {% if vague %}
@@ -101,9 +101,9 @@
           <section class="s-card p-5 text-center text-secondary">
             <i class="bi {% if onglet == 'archives' %}bi-archive{% else %}bi-calendar-x{% endif %} fs-2 d-block mb-2"></i>
             {% if onglet == "archives" %}
-              Aucune ancienne vague avec des étudiants dans vos formations.
+              Aucune vague précédente ne compte d’étudiant inscrit dans vos formations.
             {% else %}
-              Aucune vague n’est en cours pour le moment.
+              Aucune vague n’est en cours pour le moment. Vos étudiants apparaîtront ici dès l’ouverture de la prochaine vague.
               {% if vagues_passees %}<a href="?onglet=archives">Consulter les archives</a>{% endif %}
             {% endif %}
           </section>
@@ -124,7 +124,7 @@
             </div>
             <div class="col-12 col-lg-4 stat-pleine">
               <div class="s-card stat">
-                <div class="stat-top"><span class="stat-label">Formation terminée</span><span class="stat-icon green"><i class="bi bi-check2-circle"></i></span></div>
+                <div class="stat-top"><span class="stat-label">Formations terminées</span><span class="stat-icon green"><i class="bi bi-check2-circle"></i></span></div>
                 <div class="stat-value">{{ stats.termines }}</div>
               </div>
             </div>
@@ -211,7 +211,7 @@
                   {% empty %}
                   <tr>
                     <td colspan="5" class="text-center text-muted py-4">
-                      {% if filtre_q or filtre_formation %}Aucun étudiant ne correspond à ces filtres.{% elif not formations %}Aucune formation ne vous est encore attribuée.{% else %}Aucun étudiant inscrit dans vos formations pour cette vague.{% endif %}
+                      {% if filtre_q or filtre_formation %}Aucun étudiant ne correspond à ces filtres. Modifiez la recherche ou choisissez une autre formation.{% elif not formations %}Aucune formation ne vous est encore attribuée.{% else %}Aucun étudiant inscrit dans vos formations pour cette vague.{% endif %}
                     </td>
                   </tr>
                   {% endfor %}

@@ -39,10 +39,10 @@ def envoyer_email(destinataire, sujet, template, contexte, nom_destinataire=""):
             print(f"\n[E-MAIL DEV] À : {destinataire} | {sujet}\n{texte}\n")
             return
         logger.error("BREVO_API_KEY n'est pas configurée.")
-        raise EnvoiEmailErreur("Une erreur est survenue lors de l'envoi de l'e-mail. Veuillez réessayer plus tard.")
+        raise EnvoiEmailErreur("Une erreur est survenue lors de l’envoi de l’e-mail. Réessayez plus tard.")
     if not expediteur:
         logger.error("BREVO_SENDER_EMAIL n'est pas configurée.")
-        raise EnvoiEmailErreur("Une erreur est survenue lors de l'envoi de l'e-mail. Veuillez réessayer plus tard.")
+        raise EnvoiEmailErreur("Une erreur est survenue lors de l’envoi de l’e-mail. Réessayez plus tard.")
 
     payload = {
         "sender": {"email": expediteur, "name": getattr(settings, "BREVO_SENDER_NAME", "Saref Academy")},
@@ -61,10 +61,10 @@ def envoyer_email(destinataire, sujet, template, contexte, nom_destinataire=""):
         )
     except requests.Timeout:
         logger.error("Brevo : délai dépassé pour %s", destinataire)
-        raise EnvoiEmailErreur("Le serveur d'e-mails ne répond pas. Réessayez dans quelques instants.")
+        raise EnvoiEmailErreur("Le code n’a pas pu être envoyé. Réessayez dans quelques minutes.")
     except requests.RequestException as exc:
         logger.error("Brevo : erreur réseau pour %s : %s", destinataire, exc)
-        raise EnvoiEmailErreur("Impossible de joindre le serveur d'e-mails. Vérifiez la connexion et réessayez.")
+        raise EnvoiEmailErreur("Le code n’a pas pu être envoyé. Réessayez dans quelques minutes.")
 
     if reponse.status_code in (200, 201, 202):
         return
@@ -81,4 +81,4 @@ def envoyer_email(destinataire, sujet, template, contexte, nom_destinataire=""):
     if reponse.status_code == 400:
         raise EnvoiEmailErreur("L'e-mail n'a pas pu être envoyé à cette adresse. Vérifiez-la et réessayez.")
     # Pour 401 ou toute autre erreur serveur, message neutre pour l'utilisateur
-    raise EnvoiEmailErreur("Une erreur est survenue lors de l'envoi de l'e-mail. Veuillez réessayer dans quelques instants.")
+    raise EnvoiEmailErreur("Une erreur est survenue lors de l’envoi de l’e-mail. Réessayez dans quelques instants.")

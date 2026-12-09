@@ -105,11 +105,11 @@
                   {% if candidatures %}
                     <p class="mb-1 fw-semibold text-dark">Aucune formation active pour le moment</p>
                     <p class="small text-secondary mb-0">
-                      {% if etudiant.est_bloque %}Votre accès aux cours a été bloqué par l’administration.{% elif candidature_en_attente %}Votre formation sera accessible si votre candidature est acceptée.{% else %}Retrouvez vos candidatures et vos résultats dans « Mes formations ».{% endif %}
+                      {% if etudiant.est_bloque %}Votre accès aux cours a été bloqué par l’administration.{% elif candidature_en_attente %}Votre formation sera accessible si votre candidature est acceptée.{% else %}Suivez l’avancement de vos demandes dans « Mes candidatures ».{% endif %}
                     </p>
                   {% else %}
                     <p class="mb-1 fw-semibold text-dark">Aucune candidature enregistrée</p>
-                    <p class="small text-secondary mb-3">Vous n'avez pas encore postulé à une formation.</p>
+                    <p class="small text-secondary mb-3">Vous n’avez pas encore postulé à une formation.</p>
                     <a href="{% url 'candidature-formation' %}" class="btn-s btn-primary-s btn-sm-s">
                       <i class="bi bi-plus-circle me-1"></i>
                       Découvrir les formations
@@ -123,8 +123,8 @@
                   class="s-card-head px-4 py-3 border-bottom d-flex flex-wrap justify-content-between gap-2"
                 >
                   <h2 class="s-card-title mb-0">Mes candidatures récentes</h2>
-                  <a class="link-s" href="{% url 'etudiant_formations' %}">
-                    Voir mes formations
+                  <a class="link-s" href="{% url 'etudiant_candidatures' %}">
+                    Voir mes candidatures
                     <i class="bi bi-arrow-right"></i>
                   </a>
                 </div>

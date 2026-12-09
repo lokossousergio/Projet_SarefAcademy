@@ -131,7 +131,7 @@
                     <b>{{ etudiant.telephone }}</b>
                   </div>
                   <div class="info-row">
-                    <span>Niveau d'études</span>
+                    <span>Niveau d’études</span>
                     <b>{{ etudiant.niveau_etudes|default:"Non renseigné" }}</b>
                   </div>
                   <div class="info-row">
@@ -252,7 +252,7 @@
                         <td>{{ paiement.get_mode_display }}</td>
                         <td>
                           {% if paiement.annule_le %}<span class="s-badge b-refuse">Annulé</span>
-                          {% elif paiement.candidats.statut != 'accepte' %}<span class="s-badge b-attente">Non compté</span>
+                          {% elif paiement.candidats.statut != 'accepte' %}<span class="s-badge b-attente">Non comptabilisé</span>
                           {% else %}<span class="s-badge b-paye">Validé</span>{% endif %}
                         </td>
                       </tr>
@@ -304,9 +304,9 @@
                 <div class="modal-body">
                   <p class="mb-0 text-secondary">
                     {% if est_bloque %}
-                      L'étudiant pourra de nouveau accéder à l'ensemble de ses formations et cours actifs.
+                      L’étudiant pourra de nouveau accéder à l’ensemble de ses formations et modules actifs.
                     {% else %}
-                      Il ne pourra plus ouvrir les modules tant que le blocage n’est pas levé (paiement en retard). Ses données restent conservées.
+                      Il ne pourra plus ouvrir ses modules tant que son accès n’est pas débloqué. Ses données sont conservées.
                     {% endif %}
                   </p>
                 </div>

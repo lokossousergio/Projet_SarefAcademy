@@ -55,7 +55,7 @@
             <div class="col-md-4">
               <div class="s-card stat h-100">
                 <div class="stat-top">
-                  <span class="stat-label">Coût total accepté</span>
+                  <span class="stat-label">Total à régler</span>
                   <span class="stat-icon"><i class="bi bi-wallet2"></i></span>
                 </div>
                 <div class="stat-value" style="font-size: 1.5rem">
@@ -77,7 +77,7 @@
                   {{ total_paye }}
                   <small class="fs-6">FCFA</small>
                 </div>
-                <div class="stat-sub">paiements confirmés en base</div>
+                <div class="stat-sub">paiements validés</div>
               </div>
             </div>
             <div class="col-md-4">
@@ -177,15 +177,15 @@
                 </div>
                 {% empty %}
                 <p class="small text-secondary mb-0">
-                  Aucune formation acceptée pour le moment.
+                  Aucune formation acceptée pour le moment. Elle apparaîtra ici dès que votre candidature sera acceptée.
                 </p>
                 {% endfor %}
               </section>
               <div class="banner info">
                 <i class="bi bi-info-circle"></i>
                 <span>
-                  Un paiement effectué ? Contactez l’administration pour
-                  transmettre votre preuve et faire mettre à jour le suivi.
+                  Vous avez effectué un paiement ? Transmettez votre justificatif
+                  à l’administration pour qu’il soit enregistré.
                 </span>
               </div>
             </aside>

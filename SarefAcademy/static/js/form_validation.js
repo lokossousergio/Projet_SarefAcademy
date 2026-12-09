@@ -17,7 +17,7 @@
 (function () {
   const MESSAGE = "Champ invalide.";
   // Message du 2e champ mot de passe quand il ne recopie pas le premier.
-  const MESSAGE_CONFIRMATION = "Les mots de passe ne sont pas identiques.";
+  const MESSAGE_CONFIRMATION = "Les deux mots de passe ne correspondent pas.";
 
   // ---------------------------------------------------------------------------
   // 1. Expressions régulières
@@ -280,7 +280,7 @@
       if (!/\d/.test(valeur)) manques.push("un chiffre");
     } else if (/^\d+$/.test(valeur)) {
       // Règle Django (administrateurs) : pas uniquement des chiffres.
-      return "Le mot de passe ne doit pas contenir que des chiffres.";
+      return "Le mot de passe doit contenir au moins une lettre.";
     }
     if (!manques.length) return MESSAGE;
     return `Mot de passe trop faible : il manque ${listeFr(manques)}.`;
@@ -290,9 +290,9 @@
   function messageRegle(regle, valeur) {
     switch (regle) {
       case "personne":
-        if (/\d/.test(valeur)) return "Le nom ne doit pas contenir de chiffres.";
+        if (/\d/.test(valeur)) return "Ce champ ne doit pas contenir de chiffres.";
         if (valeur.length < 2) return "Saisissez au moins 2 lettres.";
-        if (!/^\p{L}/u.test(valeur)) return "Le nom doit commencer par une lettre.";
+        if (!/^\p{L}/u.test(valeur)) return "Ce champ doit commencer par une lettre.";
         return "Utilisez seulement des lettres, des espaces, des apostrophes ou des tirets.";
       case "titre":
         if (/[<>]/.test(valeur)) return "Les caractères < et > ne sont pas autorisés.";
@@ -306,7 +306,7 @@
       case "username":
         return "Lettres, chiffres et . @ + - _ uniquement, sans espace.";
       case "code":
-        return "Le code contient exactement 6 chiffres.";
+        return "Saisissez les 6 chiffres du code reçu par e-mail.";
       case "annee":
         if (!REGEX.annee.test(valeur)) return "Format attendu : 2025-2026.";
         return "La deuxième année doit suivre la première (ex. 2025-2026).";

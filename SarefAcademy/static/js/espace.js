@@ -109,7 +109,7 @@
       var name = (q('waName').value || '').trim() || '…', email = (q('waEmail').value || '').trim() || '(e-mail)',
           pass = q('waPass').value || '', phone = (q('waPhone').value || '').replace(/\D/g, '');
       var msg = 'Bonjour ' + name + ',\n\nVoici vos accès à l’espace formateur SAREF Academy :\n• Lien : ' + location.origin + '/connexion-formateur/\n• Identifiant : ' + email +
-                '\n• Mot de passe provisoire : ' + (pass || '(à générer)') + '\n\nMerci de ne pas partager ces informations.';
+                '\n• Mot de passe : ' + (pass || '(à générer)') + '\n\nMerci de ne pas partager ces informations.';
       q('waPreview').textContent = msg;
       var a = q('waLink'), ok = !!(pass && phone);
       a.href = ok ? 'https://wa.me/' + phone + '?text=' + encodeURIComponent(msg) : '#';

@@ -358,13 +358,13 @@ def etudiant_requis(vue):
     def verification(request, *args, **kwargs):
         if not request.session.get(SESSION_ETUDIANT_ID):
             if "candidature" in request.get_full_path():
-                messages.info(request, "Il faut avoir un compte étudiant avant de postuler.")
+                messages.info(request, "Connectez-vous ou créez votre compte pour postuler.")
             else:
                 messages.error(request, "Connectez-vous pour accéder à votre espace étudiant.")
             return _vers_connexion("connexion-etudiant", request)
         etudiant = _etudiant_connecte(request)
         if etudiant is None:
-            messages.error(request, "Votre session a expiré. Veuillez vous reconnecter.")
+            messages.error(request, "Votre session a expiré. Reconnectez-vous pour continuer.")
             return _vers_connexion("connexion-etudiant", request)
         request.etudiant = etudiant
         return vue(request, *args, **kwargs)
@@ -378,7 +378,7 @@ def formateur_requis(vue):
         formateur = _formateur_connecte(request)
         if formateur is None:
             _deconnecter_formateur(request)
-            messages.error(request, "Connectez-vous avec un compte formateur actif.")
+            messages.error(request, "Votre session a expiré ou votre accès a changé. Reconnectez-vous ; en cas de problème, contactez l’administration.")
             return _vers_connexion("connexion-formateur", request)
         request.formateur = formateur
         return vue(request, *args, **kwargs)
@@ -922,7 +922,7 @@ def _erreurs_candidature(request, donnees, formation, etudiant):
         ]
         for champ, libelle in champs_obligatoires:
             if not donnees[champ]:
-                erreurs.append(f"Veuillez renseigner votre {libelle}.")
+                erreurs.append(f"Renseignez votre {libelle}.")
         if donnees["nom"] and not nom_personne_valide(donnees["nom"]):
             erreurs.append("Le nom ne doit contenir que des lettres, espaces, apostrophes ou tirets.")
         if donnees["prenom"] and not nom_personne_valide(donnees["prenom"]):
@@ -931,7 +931,7 @@ def _erreurs_candidature(request, donnees, formation, etudiant):
             try:
                 validate_email(donnees["email"])
                 if Etudiants.actifs.filter(email__iexact=donnees["email"]).exists():
-                    erreurs.append("Cette adresse e-mail possède déjà un compte. Connectez-vous pour candidater.")
+                    erreurs.append("Un compte existe déjà avec cette adresse e-mail. Connectez-vous pour postuler.")
             except ValidationError:
                 erreurs.append("Saisissez une adresse e-mail valide.")
         if donnees["telephone"]:
@@ -949,11 +949,11 @@ def _erreurs_candidature(request, donnees, formation, etudiant):
             erreurs.append("Les deux mots de passe ne correspondent pas.")
 
     if not _vague_courante():
-        erreurs.append("Aucune vague n’est en cours. Les candidatures sont fermées.")
+        erreurs.append("Les candidatures ne sont pas disponibles pour le moment.")
     if formation is None:
         erreurs.append("Cette formation n’est pas disponible.")
     if not donnees["niveau_etudes"]:
-        erreurs.append("Veuillez sélectionner votre niveau d’études.")
+        erreurs.append("Choisissez votre niveau d’études dans la liste.")
     elif donnees["niveau_etudes"] not in NIVEAUX_ETUDES_RECONNUS:
         erreurs.append("Choisissez votre niveau d’études dans la liste.")
     erreur = _erreur_motivation(donnees["motivation"])
@@ -1019,7 +1019,7 @@ def _envoyer_candidature(request, etudiant):
             ConfigVague.objects.filter(est_courante=True).update(nom=F("nom"))
             vague = _vague_courante()
             if vague is None:
-                return _retour_candidature(request, donnees, ["La vague vient d’être fermée. Votre candidature n’a pas été envoyée."])
+                return _retour_candidature(request, donnees, ["Les candidatures viennent de fermer : votre candidature n’a pas été envoyée."])
 
             if etudiant:
                 etudiant = Etudiants.actifs.select_for_update().filter(pk=etudiant.pk).first()
@@ -1034,7 +1034,7 @@ def _envoyer_candidature(request, etudiant):
                 etudiant.save(update_fields=["niveau_etudes"])
             else:
                 if Etudiants.actifs.filter(email__iexact=donnees["email"]).exists():
-                    return _retour_candidature(request, donnees, ["Cette adresse e-mail possède déjà un compte. Connectez-vous pour candidater."])
+                    return _retour_candidature(request, donnees, ["Un compte existe déjà avec cette adresse e-mail. Connectez-vous pour postuler."])
                 etudiant = Etudiants.objects.create(
                     nom=donnees["nom"],
                     prenom=donnees["prenom"],
@@ -1056,7 +1056,7 @@ def _envoyer_candidature(request, etudiant):
             )
     except IntegrityError:
         # La base a refusé un doublon (même e-mail ou même formation) envoyé au même moment.
-        return _retour_candidature(request, donnees, ["Cette candidature ou ce compte existe déjà."])
+        return _retour_candidature(request, donnees, ["Vous avez peut-être déjà envoyé cette candidature. Connectez-vous pour la retrouver dans « Mes candidatures »."])
 
     # Le visiteur est connecté seulement une fois tout enregistré.
     if not _etudiant_connecte(request):
@@ -1073,7 +1073,7 @@ def candidature_formation(request):
 
     vague_courante = _vague_courante()
     if not vague_courante:
-        messages.info(request, "Aucune vague n’est en cours. Les candidatures sont fermées pour le moment.")
+        messages.info(request, "Les candidatures ne sont pas disponibles pour le moment. Revenez bientôt !")
 
     # Formations déjà choisies (candidature non refusée) : plus proposées.
     # Une formation refusée reste proposée : l'étudiant peut postuler à nouveau.
@@ -1128,7 +1128,7 @@ def connexion_etudiant(request):
             messages.success(request, f"Connexion réussie. Bon retour, {etudiant.prenom} !")
             return redirect(lien_retour or "etudiant_dashboard")
         # Même message dans tous les cas : on ne dit pas si le compte existe.
-        messages.error(request, "Identifiant ou mot de passe incorrect.")
+        messages.error(request, "Adresse e-mail ou mot de passe incorrect. Vérifiez votre saisie ou utilisez « Mot de passe oublié ? ».")
         url_connexion = reverse("connexion-etudiant")
         if lien_retour:
             url_connexion += f"?next={quote(lien_retour)}"
@@ -1172,7 +1172,7 @@ def inscription_etudiant(request):
         elif request.POST.get("niveau_etudes", "").strip() not in ("",) + NIVEAUX_ETUDES_RECONNUS:
             messages.error(request, "Choisissez votre niveau d’études dans la liste.")
         elif Etudiants.actifs.filter(email__iexact=email).exists():
-            messages.error(request, "Cette adresse e-mail est déjà utilisée.")
+            messages.error(request, "Un compte existe déjà avec cette adresse e-mail. Connectez-vous ou réinitialisez votre mot de passe.")
         elif not mot_de_passe_valide(mot_de_passe):
             messages.error(request, "Le mot de passe doit contenir au moins 8 caractères, une lettre et un chiffre.")
         elif mot_de_passe != request.POST.get("password_confirmation", ""):
@@ -1190,7 +1190,7 @@ def inscription_etudiant(request):
                         mot_de_passe=make_password(mot_de_passe),
                     )
             except IntegrityError:  # deux inscriptions au même moment (double clic)
-                messages.error(request, "Cette adresse e-mail est déjà utilisée.")
+                messages.error(request, "Un compte existe déjà avec cette adresse e-mail. Connectez-vous ou réinitialisez votre mot de passe.")
             else:
                 _connecter_etudiant(request, etudiant)
                 messages.success(request, "Votre compte a été créé. Bienvenue sur Saref Academy !")
@@ -1320,7 +1320,7 @@ def mot_de_passe_oublie(request):
 
     etudiant = Etudiants.actifs.filter(email__iexact=email).first()
     if not etudiant:
-        messages.error(request, "Aucun compte étudiant n’est associé à cette adresse e-mail.")
+        messages.error(request, "Aucun compte n’est associé à cette adresse e-mail. Vérifiez-la ou créez un compte.")
         request.session["reset_email_saisi"] = email
         return redirect("mot-de-passe-oublie")
 
@@ -1399,18 +1399,18 @@ def verifier_code_etudiant(request):
             else:
                 messages.error(request, "Trop de tentatives incorrectes. Demandez un nouveau code.")
         elif not mot_de_passe_valide(mot_de_passe):
-            messages.error(request, "Le nouveau mot de passe doit contenir 8 caractères au minimum, avec une lettre et un chiffre.")
+            messages.error(request, "Le mot de passe doit contenir au moins 8 caractères, une lettre et un chiffre.")
         elif mot_de_passe != request.POST.get("password2", ""):
             messages.error(request, "Les deux mots de passe ne correspondent pas.")
         else:
             etudiant = Etudiants.actifs.filter(email__iexact=request.session["reset_email"]).first()
             _vider_session_reset(request)  # code à usage unique
             if not etudiant:
-                messages.error(request, "Aucun compte étudiant associé à cette demande.")
+                messages.error(request, "Aucun compte n’est associé à cette demande. Recommencez la procédure « Mot de passe oublié ».")
                 return redirect("mot-de-passe-oublie")
             etudiant.mot_de_passe = make_password(mot_de_passe)
             etudiant.save(update_fields=["mot_de_passe"])
-            messages.success(request, "Votre mot de passe a été modifié. Vous pouvez vous connecter.")
+            messages.success(request, "Votre mot de passe a été modifié. Vous pouvez maintenant vous connecter.")
             return redirect("connexion-etudiant")
 
         return redirect("verifier_code_etudiant")
@@ -1680,7 +1680,7 @@ def etudiant_modifier_candidature(request, pk):
     if erreur:
         erreurs.append(erreur)
     if niveau_etudes not in NIVEAUX_ETUDES_FORMULAIRE:
-        erreurs.append("Veuillez sélectionner votre niveau d’études.")
+        erreurs.append("Choisissez votre niveau d’études dans la liste.")
     if len(fichiers) > 1:
         erreurs.append("Ajoutez un seul CV au format PDF.")
     elif nouveau_cv:
@@ -1708,7 +1708,7 @@ def etudiant_modifier_candidature(request, pk):
             messages.error(request, "Cette candidature a déjà été traitée : elle ne peut plus être modifiée.")
             return redirect("etudiant_candidatures")
         if _est_archivee(candidat.configVague):
-            messages.error(request, "Cette vague est archivée : la candidature ne peut plus être modifiée.")
+            messages.error(request, "Cette vague est terminée : votre candidature ne peut plus être modifiée.")
             return redirect("etudiant_candidatures")
 
         candidat.motif_inscription = motivation
@@ -1765,7 +1765,7 @@ def etudiant_annuler_candidature(request, pk):
     messages.success(
         request,
         f"Votre candidature à « {nom_formation} » a été annulée. "
-        "Vous pourrez postuler à nouveau lorsque les candidatures sont ouvertes.",
+        "Vous pourrez postuler à nouveau lorsque les candidatures seront ouvertes.",
     )
     return redirect("etudiant_candidatures")
 
@@ -1815,7 +1815,7 @@ def etudiant_module_detail(request, pk):
         if candidat is not None and candidat.est_bloque:
             messages.error(request, "Votre accès à cette formation a été bloqué par l’administration.")
         else:
-            messages.error(request, "Ce module n’est pas accessible.")
+            messages.error(request, "Ce module n’est pas accessible. Retournez à « Mes formations » pour choisir un autre module.")
         return redirect("etudiant_formations")
 
     chapitres = module.chapitres.filter(est_active=True)
@@ -1831,7 +1831,7 @@ def etudiant_module_detail(request, pk):
             if nouveau:
                 messages.success(request, f"Le chapitre « {chapitre.nom} » est marqué comme terminé.")
             return redirect(f"{request.path}?chapitre={chapitre.pk}")
-        messages.error(request, "Cette action n’a pas été reconnue.")
+        messages.error(request, "Une erreur est survenue. Rechargez la page, puis réessayez.")
         return redirect(request.path)
 
     return render(request, "etudiant/chapitre_detail.html", {
@@ -1899,7 +1899,7 @@ def _profil_modifier_infos(request, etudiant):
     if not nom_personne_valide(prenom):
         erreurs.append("Saisissez un prénom valide (lettres, espaces, apostrophes ou tirets).")
     if not request.POST.get("telephone", "").strip():
-        erreurs.append("Le numéro de téléphone est obligatoire.")
+        erreurs.append("Saisissez votre numéro de téléphone.")
     elif erreur_telephone:
         erreurs.append(erreur_telephone)
     niveau = request.POST.get("niveau_etudes", "").strip()
@@ -1926,7 +1926,7 @@ def _profil_modifier_infos(request, etudiant):
         etudiant.photo = photo
         champs.append("photo")
     etudiant.save(update_fields=champs)
-    messages.success(request, "Profil mis à jour avec succès.")
+    messages.success(request, "Vos informations ont été mises à jour.")
     return True
 
 
@@ -1934,9 +1934,9 @@ def _profil_changer_mot_de_passe(request, etudiant):
     """Action « changer_mot_de_passe ». Retourne True si c'est enregistré."""
     nouveau = request.POST.get("nouveau_mot_de_passe", "")
     if not check_password(request.POST.get("ancien_mot_de_passe", ""), etudiant.mot_de_passe):
-        messages.error(request, "L'ancien mot de passe est incorrect.")
+        messages.error(request, "Le mot de passe actuel est incorrect.")
     elif not mot_de_passe_valide(nouveau):
-        messages.error(request, "Le nouveau mot de passe doit comporter au moins 8 caractères, une lettre et un chiffre.")
+        messages.error(request, "Le mot de passe doit contenir au moins 8 caractères, une lettre et un chiffre.")
     elif nouveau != request.POST.get("confirmation_mot_de_passe", ""):
         messages.error(request, "Les deux nouveaux mots de passe ne correspondent pas.")
     else:
@@ -2534,7 +2534,7 @@ def _enregistrer_decision(request, candidat):
             )
 
     if nouveau_statut in ("accepte", "refuse"):
-        messages.success(request, f"La décision pour la candidature de {candidat.etudiant} a été enregistrée.")
+        messages.success(request, f"La candidature de {candidat.etudiant} a été {'acceptée' if nouveau_statut == 'accepte' else 'refusée'}.")
     elif nouveau_statut == "en_attente":
         messages.success(request, f"La candidature de {candidat.etudiant} est en attente de décision.")
     else:
@@ -2675,7 +2675,7 @@ def admin_etudiant_detail(request, pk):
         # un double clic, ou deux admins en même temps, donnent le même résultat.
         action = request.POST.get("action")
         if action not in ("bloquer", "debloquer"):
-            messages.error(request, "Cette action n’a pas été reconnue.")
+            messages.error(request, "Action impossible. Rechargez la page, puis réessayez.")
             return redirect("admin_etudiant_detail", pk=etudiant.pk)
         etudiant.est_bloque = action == "bloquer"
         etudiant.save(update_fields=["est_bloque"])
@@ -2764,7 +2764,7 @@ def _enregistrer_paiement(request, vague, candidat_id=None):
     with transaction.atomic():
         vague = _verrouiller_vague(vague.pk)
         if vague is None:
-            messages.error(request, "Cette vague n’existe plus.")
+            messages.error(request, "Cette vague n’existe plus. Choisissez-en une autre dans « Vagues & années ».")
             return
         if Paiement.objects.filter(jeton=jeton).exists():
             messages.info(request, "Ce paiement a déjà été enregistré : il n’a pas été ajouté une deuxième fois.")
@@ -2963,7 +2963,7 @@ def _enregistrer_resultat(request, vague, candidat_id=None):
     with transaction.atomic():
         vague = _verrouiller_vague(vague.pk)
         if vague is None:
-            messages.error(request, "Cette vague n’existe plus.")
+            messages.error(request, "Cette vague n’existe plus. Choisissez-en une autre dans « Vagues & années ».")
             return
         candidat = _inscription_de_la_vague(vague, candidat_id or request.POST.get("candidat"))
         erreurs = _erreurs_resultat(candidat, decision, attestation, vague)
@@ -3090,8 +3090,8 @@ def _message_module_ajoute(formation):
     if prevus and nb_crees > prevus:
         message += (
             f" Attention : la formation compte maintenant {nb_crees} modules pour {prevus} prévu(s). "
-            "La progression des étudiants peut baisser : l’administration doit mettre à jour "
-            "le nombre de modules prévus."
+            "La progression des étudiants peut baisser : le nombre de modules prévus doit être "
+            "mis à jour par l’administration."
         )
     return message
 
@@ -3161,7 +3161,11 @@ def _ajouter_chapitre(request, formation):
         support_video_url=lien_video,
         support_pdf=pdf,
     )
-    messages.success(request, f"Le chapitre a été ajouté au module « {module.titre} ».")
+    messages.success(
+        request,
+        f"Le chapitre a été ajouté au module « {module.titre} ». "
+        "Il est masqué pour l’instant : rendez-le actif lorsqu’il sera prêt.",
+    )
 
 
 def _gerer_contenu_formation(request, formation):
@@ -3196,7 +3200,7 @@ def _gerer_contenu_formation(request, formation):
         module.ordre = ordre
         module.est_active = request.POST.get("est_active") == "1"
         if _enregistrer_module(request, module):
-            messages.success(request, "Le module a été modifié.")
+            messages.success(request, "Le module a été mis à jour.")
 
     elif action == "supprimer_module":
         module = get_object_or_404(Modules, pk=_lire_entier(request.POST.get("module_id")), formation=formation)
@@ -3334,7 +3338,7 @@ def admin_formations(request):
                 photo=valeurs["photo"],
                 statut=valeurs["statut"],
             )
-            messages.success(request, f"La formation « {formation.nom} » a été créée avec succès.")
+            messages.success(request, f"La formation « {formation.nom} » a été créée.")
             return redirect("admin_formations")
 
     return render(request, "administration/formations.html", {
@@ -3443,7 +3447,7 @@ def _message_acces_formateur(request, prenom, nom, email, mot_de_passe):
     lien = request.build_absolute_uri(reverse("connexion-formateur"))
     return (
         f"Bonjour {prenom} {nom}, voici vos accès à l’espace formateur SAREF Academy. "
-        f"Lien : {lien} Identifiant : {email}. Mot de passe provisoire : {mot_de_passe}."
+        f"Lien : {lien} Identifiant : {email}. Mot de passe : {mot_de_passe}."
     )
 
 
@@ -3466,9 +3470,9 @@ def _creer_formateur(request):
 
     erreurs = []
     if not all([donnees["prenom"], donnees["nom"], donnees["email"], donnees["telephone"], mot_de_passe]):
-        erreurs.append("Tous les champs sont obligatoires.")
+        erreurs.append("Remplissez tous les champs : prénom, nom, e-mail, téléphone et mot de passe.")
     if not nom_personne_valide(donnees["prenom"]) or not nom_personne_valide(donnees["nom"]):
-        erreurs.append("Le prénom et le nom : 2 caractères minimum, lettres, espaces, apostrophes ou tirets.")
+        erreurs.append("Le prénom et le nom doivent contenir au moins 2 caractères (lettres, espaces, apostrophes ou tirets).")
     try:
         validate_email(donnees["email"])
     except ValidationError:
@@ -3573,7 +3577,7 @@ def _modifier_formateur(request, formateur):
         messages.error(request, "Le prénom, le nom, l’adresse email et le téléphone sont obligatoires.")
         return
     if not nom_personne_valide(donnees["prenom"]) or not nom_personne_valide(donnees["nom"]):
-        messages.error(request, "Le prénom et le nom : 2 caractères minimum, lettres, espaces, apostrophes ou tirets.")
+        messages.error(request, "Le prénom et le nom doivent contenir au moins 2 caractères (lettres, espaces, apostrophes ou tirets).")
         return
     if erreur_telephone:
         messages.error(request, erreur_telephone)
@@ -3590,7 +3594,7 @@ def _modifier_formateur(request, formateur):
         messages.error(request, "Une des formations sélectionnées n’existe plus.")
         return
     if mot_de_passe and not mot_de_passe_valide(mot_de_passe):
-        messages.error(request, "Le mot de passe provisoire doit contenir au moins 8 caractères, une lettre et un chiffre.")
+        messages.error(request, "Le mot de passe doit contenir au moins 8 caractères, une lettre et un chiffre.")
         return
 
     try:
@@ -3632,7 +3636,7 @@ def _modifier_formateur(request, formateur):
             "password": mot_de_passe,
             "whatsapp_url": _lien_whatsapp(donnees["telephone"], message) if international else "",
         }
-        messages.info(request, "Le mot de passe provisoire ne sera affiché qu’une fois.")
+        messages.info(request, "Le nouveau mot de passe ne s’affiche qu’une seule fois : copiez-le ou partagez-le maintenant.")
 
 
 @admin_requis
@@ -3761,7 +3765,7 @@ def _vague_modifier_dates(request, vague):
     if erreurs:
         _afficher_erreurs(request, erreurs)
     else:
-        messages.success(request, "Les dates de la formation ont été modifiées.")
+        messages.success(request, "Les dates de la vague ont été modifiées.")
 
 
 def _vague_rouvrir(request, vague):
@@ -3784,7 +3788,7 @@ def _vague_rouvrir(request, vague):
 def _vague_reactiver(request, vague):
     """Action « reactiver » : la vague redevient la vague en cours (l'autre passe en suivi)."""
     if request.POST.get("confirmer_reactivation") != "1":
-        messages.error(request, "Confirme la réactivation de cette vague avant de continuer.")
+        messages.error(request, "Confirmez la réactivation de cette vague pour continuer.")
         return
     try:
         with transaction.atomic():
@@ -3799,7 +3803,7 @@ def _vague_reactiver(request, vague):
             vague.est_courante = True
             vague.save(update_fields=["est_courante"])
     except IntegrityError:  # une autre vague activée au même moment
-        messages.error(request, "Une autre vague vient d’être activée. Réessaie.")
+        messages.error(request, "Une autre vague vient d’être activée. Rechargez la page, puis réessayez.")
         return
     messages.success(request, f"La vague « {vague.nom} » est maintenant active.")
 
@@ -3956,7 +3960,7 @@ def _modifier_prix_inscription(request, vague, candidat):
     """Corrige le prix d'une inscription, sans changer le tarif de la formation."""
     prix = _lire_prix(request.POST.get("prix"))
     if prix is None:
-        messages.error(request, "Indiquez un prix valide.")
+        messages.error(request, "Indiquez un prix valide en FCFA (par exemple 150000).")
         return
     with transaction.atomic():
         _verrouiller_vague(vague.pk)

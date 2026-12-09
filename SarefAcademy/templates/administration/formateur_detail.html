@@ -107,7 +107,7 @@
                   Identifiant : {{ formateur.email }}
                 </h2>
                 <p class="small text-secondary mb-0">
-                  Mot de passe provisoire :
+                  Mot de passe :
                   <strong>{{ access_to_share.password }}</strong>
                 </p>
               </div>
@@ -223,7 +223,7 @@
                         data-intl-phone
                         data-phone-region-field="telephone_region"
                         value="{% if form_data %}{{ form_data.telephone }}{% else %}{{ formateur.telephone }}{% endif %}"
-                        placeholder="Votre numéro de téléphone"
+                        placeholder="Numéro WhatsApp du formateur"
                         required
                       />
                       <input type="hidden" name="telephone_region" value="{% if form_data %}{{ form_data.telephone_region|default:'BJ' }}{% else %}BJ{% endif %}" />
@@ -309,11 +309,11 @@
                   </h2>
                   <p class="preview-note mb-3">
                     Le mot de passe actuel n’est pas consultable. Laissez ce
-                    champ vide pour le conserver; un nouveau provisoire sera
-                    affiché après son enregistrement.
+                    champ vide pour le conserver ; le nouveau mot de passe
+                    s’affichera une seule fois après l’enregistrement.
                   </p>
                   <label class="s-label" for="password_provisoire">
-                    Nouveau mot de passe provisoire
+                    Nouveau mot de passe
                   </label>
                   <div class="d-flex gap-2">
                     <input
@@ -389,7 +389,7 @@
                 </section>
                 <section class="s-card s-card-pad border-danger-subtle">
                   <h2 class="s-card-title text-danger mb-2">
-                    Zone de suppression
+                    Supprimer le compte
                   </h2>
                   <p class="small text-secondary">
                     La suppression retire le profil et son accès formateur.
@@ -473,8 +473,8 @@
         const pass = passField.value.trim(),
           name = (firstName.value + " " + lastName.value).trim();
         const message = pass
-          ? `Bonjour ${name}, voici votre nouvel accès SAREF Academy. Lien : ${location.origin}/connexion-formateur/ Identifiant : ${emailField.value}. Mot de passe provisoire : ${pass}.`
-          : "Saisissez ou générez un mot de passe provisoire pour préparer le message.";
+          ? `Bonjour ${name}, voici vos nouveaux accès à l’espace formateur SAREF Academy. Lien : ${location.origin}/connexion-formateur/ Identifiant : ${emailField.value}. Mot de passe : ${pass}.`
+          : "Saisissez ou générez un mot de passe pour préparer le message.";
         document.getElementById("whatsappMessage").textContent = message;
       }
 

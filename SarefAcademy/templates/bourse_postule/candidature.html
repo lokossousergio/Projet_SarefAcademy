@@ -114,7 +114,7 @@
         </p>
         <h2>Candidater à une formation</h2>
         <p class="intro">
-          {% if etudiant.est_bloque %}Votre compte ne permet pas de candidater pour le moment.{% elif formation_en_cours %}Vous pourrez candidater à une autre formation après avoir terminé votre formation actuelle.{% elif candidature_en_attente %}Vous avez déjà une candidature en attente de décision.{% elif vague_courante %}Préparez votre dossier en suivant les étapes ci-dessous.{% else %}Les candidatures ouvriront avec la prochaine vague de formation.{% endif %}
+          {% if etudiant.est_bloque %}Votre compte ne permet pas de postuler pour le moment.{% elif formation_en_cours %}Vous pourrez postuler à une autre formation après avoir terminé votre formation actuelle.{% elif candidature_en_attente %}Vous avez déjà une candidature en attente de décision.{% elif vague_courante %}Préparez votre dossier en suivant les étapes ci-dessous.{% else %}Les candidatures ne sont pas disponibles pour le moment.{% endif %}
         </p>
       </header>
       {% if vague_courante and not etudiant.est_bloque and not formation_en_cours and not candidature_en_attente %}
@@ -177,7 +177,7 @@
           <h2>Une formation est déjà en cours</h2>
           <p>
             Vous suivez actuellement « {{ formation_en_cours.formation.nom }} ».
-            Terminez cette formation pour pouvoir candidater à une autre.
+            Terminez cette formation pour pouvoir postuler à une autre.
           </p>
           <a href="{% url 'etudiant_formation_detail' formation_en_cours.pk %}" class="button button-primary">
             <i class="bi bi-journals me-1" aria-hidden="true"></i>
@@ -255,7 +255,7 @@
                     <i class="bi bi-check2"></i>
                   </span>
                   <span class="course-badge-applied">
-                    <i class="bi bi-check-circle-fill me-1"></i>Déjà candidaté
+                    <i class="bi bi-check-circle-fill me-1"></i>Déjà postulé
                   </span>
                 </label>
                 {% else %}
@@ -460,7 +460,7 @@
                   <input class="form-control" id="candidate-password" name="password" type="password" minlength="8" autocomplete="new-password" placeholder="••••••••" required />
                   <button class="btn btn-outline-primary" type="button" data-toggle-password="#candidate-password" aria-label="Afficher le mot de passe"><i class="bi bi-eye"></i></button>
                 </div>
-                <small class="field-note">8 caractères minimum, avec une lettre et un chiffre.</small>
+                <small class="field-note">Au moins 8 caractères, dont une lettre et un chiffre.</small>
               </div>
               <div class="field">
                 <label for="candidate-password-confirm">Confirmer le mot de passe <span>*</span></label>
@@ -541,8 +541,8 @@
           </span>
           <h2>Candidatures fermées</h2>
           <p>
-            Aucune vague n’est actuellement en cours. Revenez bientôt :
-            les candidatures rouvriront dès le lancement de la prochaine vague.
+            Les candidatures ne sont pas disponibles pour le moment.
+            Revenez bientôt : elles rouvriront dès la prochaine vague.
           </p>
           <a href="{% url 'etudiant_dashboard' %}" class="button button-primary">
             <i class="bi bi-speedometer2 me-1" aria-hidden="true"></i>

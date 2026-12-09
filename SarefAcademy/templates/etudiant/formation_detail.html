@@ -90,7 +90,7 @@
                   {% else %}
                   <span class="small">
                     <i class="bi bi-whatsapp me-1"></i>
-                    Le lien du groupe WhatsApp n’est pas encore disponible.
+                    Le lien du groupe WhatsApp n’est pas encore disponible. Il apparaîtra ici dès son ajout.
                   </span>
                   {% endif %}
                 </div>
@@ -151,9 +151,9 @@
                 {% if resultat.attestation %}Votre attestation est disponible.{% else %}Votre attestation sera bientôt déposée.{% endif %}
               {% elif resultat.decision == 'non_admis' %}
                 Vous n’avez pas validé la formation <b>{{ candidat.formation.nom }}</b> cette fois-ci.
-                Vous pourrez candidater à nouveau lors d’une prochaine vague.
+                Vous pourrez postuler à nouveau lors d’une prochaine vague.
               {% else %}
-                La formation <b>{{ candidat.formation.nom }}</b> a été marquée comme abandonnée.
+                Votre formation <b>{{ candidat.formation.nom }}</b> a été interrompue.
                 Contactez l’équipe Saref Academy pour reprendre votre parcours.
               {% endif %}
             </p>
@@ -307,7 +307,7 @@
                 </div>
                 {% empty %}
                 <p class="small text-secondary mb-0">
-                  L’équipe pédagogique sera affichée dès son affectation.
+                  Vos formateurs seront affichés ici prochainement.
                 </p>
                 {% endfor %}
               </section>

@@ -133,7 +133,7 @@
                     <b>{{ candidat.date_candidature|date:"j F Y, H\hi" }}</b>
                   </div>
                   <div>
-                    <span>Niveau d'études</span>
+                    <span>Niveau d’études</span>
                     <b>{{ candidat.etudiant.niveau_etudes|default:"Non renseigné" }}</b>
                   </div>
                   <div>
@@ -145,7 +145,7 @@
                     <b>{{ candidat.etudiant.date_inscription|date:"j F Y" }}</b>
                   </div>
                   <div>
-                    <span>Curriculum Vitae</span>
+                    <span>CV</span>
                     {% if candidat.cv %}
                     <b>
                       <button
@@ -163,7 +163,7 @@
                   </div>
                 </div>
                 <hr class="divider-s" />
-                <p class="eyebrow-s">Motif d'inscription</p>
+                <p class="eyebrow-s">Motif d’inscription</p>
                 <p class="quote">
                   « {{ candidat.motif_inscription }} »
                 </p>
@@ -176,7 +176,7 @@
               </div>
               {% if candidat.cv %}
               <div class="s-card s-card-pad mb-3">
-                <p class="eyebrow-s mb-2">Curriculum Vitae (CV)</p>
+                <p class="eyebrow-s mb-2">CV</p>
                 <div class="file-row">
                   <span class="file-row-icon">
                     <i class="bi bi-file-earmark-pdf text-danger"></i>
@@ -254,7 +254,7 @@
                 <label for="commentaire" class="eyebrow-s d-block">
                   Commentaire interne
                   <span class="text-lowercase fw-normal">
-                    (non visible par l'étudiant)
+                    (non visible par l’étudiant)
                   </span>
                 </label>
                 <textarea
@@ -262,7 +262,7 @@
                   name="commentaire_admin"
                   class="s-input"
                   rows="3"
-                  placeholder="Ajouter une note pour l'équipe…"
+                  placeholder="Ajouter une note pour l’équipe…"
                   {% if not decision_possible %}readonly{% endif %}
                 >{{ candidat.commentaire_admin }}</textarea>
               </div>
@@ -291,13 +291,13 @@
                     {% if decision_corrigeable %}
                     <button class="btn-s btn-line-s" type="button" data-bs-toggle="modal" data-bs-target="#corrigerDecision">
                       <i class="bi bi-arrow-counterclockwise"></i>
-                      Corriger une erreur
+                      Modifier la décision
                     </button>
                     {% endif %}
                   </div>
                   {% elif decision_possible %}
                   <p class="small text-secondary">
-                    Le candidat sera notifié par e-mail et dans son espace. S'il
+                    Le candidat sera notifié par e-mail et dans son espace. S’il
                     est accepté, les modules activés deviennent accessibles.
                   </p>
                   <div class="d-grid gap-2">
@@ -367,7 +367,7 @@
                       <small>{{ candidat.date_decision|date:"j M Y, H\hi" }}</small>
                     </li>
                     {% else %}
-                    <li>En attente de revue admin</li>
+                    <li>En attente de décision</li>
                     {% endif %}
                   </ul>
                 </div>

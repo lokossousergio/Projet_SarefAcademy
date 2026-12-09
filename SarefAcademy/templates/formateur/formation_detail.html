@@ -62,7 +62,7 @@
           </nav>
           <div class="page-head">
             <div>
-              <span class="eyebrow-s">Espace Pédagogique Formateur</span>
+              <span class="eyebrow-s">Espace pédagogique formateur</span>
               <h1 class="page-title">{{ formation.nom }}</h1>
               <p class="page-sub">
                 Programme : {{ nb_modules }} module{{ nb_modules|pluralize }} · {{ nb_chapitres }} chapitre{{ nb_chapitres|pluralize }}
@@ -233,14 +233,14 @@
                 </div>
                 <div class="info-row">
                   <span>Modules créés / prévus</span>
-                  <b>{{ nb_modules }} / {{ formation.nb_modules_prevus|default_if_none:"à renseigner" }}</b>
+                  <b>{{ nb_modules }} / {{ formation.nb_modules_prevus|default_if_none:"non défini" }}</b>
                 </div>
                 <div class="info-row">
                   <span>Total chapitres</span>
                   <b>{{ nb_chapitres }}</b>
                 </div>
                 <div class="info-row">
-                  <span>Mes cohortes</span>
+                  <span>Mes étudiants</span>
                   <b>{{ nb_inscrits }} inscrit(s)</b>
                 </div>
                 <a class="btn-s btn-line-s w-100 mt-3" href="{% url 'formateur_formations' %}">
@@ -252,7 +252,7 @@
               <section class="s-card s-card-pad">
                 <span class="eyebrow-s">Conseils de publication</span>
                 <p class="small text-secondary mb-0">
-                  Organisez vos modules par ordre croissant. Assurez-vous d'ajouter une vidéo et un support PDF clair à vos chapitres avant d'activer leur visibilité.
+                  Organisez vos modules dans l’ordre. Ajoutez une vidéo et un support PDF clair à chaque chapitre avant de le rendre visible.
                 </p>
               </section>
             </aside>
@@ -487,8 +487,8 @@
           document.getElementById("delete-content-chapter-id").value = isModule ? "" : bouton.dataset.deleteId;
           document.getElementById("delete-content-message").textContent = `Voulez-vous vraiment supprimer le ${type} « ${bouton.dataset.deleteName} » ?`;
           document.getElementById("delete-content-warning").textContent = isModule
-            ? "Tous les chapitres de ce module seront définitivement effacés."
-            : "Le support PDF et l'accès vidéo de ce chapitre seront définitivement effacés.";
+            ? "Le module et tous ses chapitres seront définitivement supprimés. Cette action est irréversible."
+            : "Le chapitre, son support PDF et son lien vidéo seront définitivement supprimés. Cette action est irréversible.";
         });
       }
     </script>

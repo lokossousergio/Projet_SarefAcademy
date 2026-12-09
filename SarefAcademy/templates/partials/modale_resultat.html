@@ -91,7 +91,7 @@
           if (reste > 0 && decision.value === "admis") decision.value = "";
           infoImpaye.hidden = reste <= 0;
           texteImpaye.textContent = "Il reste " + reste.toLocaleString("fr-FR") +
-            " FCFA à payer : « Admis » et l’attestation ne sont pas possibles.";
+            " FCFA à payer : le résultat « Admis » et l’attestation seront possibles après le paiement complet.";
           majAttestation();
         }
         choix.addEventListener("change", function () {

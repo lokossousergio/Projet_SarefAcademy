@@ -9,7 +9,7 @@
 <div class="ratio ratio-16x9 video-player">
   {% if video.type == "video" %}
   <video src="{{ video.src }}" controls preload="metadata" playsinline controlslist="nodownload" title="Vidéo : {{ titre }}">
-    Votre navigateur ne peut pas lire cette vidéo.
+    Votre navigateur ne peut pas lire cette vidéo. Essayez un autre navigateur ou vérifiez le lien de la vidéo.
   </video>
   {% else %}
   <iframe
