@@ -45,7 +45,8 @@ def robots_txt(request):
         "Disallow: /espace-etudiant/\n"
         "Disallow: /etudiant/\n"
         "Disallow: /configuration-initiale/\n"
-        "Disallow: /mot-de-passe/\n\n"
+        "Disallow: /mot-de-passe/\n"
+        "Disallow: /design-system/\n\n"
         f"Sitemap: {sitemap_url}\n"
     )
     return HttpResponse(content, content_type="text/plain")

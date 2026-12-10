@@ -1,0 +1,40 @@
+{% comment %}
+  Graphique des espaces connectés (mode sa-app). Dessiné par static/ds/charts.js
+  à partir du tableau ci-dessous, qui reste la vue accessible des données
+  (lisible sans JavaScript, et ouvrable sous le graphique).
+
+  Paramètres :
+    titre        ce que montre le graphique (pas la conclusion)
+    sous_titre   périmètre et période (facultatif), ex. « Vague 3 · 6 derniers mois »
+    type         colonnes (évolution dans le temps) · barres (comparaison classée)
+                 · segments (répartition d'un tout)
+    points       liste de {libelle, valeur, ton} (voir SarefAcademy/graphiques.py)
+    unite        unité affichée après les valeurs (facultatif), ex. « FCFA », « % »
+    vide         phrase si toutes les valeurs sont nulles (facultatif)
+  Exemple :
+    {% include "partials/app/graphique.html" with titre="Candidatures déposées" type="colonnes" points=graph_mois %}
+{% endcomment %}
+<figure class="sa-chart" data-chart="{{ type|default:'colonnes' }}"{% if unite %} data-unite="{{ unite }}"{% endif %}>
+  <figcaption class="sa-chart__head">
+    <span class="sa-chart__title">{{ titre }}</span>
+    {% if sous_titre %}<span class="sa-chart__sub">{{ sous_titre }}</span>{% endif %}
+  </figcaption>
+  <div class="sa-chart__plot" data-chart-plot></div>
+  <p class="sa-chart__empty" data-chart-empty hidden>{{ vide|default:"Pas encore de données sur cette période." }}</p>
+  <details class="sa-chart__data" open data-chart-data>
+    <summary>Voir les données</summary>
+    <div class="sa-table-wrap">
+      <table class="sa-table">
+        <thead><tr><th scope="col">{% if type == "colonnes" %}Période{% else %}Catégorie{% endif %}</th><th scope="col" class="sa-num">Valeur{% if unite %} ({{ unite }}){% endif %}</th></tr></thead>
+        <tbody>
+          {% for point in points %}
+          <tr data-ton="{{ point.ton|default:'' }}">
+            <th scope="row">{{ point.libelle }}</th>
+            <td class="sa-num" data-valeur="{{ point.valeur|stringformat:'s' }}">{{ point.valeur|floatformat:"0g" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </details>
+</figure>

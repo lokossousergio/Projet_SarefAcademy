@@ -1,498 +1,357 @@
-{% load static %}
+{% extends "layouts/app_formateur.html" %}
 {% comment %}
-  Vue : formateur_formation_detail — /formateur/formations/<formation_id>/
-  Variables envoyées par la vue :
-    formateur, formation : le formateur et la formation
-    nb_inscrits          : étudiants inscrits
+  Vue : views.formateur_formation_detail · URL : /formateur/formations/<formation_id>/ (name="formateur_formation_detail") · @formateur_requis
+  Contexte :
+    formateur, formation   le formateur connecté et la formation
+    nb_inscrits            étudiants inscrits
     modules, nb_modules, nb_modules_actifs, nb_chapitres, pourcentage_modules_actifs,
-    prochain_ordre_module : comme côté admin
-  Formulaire (POST, champ action) : ajouter_module, modifier_module, supprimer_module,
-                      ajouter_chapitre, supprimer_chapitre.
+    prochain_ordre_module  (voir _infos_contenu_formation, comme côté admin)
+  POST (champ action, traité par _gerer_contenu_formation) :
+    ajouter_module    titre, ordre, description
+    modifier_module   module_id, titre, ordre, description, est_active (1)
+    supprimer_module  module_id
+    ajouter_chapitre  module, nom, duree, support_video_url, support_pdf (multipart)
+    supprimer_chapitre chapitre_id
+  Script (bloc scripts) : remplit les modales à partir des data-module-* / data-delete-* du bouton.
 {% endcomment %}
-<!doctype html>
-<html lang="fr">
-  <head>
-    <link rel="icon" type="image/x-icon" href="{% static 'images/favicon.ico' %}" />
-    <link rel="icon" type="image/png" sizes="48x48" href="{% static 'images/favicon-48x48.png' %}" />
-    <link rel="icon" type="image/png" sizes="192x192" href="{% static 'images/favicon-192x192.png' %}" />
-    <link rel="apple-touch-icon" sizes="180x180" href="{% static 'images/apple-touch-icon.png' %}" />
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#335cec" />
-    <title>Programme de la formation | SAREF Academy — Formateur</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
-    <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-      rel="stylesheet"
-    />
-    <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
-      rel="stylesheet"
-    />
-    <link rel="stylesheet" href="{% static 'css/espace.css' %}" />
-    <style>
-      .module-modal-dialog { max-width: 600px; }
-      .module-modal-content { overflow: hidden; border: 1px solid #cbd5e1 !important; border-radius: 1.15rem !important; box-shadow: 0 24px 70px rgba(15, 23, 42, .2); }
-      .module-modal-header { padding: 1.4rem 1.5rem 1.1rem; border-bottom: 1px solid #cbd5e1; }
-      .module-modal-icon { display: grid; width: 42px; height: 42px; place-items: center; border-radius: 12px; background: #ebeffd; color: #335cec; font-size: 1.2rem; }
-      .module-modal-body { padding: 1.4rem 1.5rem; }
-      .module-modal-footer { padding: 0 1.5rem 1.5rem; }
-      .module-modal-help { color: #64748b; font-size: .9rem; }
-      @media (max-width: 575px) { .module-modal-header, .module-modal-body { padding-inline: 1rem; } .module-modal-footer { padding: 0 1rem 1rem; } }
-    </style>
-    <script>
-      document.documentElement.classList.add("js");
-    </script>
-  </head>
-  <body class="espace espace-formateur">
-    {% include "partials/feedback_modal.html" %}
-    <div class="app">
-      {% include 'partials/sidebar_formateur.html' %}
-      <div class="app-col">
-        {% include 'partials/formateur_topbar.html' %}
-        <main class="app-main">
-          <nav class="crumb" aria-label="Fil d'Ariane">
-            <a href="{% url 'formateur_formations' %}">Mes formations</a>
-            / {{ formation.nom }}
-          </nav>
-          <div class="page-head">
-            <div>
-              <span class="eyebrow-s">Espace pédagogique formateur</span>
-              <h1 class="page-title">{{ formation.nom }}</h1>
-              <p class="page-sub">
-                Programme : {{ nb_modules }} module{{ nb_modules|pluralize }} · {{ nb_chapitres }} chapitre{{ nb_chapitres|pluralize }}
-              </p>
-            </div>
-            <div class="d-flex flex-wrap gap-2">
-              <button
-                class="btn-s btn-line-s"
-                type="button"
-                data-bs-toggle="modal"
-                data-bs-target="#newModuleModal"
-              >
-                <i class="bi bi-plus-lg me-1"></i>
-                Nouveau module
-              </button>
-              <button
-                class="btn-s btn-primary-s"
-                type="button"
-                {% if not modules %}disabled title="Ajoutez d’abord un module"{% endif %}
-                data-bs-toggle="modal"
-                data-bs-target="#chapitre"
-              >
-                <i class="bi bi-plus-lg me-1"></i>
-                Nouveau chapitre
-              </button>
-            </div>
-          </div>
-          <div class="row g-3">
-            <div class="col-lg-8">
-              <div class="banner info mb-3">
-                <i class="bi bi-info-circle"></i>
-                <span>
-                  Un module n'est visible par les étudiants qu'une fois <b>activé</b>. Vous pouvez ajuster le contenu des chapitres et leur visibilité à tout moment.
+
+{% block title %}Programme · {{ formation.nom }}{% endblock %}
+{% block meta %}<meta name="robots" content="noindex, nofollow" />{% endblock %}
+
+{% block breadcrumb %}
+<li><a href="{% url 'formateur_formations' %}">Mes formations</a></li>
+<li aria-current="page">{{ formation.nom }}</li>
+{% endblock %}
+
+{% block page_overline %}<p class="sa-overline">Programme de la formation</p>{% endblock %}
+{% block page_title %}{{ formation.nom }}{% endblock %}
+{% block page_lead %}<p>{{ nb_modules }} module{{ nb_modules|pluralize }} · {{ nb_chapitres }} chapitre{{ nb_chapitres|pluralize }} · {{ nb_inscrits }} étudiant{{ nb_inscrits|pluralize }} inscrit{{ nb_inscrits|pluralize }}</p>{% endblock %}
+{% block page_actions %}
+<button class="sa-btn sa-btn--secondary" type="button" data-bs-toggle="modal" data-bs-target="#newModuleModal"><i class="bi bi-plus-lg" aria-hidden="true"></i>Nouveau module</button>
+<button class="sa-btn" type="button" data-bs-toggle="modal" data-bs-target="#chapitre"{% if not modules %} disabled title="Ajoutez d’abord un module"{% endif %}><i class="bi bi-plus-lg" aria-hidden="true"></i>Nouveau chapitre</button>
+{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+  <div class="col-xl-8">
+    <div class="sa-alert" role="note">
+      <i class="bi bi-info-circle" aria-hidden="true"></i>
+      <p>Un module n’est visible par les étudiants qu’une fois <strong>activé</strong>. Le contenu et la visibilité des chapitres restent modifiables à tout moment.</p>
+    </div>
+
+    <section class="sa-card mt-3" aria-labelledby="titre-programme">
+      <div class="sa-card__head">
+        <h2 class="sa-card__title" id="titre-programme">Modules et chapitres</h2>
+        <span class="sa-caption">{{ nb_modules_actifs }} / {{ nb_modules }} module{{ nb_modules|pluralize }} activé{{ nb_modules_actifs|pluralize }}</span>
+      </div>
+
+      {% for module in modules %}
+      <details class="sa-accordion"{% if forloop.first %} open{% endif %}>
+        <summary class="sa-accordion__head">
+          <span class="sa-accordion__num" aria-hidden="true">{{ module.ordre }}</span>
+          <span class="sa-accordion__title">
+            <b>{{ module.titre }}</b>
+            <small>{{ module.chapitres.count }} chapitre(s){% if module.description %} · {{ module.description|truncatewords:12 }}{% endif %}</small>
+          </span>
+          {% if module.est_active %}
+          <span class="sa-badge sa-badge--brand"><i class="bi bi-unlock" aria-hidden="true"></i>Activé</span>
+          {% else %}
+          <span class="sa-badge"><i class="bi bi-lock-fill" aria-hidden="true"></i>Désactivé</span>
+          {% endif %}
+        </summary>
+        <div class="sa-accordion__body">
+          <ul class="sa-list">
+            {% for chapitre in module.chapitres.all %}
+            <li class="sa-list__item">
+              <i class="bi {% if chapitre.est_active %}bi-play-circle sa-text-brand{% else %}bi-eye-slash sa-text-muted{% endif %}" aria-hidden="true"></i>
+              <div class="sa-list__body">
+                <span class="sa-list__title">Ch. {{ chapitre.ordre }} : {{ chapitre.nom }}</span>
+                <span class="sa-card__meta">
+                  <span><i class="bi bi-clock" aria-hidden="true"></i>{% if chapitre.duree %}{{ chapitre.duree }} min{% else %}Durée non renseignée{% endif %}</span>
+                  {% if chapitre.support_video_url %}<span><i class="bi bi-camera-video" aria-hidden="true"></i>Vidéo</span>{% endif %}
+                  {% if chapitre.support_pdf %}<span><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i>PDF</span>{% endif %}
+                  <span>{% if chapitre.est_active %}<i class="bi bi-eye" aria-hidden="true"></i>Actif{% else %}<i class="bi bi-eye-slash" aria-hidden="true"></i>Inactif{% endif %}</span>
                 </span>
               </div>
-              <div class="acc">
-                {% for module in modules %}
-                <article class="acc-item {% if module.est_active %}done{% else %}locked{% endif %} reveal">
-                  <button class="acc-head" type="button" data-bs-toggle="collapse" data-bs-target="#module-{{ module.pk }}" aria-expanded="{% if forloop.first %}true{% else %}false{% endif %}">
-                    <span class="acc-num">{{ module.ordre }}</span>
-                    <span class="acc-title">
-                      <b>{{ module.titre }}</b>
-                      <small>{{ module.chapitres.count }} chapitre(s){% if module.description %} · {{ module.description|truncatewords:12 }}{% endif %}</small>
-                    </span>
-                    <span class="s-badge {% if module.est_active %}b-active{% else %}b-brouillon{% endif %}">
-                      <i class="bi {% if module.est_active %}bi-unlock-fill{% else %}bi-lock-fill{% endif %} me-1" aria-hidden="true"></i>
-                      {% if module.est_active %}Activé{% else %}Désactivé{% endif %}
-                    </span>
-                    <i class="bi bi-chevron-down acc-chevron"></i>
-                  </button>
-                  <div id="module-{{ module.pk }}" class="collapse acc-body {% if forloop.first %}show{% endif %}">
-                    {% for chapitre in module.chapitres.all %}
-                    <div class="chap">
-                      <i class="bi bi-play-circle ci t-blue" aria-hidden="true"></i>
-                      <span>Ch. {{ chapitre.ordre }} : {{ chapitre.nom }}</span>
-                      <span class="ms-auto d-flex align-items-center gap-3">
-                        <span class="small text-secondary">
-                          {% if chapitre.duree %}{{ chapitre.duree }} min{% else %}Durée non renseignée{% endif %}
-                          ·
-                          <i class="bi {% if chapitre.est_active %}bi-unlock-fill{% else %}bi-lock-fill{% endif %} me-1" aria-hidden="true"></i>
-                          {% if chapitre.est_active %}Actif{% else %}Inactif{% endif %}
-                        </span>
-                        <a
-                          class="btn-icon-s"
-                          href="{% url 'formateur_chapitre_detail' formation.pk chapitre.pk %}"
-                          title="Modifier le chapitre"
-                          aria-label="Modifier le chapitre {{ chapitre.nom }}"
-                        >
-                          <i class="bi bi-pencil" aria-hidden="true"></i>
-                        </a>
-                        <button
-                          class="btn-icon-s text-danger"
-                          type="button"
-                          data-bs-toggle="modal"
-                          data-bs-target="#deleteContentModal"
-                          data-delete-kind="chapitre"
-                          data-delete-id="{{ chapitre.pk }}"
-                          data-delete-name="{{ chapitre.nom }}"
-                          title="Supprimer le chapitre"
-                          aria-label="Supprimer le chapitre {{ chapitre.nom }}"
-                        >
-                          <i class="bi bi-trash3" aria-hidden="true"></i>
-                        </button>
-                      </span>
-                    </div>
-                    {% empty %}
-                    <div class="p-3 text-secondary small">
-                      Aucun chapitre dans ce module pour le moment.
-                    </div>
-                    {% endfor %}
-                    <div class="acc-foot d-flex justify-content-between align-items-center">
-                      <button
-                        class="btn-s btn-line-s btn-sm-s"
-                        type="button"
-                        data-bs-toggle="modal"
-                        data-bs-target="#chapitre"
-                        data-module-id="{{ module.pk }}"
-                      >
-                        <i class="bi bi-plus-lg me-1"></i>
-                        Ajouter un chapitre
-                      </button>
-                      <div class="d-flex gap-2">
-                        <button
-                          class="btn-s btn-line-s btn-sm-s"
-                          type="button"
-                          data-bs-toggle="modal"
-                          data-bs-target="#modifierModule"
-                          data-module-id="{{ module.pk }}"
-                          data-module-title="{{ module.titre }}"
-                          data-module-order="{{ module.ordre }}"
-                          data-module-description="{{ module.description }}"
-                          data-module-active="{% if module.est_active %}1{% else %}0{% endif %}"
-                        >
-                          <i class="bi bi-pencil me-1"></i>
-                          Modifier le module
-                        </button>
-                        <button
-                          class="btn-s btn-outline-danger-s btn-sm-s"
-                          type="button"
-                          data-bs-toggle="modal"
-                          data-bs-target="#deleteContentModal"
-                          data-delete-kind="module"
-                          data-delete-id="{{ module.pk }}"
-                          data-delete-name="{{ module.titre }}"
-                          title="Supprimer le module"
-                        >
-                          <i class="bi bi-trash3 me-1"></i>
-                          Supprimer
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </article>
-                {% empty %}
-                <div class="s-card p-5 text-center text-secondary">
-                  <i class="bi bi-layers fs-1 d-block mb-3 text-primary"></i>
-                  <h3 class="h5 fw-bold text-dark">Aucun module pour cette formation</h3>
-                  <p class="small mb-3">Commencez par créer le premier module d’apprentissage.</p>
-                  <button
-                    class="btn-s btn-primary-s"
-                    type="button"
-                    data-bs-toggle="modal"
-                    data-bs-target="#newModuleModal"
-                  >
-                    <i class="bi bi-plus-lg me-1"></i>
-                    Créer un module
-                  </button>
-                </div>
-                {% endfor %}
+              <div class="sa-list__action sa-cluster">
+                <a class="sa-btn sa-btn--ghost sa-btn--icon" href="{% url 'formateur_chapitre_detail' formation.pk chapitre.pk %}" title="Modifier le chapitre" aria-label="Modifier le chapitre {{ chapitre.nom }}"><i class="bi bi-pencil" aria-hidden="true"></i></a>
+                <button class="sa-btn sa-btn--ghost sa-btn--icon sa-text-danger" type="button"
+                  data-bs-toggle="modal" data-bs-target="#deleteContentModal"
+                  data-delete-kind="chapitre" data-delete-id="{{ chapitre.pk }}" data-delete-name="{{ chapitre.nom }}"
+                  title="Supprimer le chapitre" aria-label="Supprimer le chapitre {{ chapitre.nom }}"><i class="bi bi-trash3" aria-hidden="true"></i></button>
               </div>
-            </div>
-            <aside class="col-lg-4">
-              <section class="s-card s-card-pad mb-3">
-                <span class="eyebrow-s">Informations pédagogiques</span>
-                <div class="info-row">
-                  <span>Statut</span>
-                  <span class="s-badge {% if formation.statut == 'active' %}b-active{% elif formation.statut == 'brouillon' %}b-brouillon{% else %}b-archive{% endif %}">
-                    {{ formation.get_statut_display }}
-                  </span>
-                </div>
-                <div class="info-row">
-                  <span>Durée</span>
-                  <b>{{ formation.duree }} mois</b>
-                </div>
-                <div class="info-row">
-                  <span>Modules actifs</span>
-                  <b>{{ nb_modules_actifs }} / {{ nb_modules }}</b>
-                </div>
-                <div class="info-row">
-                  <span>Modules créés / prévus</span>
-                  <b>{{ nb_modules }} / {{ formation.nb_modules_prevus|default_if_none:"non défini" }}</b>
-                </div>
-                <div class="info-row">
-                  <span>Total chapitres</span>
-                  <b>{{ nb_chapitres }}</b>
-                </div>
-                <div class="info-row">
-                  <span>Mes étudiants</span>
-                  <b>{{ nb_inscrits }} inscrit(s)</b>
-                </div>
-                <a class="btn-s btn-line-s w-100 mt-3" href="{% url 'formateur_formations' %}">
-                  <i class="bi bi-arrow-left me-1"></i>
-                  Retour aux formations
-                </a>
-              </section>
-
-              <section class="s-card s-card-pad">
-                <span class="eyebrow-s">Conseils de publication</span>
-                <p class="small text-secondary mb-0">
-                  Organisez vos modules dans l’ordre. Ajoutez une vidéo et un support PDF clair à chaque chapitre avant de le rendre visible.
-                </p>
-              </section>
-            </aside>
-          </div>
-
-          <!-- MODALE NOUVEAU MODULE -->
-          <div class="modal fade" id="newModuleModal" tabindex="-1" aria-labelledby="newModuleModalTitle" aria-hidden="true">
-            <div class="modal-dialog modal-dialog-centered module-modal-dialog">
-              <div class="modal-content module-modal-content border-0">
-                <form method="post" action="{% url 'formateur_formation_detail' formation.pk %}">
-                  {% csrf_token %}
-                  <input type="hidden" name="action" value="ajouter_module" />
-                  <div class="modal-header module-modal-header">
-                    <div class="d-flex align-items-center gap-3">
-                      <span class="module-modal-icon"><i class="bi bi-journal-plus"></i></span>
-                      <div>
-                        <h2 class="modal-title fs-5 fw-bold mb-0" id="newModuleModalTitle">Nouveau module</h2>
-                        <span class="module-modal-help">Ajoutez un bloc d'apprentissage au parcours</span>
-                      </div>
-                    </div>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
-                  </div>
-                  <div class="modal-body module-modal-body">
-                    <div class="mb-3">
-                      <label class="form-label fw-semibold" for="module-titre">Titre du module</label>
-                      <input type="text" class="form-control" id="module-titre" name="titre" placeholder="Ex. Fondamentaux et architecture" required />
-                    </div>
-                    <div class="mb-3">
-                      <label class="form-label fw-semibold" for="module-ordre">Ordre d'affichage</label>
-                      <input type="number" class="form-control" id="module-ordre" name="ordre" value="{{ prochain_ordre_module }}" min="1" required />
-                    </div>
-                    <div>
-                      <label class="form-label fw-semibold" for="module-description">Description (facultative)</label>
-                      <textarea class="form-control" id="module-description" name="description" rows="3" placeholder="Objectifs et compétences visées par ce module"></textarea>
-                    </div>
-                  </div>
-                  <div class="modal-footer module-modal-footer border-0">
-                    <button type="button" class="btn-s btn-line-s" data-bs-dismiss="modal">Annuler</button>
-                    <button type="submit" class="btn-s btn-primary-s"><i class="bi bi-check-lg me-1"></i> Créer le module</button>
-                  </div>
-                </form>
-              </div>
+            </li>
+            {% empty %}
+            <li class="sa-list__item sa-caption"><i class="bi bi-info-circle" aria-hidden="true"></i>Aucun chapitre dans ce module pour le moment.</li>
+            {% endfor %}
+          </ul>
+          <div class="sa-accordion__foot">
+            <button class="sa-btn sa-btn--secondary sa-btn--sm" type="button" data-bs-toggle="modal" data-bs-target="#chapitre" data-module-id="{{ module.pk }}"><i class="bi bi-plus-lg" aria-hidden="true"></i>Ajouter un chapitre</button>
+            <div>
+              <button class="sa-btn sa-btn--secondary sa-btn--sm" type="button"
+                data-bs-toggle="modal" data-bs-target="#modifierModule"
+                data-module-id="{{ module.pk }}" data-module-title="{{ module.titre }}" data-module-order="{{ module.ordre }}"
+                data-module-description="{{ module.description }}" data-module-active="{% if module.est_active %}1{% else %}0{% endif %}"><i class="bi bi-pencil" aria-hidden="true"></i>Modifier le module</button>
+              <button class="sa-btn sa-btn--danger-soft sa-btn--sm" type="button"
+                data-bs-toggle="modal" data-bs-target="#deleteContentModal"
+                data-delete-kind="module" data-delete-id="{{ module.pk }}" data-delete-name="{{ module.titre }}"><i class="bi bi-trash3" aria-hidden="true"></i>Supprimer<span class="sa-visually-hidden"> le module {{ module.titre }}</span></button>
             </div>
           </div>
-
-          <!-- MODALE MODIFIER MODULE -->
-          <div class="modal fade" id="modifierModule" tabindex="-1" aria-labelledby="modifierModuleTitle" aria-hidden="true">
-            <div class="modal-dialog modal-dialog-centered module-modal-dialog">
-              <div class="modal-content module-modal-content border-0">
-                <form method="post" action="{% url 'formateur_formation_detail' formation.pk %}">
-                  {% csrf_token %}
-                  <input type="hidden" name="action" value="modifier_module" />
-                  <input type="hidden" name="module_id" id="edit-module-id" />
-                  <div class="modal-header module-modal-header">
-                    <div class="d-flex align-items-center gap-3">
-                      <span class="module-modal-icon"><i class="bi bi-pencil-square"></i></span>
-                      <div>
-                        <h2 class="modal-title fs-5 fw-bold mb-0" id="modifierModuleTitle">Modifier le module</h2>
-                        <span class="module-modal-help">Mettre à jour les informations et l'activation</span>
-                      </div>
-                    </div>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
-                  </div>
-                  <div class="modal-body module-modal-body">
-                    <div class="mb-3">
-                      <label class="form-label fw-semibold" for="edit-module-titre">Titre du module</label>
-                      <input type="text" class="form-control" id="edit-module-titre" name="titre" required />
-                    </div>
-                    <div class="mb-3">
-                      <label class="form-label fw-semibold" for="edit-module-ordre">Ordre d'affichage</label>
-                      <input type="number" class="form-control" id="edit-module-ordre" name="ordre" min="1" required />
-                    </div>
-                    <div class="mb-3">
-                      <label class="form-label fw-semibold" for="edit-module-description">Description</label>
-                      <textarea class="form-control" id="edit-module-description" name="description" rows="3"></textarea>
-                    </div>
-                    <div class="form-check form-switch p-3 border rounded-3 bg-light d-flex align-items-center justify-content-between">
-                      <label class="form-check-label fw-semibold mb-0" for="edit-module-active">
-                        Rendre ce module actif pour les étudiants
-                      </label>
-                      <input class="form-check-input ms-0" type="checkbox" role="switch" id="edit-module-active" name="est_active" value="1" />
-                    </div>
-                  </div>
-                  <div class="modal-footer module-modal-footer border-0">
-                    <button type="button" class="btn-s btn-line-s" data-bs-dismiss="modal">Annuler</button>
-                    <button type="submit" class="btn-s btn-primary-s"><i class="bi bi-save me-1"></i> Enregistrer</button>
-                  </div>
-                </form>
-              </div>
-            </div>
-          </div>
-
-          <!-- MODALE NOUVEAU CHAPITRE -->
-          <div class="modal fade" id="chapitre" tabindex="-1" aria-labelledby="chapitreTitle" aria-hidden="true">
-            <div class="modal-dialog modal-dialog-centered module-modal-dialog">
-              <div class="modal-content module-modal-content border-0">
-                <form method="post" action="{% url 'formateur_formation_detail' formation.pk %}" enctype="multipart/form-data">
-                  {% csrf_token %}
-                  <input type="hidden" name="action" value="ajouter_chapitre" />
-                  <div class="modal-header module-modal-header">
-                    <div class="d-flex align-items-center gap-3">
-                      <span class="module-modal-icon"><i class="bi bi-file-earmark-plus"></i></span>
-                      <div>
-                        <h2 class="modal-title fs-5 fw-bold mb-0" id="chapitreTitle">Nouveau chapitre</h2>
-                        <span class="module-modal-help">Ajoutez une leçon avec vidéo et support</span>
-                      </div>
-                    </div>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
-                  </div>
-                  <div class="modal-body module-modal-body">
-                    <!-- Ouvert depuis un module : le module est déjà connu, on l'affiche seulement -->
-                    <div class="mb-3" id="chapitre-module-fixe" hidden>
-                      <span class="form-label fw-semibold d-block">Module associé</span>
-                      <p class="mb-0"><i class="bi bi-layers me-1 text-primary"></i><span data-nom-module></span></p>
-                    </div>
-                    <!-- Ouvert depuis « Nouveau chapitre » : on choisit le module -->
-                    <div class="mb-3" id="chapitre-module-choix">
-                      <label class="form-label fw-semibold" for="chapitre-module">Module associé</label>
-                      <select class="form-select" id="chapitre-module" name="module" required>
-                        <option value="">Choisir un module</option>
-                        {% for mod in modules %}
-                        <option value="{{ mod.pk }}">{{ mod.ordre }}. {{ mod.titre }}</option>
-                        {% endfor %}
-                      </select>
-                    </div>
-                    <div class="mb-3">
-                      <label class="form-label fw-semibold" for="chapitre-nom">Titre de la leçon / chapitre</label>
-                      <input type="text" class="form-control" id="chapitre-nom" name="nom" placeholder="Ex. Prise en main et installation des outils" required />
-                    </div>
-                    <div class="mb-3">
-                      <label class="form-label fw-semibold" for="chapitre-duree">Durée estimée (en minutes)</label>
-                      <input type="number" class="form-control" id="chapitre-duree" name="duree" value="30" min="1" required />
-                    </div>
-                    <div class="mb-3">
-                      <label class="form-label fw-semibold" for="chapitre-video">Lien de la vidéo (YouTube, Vimeo, Drive…)</label>
-                      <input type="url" class="form-control" id="chapitre-video" name="support_video_url" placeholder="https://www.youtube.com/watch?v=…" />
-                      <div class="form-text">Collez simplement le lien de la vidéo (YouTube, Vimeo, Google Drive, Dailymotion ou fichier .mp4) : il est converti automatiquement et la vidéo se lit directement sur le site.</div>
-                    </div>
-                    <div>
-                      <label class="form-label fw-semibold" for="chapitre-pdf">Support PDF de cours (max 20 Mo)</label>
-                      <input type="file" class="form-control" id="chapitre-pdf" name="support_pdf" accept="application/pdf" />
-                    </div>
-                  </div>
-                  <div class="modal-footer module-modal-footer border-0">
-                    <button type="button" class="btn-s btn-line-s" data-bs-dismiss="modal">Annuler</button>
-                    <button type="submit" class="btn-s btn-primary-s"><i class="bi bi-check-lg me-1"></i> Créer le chapitre</button>
-                  </div>
-                </form>
-              </div>
-            </div>
-          </div>
-
-          <!-- MODALE CONFIRMATION DE SUPPRESSION -->
-          <div class="modal fade" id="deleteContentModal" tabindex="-1" aria-labelledby="deleteContentTitle" aria-hidden="true">
-            <div class="modal-dialog modal-dialog-centered">
-              <form method="post" action="{% url 'formateur_formation_detail' formation.pk %}" class="modal-content border-0 rounded-4">
-                {% csrf_token %}
-                <input type="hidden" name="action" id="delete-content-action" />
-                <input type="hidden" name="module_id" id="delete-content-module-id" />
-                <input type="hidden" name="chapitre_id" id="delete-content-chapter-id" />
-                <div class="modal-header border-0">
-                  <h2 class="modal-title fs-5 fw-bold text-danger" id="deleteContentTitle">
-                    Confirmer la suppression
-                  </h2>
-                  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
-                </div>
-                <div class="modal-body">
-                  <p class="mb-2" id="delete-content-message"></p>
-                  <p class="small text-secondary mb-0" id="delete-content-warning"></p>
-                </div>
-                <div class="modal-footer border-0">
-                  <button type="button" class="btn-s btn-line-s" data-bs-dismiss="modal">Annuler</button>
-                  <button type="submit" class="btn-s btn-danger-s">
-                    <i class="bi bi-trash3 me-1"></i> Supprimer
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-        </main>
+        </div>
+      </details>
+      {% empty %}
+      <div class="sa-empty">
+        <span class="sa-empty__icon"><i class="bi bi-layers" aria-hidden="true"></i></span>
+        <h3 class="sa-empty__title">Aucun module pour cette formation</h3>
+        <p class="sa-empty__text">Commencez par créer le premier module d’apprentissage.</p>
+        <button class="sa-btn" type="button" data-bs-toggle="modal" data-bs-target="#newModuleModal"><i class="bi bi-plus-lg" aria-hidden="true"></i>Créer un module</button>
       </div>
-    </div>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    <script>
-      document.querySelectorAll(".app-main .modal").forEach(function (modal) {
-        document.body.appendChild(modal);
-      });
+      {% endfor %}
+    </section>
+  </div>
 
-      // Ajout d'un chapitre :
-      //  - depuis le bouton d'un module : le module est déjà connu, la liste est
-      //    cachée et on affiche seulement son nom (la liste reste dans le
-      //    formulaire, cachée, pour envoyer le bon module au serveur) ;
-      //  - depuis « Nouveau chapitre » en haut : on choisit le module dans la liste.
-      function preparerChoixModule(event) {
-        const bouton = event.relatedTarget;
-        const selectModule = document.getElementById("chapitre-module");
-        const choix = document.getElementById("chapitre-module-choix");
-        const fixe = document.getElementById("chapitre-module-fixe");
-        const depuisUnModule = Boolean(bouton && bouton.dataset.moduleId);
-        selectModule.value = depuisUnModule ? bouton.dataset.moduleId : "";
+  <aside class="col-xl-4">
+    <section class="sa-card" aria-labelledby="titre-infos">
+      <h2 class="sa-card__title" id="titre-infos">Informations pédagogiques</h2>
+      <dl class="sa-details">
+        <div><dt>Statut</dt><dd>{% include "partials/app/badge_formation.html" with formation=formation %}</dd></div>
+        <div><dt>Durée</dt><dd>{{ formation.duree }} mois</dd></div>
+        <div><dt>Modules actifs</dt><dd>{{ nb_modules_actifs }} / {{ nb_modules }}</dd></div>
+        <div><dt>Modules créés / prévus</dt><dd>{{ nb_modules }} / {{ formation.nb_modules_prevus|default_if_none:"non défini" }}</dd></div>
+        <div><dt>Total chapitres</dt><dd>{{ nb_chapitres }}</dd></div>
+        <div><dt>Mes étudiants</dt><dd>{{ nb_inscrits }} inscrit{{ nb_inscrits|pluralize }}</dd></div>
+      </dl>
+      <div class="sa-card__actions">
+        <a class="sa-btn sa-btn--secondary sa-btn--block" href="{% url 'formateur_formations' %}"><i class="bi bi-arrow-left" aria-hidden="true"></i>Retour aux formations</a>
+      </div>
+    </section>
+
+    <section class="sa-card mt-3" aria-labelledby="titre-conseils">
+      <h2 class="sa-card__title" id="titre-conseils">Avant de publier</h2>
+      <p class="sa-text-secondary">Rangez les modules dans l’ordre du parcours. Ajoutez une vidéo et un support PDF à chaque chapitre avant de le rendre visible.</p>
+    </section>
+  </aside>
+</div>
+
+{# ---------- Modale : nouveau module ---------- #}
+<div class="modal fade" id="newModuleModal" tabindex="-1" aria-labelledby="newModuleModalTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form method="post" action="{% url 'formateur_formation_detail' formation.pk %}" class="modal-content">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="ajouter_module" />
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title sa-card__title" id="newModuleModalTitle">Nouveau module</h2>
+          <p class="sa-caption">Un bloc d’apprentissage du parcours.</p>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+      </div>
+      <div class="modal-body">
+        <div class="sa-field">
+          <label class="sa-label" for="module-titre">Titre du module</label>
+          <input class="sa-input" type="text" id="module-titre" name="titre" placeholder="Ex. Fondamentaux et architecture" aria-describedby="module-titre-error" required />
+          <p class="sa-error" id="module-titre-error" hidden></p>
+        </div>
+        <div class="sa-field">
+          <label class="sa-label" for="module-ordre">Ordre d’affichage</label>
+          <input class="sa-input" type="number" id="module-ordre" name="ordre" value="{{ prochain_ordre_module }}" min="1" aria-describedby="module-ordre-error" required />
+          <p class="sa-error" id="module-ordre-error" hidden></p>
+        </div>
+        <div class="sa-field">
+          <label class="sa-label" for="module-description">Description <span class="sa-caption">(facultative)</span></label>
+          <textarea class="sa-textarea" id="module-description" name="description" rows="3" placeholder="Objectifs et compétences visées par ce module"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="sa-btn sa-btn--secondary" data-bs-dismiss="modal">Annuler</button>
+        <button type="submit" class="sa-btn"><i class="bi bi-check-lg" aria-hidden="true"></i>Créer le module</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{# ---------- Modale : modifier un module ---------- #}
+<div class="modal fade" id="modifierModule" tabindex="-1" aria-labelledby="modifierModuleTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form method="post" action="{% url 'formateur_formation_detail' formation.pk %}" class="modal-content">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="modifier_module" />
+      <input type="hidden" name="module_id" id="edit-module-id" />
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title sa-card__title" id="modifierModuleTitle">Modifier le module</h2>
+          <p class="sa-caption">Informations et visibilité pour les étudiants.</p>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+      </div>
+      <div class="modal-body">
+        <div class="sa-field">
+          <label class="sa-label" for="edit-module-titre">Titre du module</label>
+          <input class="sa-input" type="text" id="edit-module-titre" name="titre" aria-describedby="edit-module-titre-error" required />
+          <p class="sa-error" id="edit-module-titre-error" hidden></p>
+        </div>
+        <div class="sa-field">
+          <label class="sa-label" for="edit-module-ordre">Ordre d’affichage</label>
+          <input class="sa-input" type="number" id="edit-module-ordre" name="ordre" min="1" aria-describedby="edit-module-ordre-error" required />
+          <p class="sa-error" id="edit-module-ordre-error" hidden></p>
+        </div>
+        <div class="sa-field">
+          <label class="sa-label" for="edit-module-description">Description</label>
+          <textarea class="sa-textarea" id="edit-module-description" name="description" rows="3"></textarea>
+        </div>
+        <div class="sa-field">
+          <label class="sa-check" for="edit-module-active">
+            <input type="checkbox" id="edit-module-active" name="est_active" value="1" />
+            <span>Rendre ce module visible pour les étudiants</span>
+          </label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="sa-btn sa-btn--secondary" data-bs-dismiss="modal">Annuler</button>
+        <button type="submit" class="sa-btn"><i class="bi bi-check-lg" aria-hidden="true"></i>Enregistrer</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{# ---------- Modale : nouveau chapitre ---------- #}
+<div class="modal fade" id="chapitre" tabindex="-1" aria-labelledby="chapitreTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form method="post" action="{% url 'formateur_formation_detail' formation.pk %}" enctype="multipart/form-data" class="modal-content">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="ajouter_chapitre" />
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title sa-card__title" id="chapitreTitle">Nouveau chapitre</h2>
+          <p class="sa-caption">Une leçon avec sa vidéo et son support.</p>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+      </div>
+      <div class="modal-body">
+        {# Ouvert depuis un module : le module est connu, on affiche seulement son nom. #}
+        <div class="sa-field" id="chapitre-module-fixe" hidden>
+          <span class="sa-label">Module associé</span>
+          <p><i class="bi bi-layers sa-text-brand" aria-hidden="true"></i> <span data-nom-module></span></p>
+        </div>
+        {# Ouvert depuis « Nouveau chapitre » : on choisit le module. #}
+        <div class="sa-field" id="chapitre-module-choix">
+          <label class="sa-label" for="chapitre-module">Module associé</label>
+          <select class="sa-select" id="chapitre-module" name="module" aria-describedby="chapitre-module-error" required>
+            <option value="">Choisir un module</option>
+            {% for mod in modules %}
+            <option value="{{ mod.pk }}">{{ mod.ordre }}. {{ mod.titre }}</option>
+            {% endfor %}
+          </select>
+          <p class="sa-error" id="chapitre-module-error" hidden></p>
+        </div>
+        <div class="sa-field">
+          <label class="sa-label" for="chapitre-nom">Titre du chapitre</label>
+          <input class="sa-input" type="text" id="chapitre-nom" name="nom" placeholder="Ex. Prise en main et installation des outils" aria-describedby="chapitre-nom-error" required />
+          <p class="sa-error" id="chapitre-nom-error" hidden></p>
+        </div>
+        <div class="sa-field">
+          <label class="sa-label" for="chapitre-duree">Durée estimée (minutes)</label>
+          <input class="sa-input" type="number" id="chapitre-duree" name="duree" value="30" min="1" aria-describedby="chapitre-duree-error" required />
+          <p class="sa-error" id="chapitre-duree-error" hidden></p>
+        </div>
+        <div class="sa-field">
+          <label class="sa-label" for="chapitre-video">Lien de la vidéo</label>
+          <input class="sa-input" type="url" id="chapitre-video" name="support_video_url" placeholder="https://www.youtube.com/watch?v=…" aria-describedby="chapitre-video-help chapitre-video-error" />
+          <p class="sa-help" id="chapitre-video-help">YouTube, Vimeo, Google Drive, Dailymotion ou fichier .mp4 : le lien est converti et la vidéo se lit sur le site.</p>
+          <p class="sa-error" id="chapitre-video-error" hidden></p>
+        </div>
+        <div class="sa-field">
+          <label class="sa-label" for="chapitre-pdf">Support de cours PDF <span class="sa-caption">(20 Mo max.)</span></label>
+          <input class="sa-input" type="file" id="chapitre-pdf" name="support_pdf" accept="application/pdf" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="sa-btn sa-btn--secondary" data-bs-dismiss="modal">Annuler</button>
+        <button type="submit" class="sa-btn"><i class="bi bi-check-lg" aria-hidden="true"></i>Créer le chapitre</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{# ---------- Modale : confirmation de suppression ---------- #}
+<div class="modal fade" id="deleteContentModal" tabindex="-1" aria-labelledby="deleteContentTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form method="post" action="{% url 'formateur_formation_detail' formation.pk %}" class="modal-content">
+      {% csrf_token %}
+      <input type="hidden" name="action" id="delete-content-action" />
+      <input type="hidden" name="module_id" id="delete-content-module-id" />
+      <input type="hidden" name="chapitre_id" id="delete-content-chapter-id" />
+      <div class="modal-header">
+        <h2 class="modal-title sa-card__title" id="deleteContentTitle">Confirmer la suppression</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+      </div>
+      <div class="modal-body">
+        <p id="delete-content-message"></p>
+        <div class="sa-alert sa-alert--danger mt-3" role="note">
+          <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+          <p id="delete-content-warning"></p>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="sa-btn sa-btn--secondary" data-bs-dismiss="modal">Annuler</button>
+        <button type="submit" class="sa-btn sa-btn--danger"><i class="bi bi-trash3" aria-hidden="true"></i>Supprimer</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    // Nouveau chapitre : depuis un module, le module est imposé (liste cachée mais
+    // envoyée) ; depuis « Nouveau chapitre » en haut, on le choisit.
+    var chapitreModal = document.getElementById("chapitre");
+    if (chapitreModal) {
+      chapitreModal.addEventListener("show.bs.modal", function (event) {
+        var bouton = event.relatedTarget;
+        var select = document.getElementById("chapitre-module");
+        var choix = document.getElementById("chapitre-module-choix");
+        var fixe = document.getElementById("chapitre-module-fixe");
+        var depuisUnModule = Boolean(bouton && bouton.dataset.moduleId);
+        select.value = depuisUnModule ? bouton.dataset.moduleId : "";
         choix.hidden = depuisUnModule;
         fixe.hidden = !depuisUnModule;
-        if (depuisUnModule && selectModule.selectedIndex >= 0) {
-          fixe.querySelector("[data-nom-module]").textContent = selectModule.options[selectModule.selectedIndex].text;
+        if (depuisUnModule && select.selectedIndex >= 0) {
+          fixe.querySelector("[data-nom-module]").textContent = select.options[select.selectedIndex].text;
         }
-      }
-      const chapitreModal = document.getElementById("chapitre");
-      if (chapitreModal) chapitreModal.addEventListener("show.bs.modal", preparerChoixModule);
+      });
+    }
 
-      const modifierModuleModal = document.getElementById("modifierModule");
-      if (modifierModuleModal) {
-        modifierModuleModal.addEventListener("show.bs.modal", function (event) {
-          const bouton = event.relatedTarget;
-          if (!bouton) return;
-          document.getElementById("edit-module-id").value = bouton.dataset.moduleId;
-          document.getElementById("edit-module-titre").value = bouton.dataset.moduleTitle;
-          document.getElementById("edit-module-ordre").value = bouton.dataset.moduleOrder;
-          document.getElementById("edit-module-description").value = bouton.dataset.moduleDescription || "";
-          document.getElementById("edit-module-active").checked = bouton.dataset.moduleActive === "1";
-        });
-      }
+    var modifierModal = document.getElementById("modifierModule");
+    if (modifierModal) {
+      modifierModal.addEventListener("show.bs.modal", function (event) {
+        var bouton = event.relatedTarget;
+        if (!bouton) return;
+        document.getElementById("edit-module-id").value = bouton.dataset.moduleId;
+        document.getElementById("edit-module-titre").value = bouton.dataset.moduleTitle;
+        document.getElementById("edit-module-ordre").value = bouton.dataset.moduleOrder;
+        document.getElementById("edit-module-description").value = bouton.dataset.moduleDescription || "";
+        document.getElementById("edit-module-active").checked = bouton.dataset.moduleActive === "1";
+      });
+    }
 
-      const deleteModal = document.getElementById("deleteContentModal");
-      if (deleteModal) {
-        deleteModal.addEventListener("show.bs.modal", function (event) {
-          const bouton = event.relatedTarget;
-          if (!bouton) return;
-          const type = bouton.dataset.deleteKind;
-          const isModule = type === "module";
-          document.getElementById("delete-content-action").value = isModule ? "supprimer_module" : "supprimer_chapitre";
-          document.getElementById("delete-content-module-id").value = isModule ? bouton.dataset.deleteId : "";
-          document.getElementById("delete-content-chapter-id").value = isModule ? "" : bouton.dataset.deleteId;
-          document.getElementById("delete-content-message").textContent = `Voulez-vous vraiment supprimer le ${type} « ${bouton.dataset.deleteName} » ?`;
-          document.getElementById("delete-content-warning").textContent = isModule
-            ? "Le module et tous ses chapitres seront définitivement supprimés. Cette action est irréversible."
-            : "Le chapitre, son support PDF et son lien vidéo seront définitivement supprimés. Cette action est irréversible.";
-        });
-      }
-    </script>
-    <script src="{% static 'js/espace.js' %}" defer></script>
-      {% include "partials/form_validation_scripts.html" %}
-</body>
-</html>
+    var supprimerModal = document.getElementById("deleteContentModal");
+    if (supprimerModal) {
+      supprimerModal.addEventListener("show.bs.modal", function (event) {
+        var bouton = event.relatedTarget;
+        if (!bouton) return;
+        var type = bouton.dataset.deleteKind;
+        var estModule = type === "module";
+        document.getElementById("delete-content-action").value = estModule ? "supprimer_module" : "supprimer_chapitre";
+        document.getElementById("delete-content-module-id").value = estModule ? bouton.dataset.deleteId : "";
+        document.getElementById("delete-content-chapter-id").value = estModule ? "" : bouton.dataset.deleteId;
+        document.getElementById("delete-content-message").textContent = "Supprimer le " + type + " « " + bouton.dataset.deleteName + " » ?";
+        document.getElementById("delete-content-warning").textContent = estModule
+          ? "Le module et tous ses chapitres seront supprimés définitivement."
+          : "Le chapitre, son support PDF et son lien vidéo seront supprimés définitivement.";
+      });
+    }
+  })();
+</script>
+{% endblock %}

@@ -1,0 +1,454 @@
+{% extends "base.html" %}
+{% load static %}
+{% comment %}
+  Vue : design_system (SarefAcademy/design_system.py) — /design-system/
+  Documentation vivante du design system. Variables : palettes, contrastes.
+  Toute nouvelle variante de composant doit être ajoutée ici.
+{% endcomment %}
+
+{% block title %}Design system{% endblock %}
+{% block meta %}<meta name="robots" content="noindex, nofollow" />{% endblock %}
+{% block layout_styles %}<link rel="stylesheet" href="{% static 'ds/layouts/docs.css' %}" />{% endblock %}
+
+{% block body %}
+<header class="ds-header">
+  <div class="sa-container ds-header__inner">
+    <a class="sa-logo sa-logo--sm" href="{% url 'index' %}"><img src="{% static 'brand/saref-academy-logo.svg' %}" alt="SAREF Academy" width="100" height="36" /></a>
+    <p class="ds-header__title">Design system · v1.0 · aligné sur la charte graphique</p>
+  </div>
+</header>
+
+<div class="sa-container ds-layout">
+  <nav class="ds-toc" aria-label="Sommaire du design system">
+    <ol>
+      <li><a href="#principes">Principes</a></li>
+      <li><a href="#modes">Deux modes</a></li>
+      <li><a href="#couleurs">Couleurs</a></li>
+      <li><a href="#contrastes">Contrastes</a></li>
+      <li><a href="#typographie">Typographie</a></li>
+      <li><a href="#logo">Logo</a></li>
+      <li><a href="#boutons">Boutons</a></li>
+      <li><a href="#champs">Champs</a></li>
+      <li><a href="#badges">Badges</a></li>
+      <li><a href="#alertes">Alertes</a></li>
+      <li><a href="#cartes">Cartes</a></li>
+      <li><a href="#listes">Listes</a></li>
+      <li><a href="#contenus">Contenus</a></li>
+      <li><a href="#donnees">Chiffres et progression</a></li>
+      <li><a href="#navigation">Navigation</a></li>
+      <li><a href="#tableau">Tableau</a></li>
+      <li><a href="#graphiques">Graphiques</a></li>
+      <li><a href="#etat-vide">État vide</a></li>
+      <li><a href="#motif">Motif de marque</a></li>
+    </ol>
+  </nav>
+
+  <main id="contenu" tabindex="-1">
+
+    <!-- PRINCIPES ============================================================ -->
+    <section class="ds-section" id="principes">
+      <p class="sa-overline">SAREF Academy</p>
+      <h1 class="sa-h2">Design system</h1>
+      <p class="sa-lead">Les règles et composants de l'interface, tirés de la charte graphique v1.0. Une valeur absente d'ici n'a pas sa place dans le code : on l'ajoute d'abord ici.</p>
+      <div class="ds-rule">
+        <div class="ds-rule__item ds-rule__item--do"><b>Une action principale par écran</b>Un seul bouton plein (.sa-btn) ; les autres en secondaire ou en lien.</div>
+        <div class="ds-rule__item ds-rule__item--do"><b>Le vert signifie « atteint »</b>Validation, étape terminée, progression. Jamais comme fond sous du texte blanc.</div>
+        <div class="ds-rule__item ds-rule__item--do"><b>Des chiffres réels</b>Le ton de la charte : résultats vérifiables, phrases courtes, verbes d'action.</div>
+        <div class="ds-rule__item ds-rule__item--dont"><b>Pas de logo recomposé</b>Toujours le fichier de static/brand/, jamais « Saref Academy » tapé dans une police.</div>
+        <div class="ds-rule__item ds-rule__item--dont"><b>Pas de valeur en dur</b>Ni hex, ni police, ni rayon en dur : uniquement les tokens --sa-*.</div>
+        <div class="ds-rule__item ds-rule__item--dont"><b>Pas de 3e police</b>Poppins pour les titres, Inter pour le reste. Rien d'autre.</div>
+      </div>
+    </section>
+
+    <!-- MODES =============================================================== -->
+    <section class="ds-section" id="modes">
+      <h2>Deux modes, un seul système</h2>
+      <p class="sa-lead">Mêmes tokens, mêmes composants. Le <b>mode site</b> (par défaut, esprit Apple) est aéré : boutons pilule, contrôles de 44 px. Le <b>mode application</b> (<code>.sa-app</code>, esprit Linear et shadcn/ui) est dense : coins de 8 px, texte 14 px, contrôles de 36 px sur desktop.</p>
+      <div class="ds-demo ds-demo--grid" style="background: var(--sa-bg)">
+        <div class="sa-card">
+          <p class="sa-overline">Mode site</p>
+          <div class="sa-field">
+            <label class="sa-label" for="ds-mode-a">Adresse e-mail</label>
+            <input class="sa-input" id="ds-mode-a" type="email" placeholder="vous@exemple.com" />
+          </div>
+          <div class="sa-cluster" style="margin-top: var(--sa-space-2)">
+            <button class="sa-btn" type="button">Candidater</button>
+            <button class="sa-btn sa-btn--secondary" type="button">Programme</button>
+            <span class="sa-badge sa-badge--success sa-badge--dot">Acceptée</span>
+          </div>
+        </div>
+        <div class="sa-app sa-card" style="background: var(--sa-surface)">
+          <p class="sa-overline">Mode application · .sa-app</p>
+          <div class="sa-field">
+            <label class="sa-label" for="ds-mode-b">Adresse e-mail</label>
+            <input class="sa-input" id="ds-mode-b" type="email" placeholder="vous@exemple.com" />
+          </div>
+          <div class="sa-cluster" style="margin-top: var(--sa-space-2)">
+            <button class="sa-btn" type="button">Enregistrer</button>
+            <button class="sa-btn sa-btn--secondary" type="button">Annuler</button>
+            <span class="sa-badge sa-badge--success sa-badge--dot">Acceptée</span>
+          </div>
+        </div>
+      </div>
+      <code class="ds-code">{% verbatim %}{% extends "layouts/app_etudiant.html" %}{% endverbatim %}   ← ajoute &lt;body class="sa-app"&gt;, menu et barre du haut</code>
+      <p><a class="sa-link" href="{% url 'design_system_app' %}">Voir le layout des espaces connectés →</a></p>
+    </section>
+
+    <!-- COULEURS ============================================================= -->
+    <section class="ds-section" id="couleurs">
+      <h2>Couleurs</h2>
+      <p class="sa-lead">Palette de la charte (p. 29-30). Proportions : 45 % Bleu brume, 25 % Saref Blue, 18 % Deep Navy, 8 % Turquoise, 4 % Growth Green.</p>
+      {% for palette in palettes %}
+        <div class="ds-palette">
+          <div class="ds-palette__head">
+            <h3>{{ palette.nom }}</h3><span>{{ palette.role }}</span><code>{{ palette.token }}</code>
+          </div>
+          <div class="ds-swatches">
+            {% for nom, hex, texte in palette.teintes %}
+              <div class="ds-swatch ds-swatch--{{ texte }}" style="background: {{ hex }}"><b>{{ nom }}</b>{{ hex }}</div>
+            {% endfor %}
+          </div>
+        </div>
+      {% endfor %}
+
+      <h3 class="ds-sub">Couleurs sémantiques (proposées, à valider)</h3>
+      <div class="ds-demo">
+        <span class="sa-badge sa-badge--success sa-badge--dot">Succès</span>
+        <span class="sa-badge sa-badge--warning sa-badge--dot">Attention</span>
+        <span class="sa-badge sa-badge--danger sa-badge--dot">Erreur</span>
+        <span class="sa-badge sa-badge--brand sa-badge--dot">Information</span>
+      </div>
+    </section>
+
+    <!-- CONTRASTES =========================================================== -->
+    <section class="ds-section" id="contrastes">
+      <h2>Contrastes</h2>
+      <p class="sa-lead">Associations texte / fond mesurées (WCAG 2.1 AA : 4,5:1 pour le texte courant).</p>
+      <div class="ds-contrast">
+        {% for nom, texte, fond, ratio, niveau, ok in contrastes %}
+          <div class="ds-contrast__item">
+            <span class="ds-contrast__sample" style="color: {{ texte }}; background: {{ fond }}; border: 1px solid rgb(17 24 39 / .08)">Aa</span>
+            <span><b>{{ nom }}</b><br />{{ ratio }} · <span class="sa-badge {% if ok %}sa-badge--success{% else %}sa-badge--danger{% endif %}">{{ niveau }}</span></span>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <!-- TYPOGRAPHIE ========================================================== -->
+    <section class="ds-section" id="typographie">
+      <h2>Typographie</h2>
+      <p class="sa-lead">Poppins (SemiBold) pour les titres, accroches et chiffres clés · Inter pour le texte et les interfaces (charte p. 35-37).</p>
+      <div class="ds-demo ds-demo--column">
+        <div class="ds-type">
+          <div class="ds-type__row"><span>title-1 · 36→64</span><p class="sa-h1">Formez-vous 100 % en ligne.</p></div>
+          <div class="ds-type__row"><span>title-2 · 28→40</span><p class="sa-h2">Choisissez votre métier</p></div>
+          <div class="ds-type__row"><span>title-3 · 22→26</span><p class="sa-h3">Un parcours en 4 étapes</p></div>
+          <div class="ds-type__row"><span>title-4 · 20</span><p class="sa-h4">Développement web</p></div>
+          <div class="ds-type__row"><span>title-5 · 17</span><p class="sa-h5">Module 2 · Les bases du HTML</p></div>
+          <div class="ds-type__row"><span>lead · 18</span><p class="sa-lead">Des parcours pratiques, un portfolio à la sortie et un accompagnement vers l'emploi.</p></div>
+          <div class="ds-type__row"><span>base · 16</span><p>Texte courant en Inter : lisible sur mobile, même en petite taille, avec un interlignage de 1,6.</p></div>
+          <div class="ds-type__row"><span>caption · 13</span><p class="sa-caption">Légende — mise à jour le 10 décembre 2026.</p></div>
+          <div class="ds-type__row"><span>overline</span><p class="sa-overline">Formations en ligne</p></div>
+          <div class="ds-type__row"><span>figure</span><p class="sa-figure" style="font-size: 2rem">750 000 FCFA</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- LOGO ================================================================ -->
+    <section class="ds-section" id="logo">
+      <h2>Logo</h2>
+      <p class="sa-lead">Fichiers officiels dans <code>static/brand/</code>. Logo couleur sur fond clair, négatif sur fond foncé, symbole seul sous 120 px de large (charte p. 19-24).</p>
+      <div class="ds-demo ds-demo--grid">
+        <div class="sa-stack-sm"><div class="ds-demo"><img src="{% static 'brand/saref-academy-logo.svg' %}" alt="Logo couleur" height="44" width="122" /></div><p class="sa-caption">saref-academy-logo.svg</p></div>
+        <div class="sa-stack-sm"><div class="ds-demo ds-demo--navy"><img src="{% static 'brand/saref-academy-logo-negatif.svg' %}" alt="Logo négatif" height="44" width="122" /></div><p class="sa-caption">saref-academy-logo-negatif.svg</p></div>
+        <div class="sa-stack-sm"><div class="ds-demo ds-demo--brand"><img src="{% static 'brand/saref-academy-logo-blanc.svg' %}" alt="Logo blanc" height="44" width="122" /></div><p class="sa-caption">saref-academy-logo-blanc.svg</p></div>
+        <div class="sa-stack-sm"><div class="ds-demo"><img src="{% static 'brand/saref-academy-symbole.svg' %}" alt="Symbole" height="44" width="44" /></div><p class="sa-caption">saref-academy-symbole.svg</p></div>
+      </div>
+    </section>
+
+    <!-- BOUTONS ============================================================= -->
+    <section class="ds-section" id="boutons">
+      <h2>Boutons</h2>
+      <p class="sa-lead">Forme pilule (charte p. 38). Hauteur minimale 44 px. Un seul bouton principal par écran.</p>
+      <h3 class="ds-sub">Variantes</h3>
+      <div class="ds-demo">
+        <button class="sa-btn" type="button">Candidater</button>
+        <button class="sa-btn sa-btn--secondary" type="button">Voir le programme</button>
+        <button class="sa-btn sa-btn--ghost" type="button">Annuler</button>
+        <button class="sa-btn sa-btn--danger-soft" type="button"><i class="bi bi-trash" aria-hidden="true"></i>Supprimer</button>
+        <button class="sa-btn sa-btn--danger" type="button">Confirmer la suppression</button>
+      </div>
+      <h3 class="ds-sub">Sur fond de marque</h3>
+      <div class="ds-demo ds-demo--brand">
+        <button class="sa-btn sa-btn--inverse" type="button">Découvrir les formations</button>
+        <button class="sa-btn sa-btn--inverse-outline" type="button">Nous contacter</button>
+      </div>
+      <h3 class="ds-sub">Tailles et états</h3>
+      <div class="ds-demo">
+        <button class="sa-btn sa-btn--sm" type="button">Petit</button>
+        <button class="sa-btn" type="button">Moyen</button>
+        <button class="sa-btn sa-btn--lg" type="button">Grand <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
+        <button class="sa-btn sa-btn--secondary sa-btn--icon" type="button" aria-label="Modifier"><i class="bi bi-pencil" aria-hidden="true"></i></button>
+        <button class="sa-btn" type="button" disabled>Désactivé</button>
+        <button class="sa-btn" type="button" aria-busy="true">Envoi en cours</button>
+      </div>
+      <code class="ds-code">&lt;button class="sa-btn" type="submit"&gt;Candidater&lt;/button&gt;
+&lt;a class="sa-btn sa-btn--secondary" href="..."&gt;Voir le programme&lt;/a&gt;
+&lt;button class="sa-btn" aria-busy="true"&gt;Envoi en cours&lt;/button&gt;   ← état de chargement</code>
+    </section>
+
+    <!-- CHAMPS ============================================================== -->
+    <section class="ds-section" id="champs">
+      <h2>Champs de formulaire</h2>
+      <p class="sa-lead">Libellé toujours visible au-dessus du champ, aide sous le champ, erreur reliée par aria-describedby. Police à 16 px pour éviter le zoom automatique sur iOS.</p>
+      <div class="ds-demo ds-demo--grid">
+        <div class="sa-field">
+          <label class="sa-label" for="ds-nom">Nom complet</label>
+          <input class="sa-input" id="ds-nom" type="text" placeholder="Ex. Awa Houngbo" />
+          <p class="sa-help">Tel qu'il apparaîtra sur votre attestation.</p>
+        </div>
+        <div class="sa-field">
+          <label class="sa-label" for="ds-email">Adresse e-mail</label>
+          <input class="sa-input" id="ds-email" type="email" value="awa@exemple" aria-invalid="true" aria-describedby="ds-email-error" />
+          <p class="sa-error" id="ds-email-error"><i class="bi bi-exclamation-circle" aria-hidden="true"></i>Saisissez une adresse e-mail valide.</p>
+        </div>
+        <div class="sa-field">
+          <label class="sa-label" for="ds-formation">Formation</label>
+          <select class="sa-select" id="ds-formation"><option>Développement web</option><option>Marketing digital</option></select>
+        </div>
+        <div class="sa-field">
+          <label class="sa-label" for="ds-mdp">Mot de passe</label>
+          <div class="sa-input-group">
+            <input class="sa-input" id="ds-mdp" type="password" value="motdepasse" />
+            <button class="sa-input-group__action" type="button" data-toggle-password="#ds-mdp" aria-label="Afficher le mot de passe"><i class="bi bi-eye" aria-hidden="true"></i></button>
+          </div>
+        </div>
+        <div class="sa-field">
+          <label class="sa-label" for="ds-off">Vague <span class="sa-label__optional">(désactivé)</span></label>
+          <input class="sa-input" id="ds-off" type="text" value="Vague 2026-A" disabled />
+        </div>
+        <div class="sa-field">
+          <label class="sa-label" for="ds-msg">Message</label>
+          <textarea class="sa-textarea" id="ds-msg" placeholder="Décrivez votre projet…"></textarea>
+        </div>
+      </div>
+      <div class="ds-demo" style="margin-top: var(--sa-space-3)">
+        <label class="sa-check"><input type="checkbox" checked /> J'accepte de recevoir les informations de la formation.</label>
+        <label class="sa-check"><input type="radio" name="ds-r" checked /> Paiement en une fois</label>
+        <label class="sa-check"><input type="radio" name="ds-r" /> Paiement en plusieurs fois</label>
+      </div>
+      <h3>Choix en cartes</h3>
+      <p class="sa-lead">Pour un choix unique parmi quelques options riches (formation, offre). Bloc entier cliquable, état « coché » visible sans couleur seule.</p>
+      <fieldset class="sa-choices" aria-describedby="ds-choix-aide">
+        <legend class="sa-label">Formation souhaitée</legend>
+        <p class="sa-help" id="ds-choix-aide">Une seule formation peut être suivie à la fois.</p>
+        <label class="sa-choice"><input type="radio" name="ds-choix" checked /><span class="sa-choice__body"><span class="sa-choice__title">Développement web</span><span class="sa-choice__meta">12 mois</span></span></label>
+        <label class="sa-choice"><input type="radio" name="ds-choix" /><span class="sa-choice__body"><span class="sa-choice__title">Design graphique</span><span class="sa-choice__meta">12 mois</span></span></label>
+        <label class="sa-choice is-disabled"><input type="radio" name="ds-choix" disabled /><span class="sa-choice__body"><span class="sa-choice__title">Montage vidéo</span><span class="sa-choice__meta">Déjà postulé</span></span></label>
+      </fieldset>
+      <code class="ds-code">&lt;div class="sa-field"&gt;
+  &lt;label class="sa-label" for="email"&gt;Adresse e-mail&lt;/label&gt;
+  &lt;input class="sa-input" id="email" name="email" type="email" required&gt;
+  &lt;p class="sa-error" id="email-error" hidden&gt;&lt;/p&gt;   ← rempli par form_validation.js
+&lt;/div&gt;</code>
+    </section>
+
+    <!-- BADGES ============================================================== -->
+    <section class="ds-section" id="badges">
+      <h2>Badges</h2>
+      <p class="sa-lead">Statuts et étiquettes courtes. Toujours un mot, jamais la couleur seule.</p>
+      <div class="ds-demo">
+        <span class="sa-badge">Brouillon</span>
+        <span class="sa-badge sa-badge--brand">Certifiant</span>
+        <span class="sa-badge sa-badge--turquoise">En cours</span>
+        <span class="sa-badge sa-badge--success sa-badge--dot">Acceptée</span>
+        <span class="sa-badge sa-badge--warning sa-badge--dot">En attente</span>
+        <span class="sa-badge sa-badge--danger sa-badge--dot">Refusée</span>
+        <span class="sa-badge sa-badge--new">Nouveau</span>
+      </div>
+    </section>
+
+    <!-- ALERTES ============================================================= -->
+    <section class="ds-section" id="alertes">
+      <h2>Alertes</h2>
+      <p class="sa-lead">Message persistant dans la page. Pour un retour ponctuel après une action, la modale de messages (partials/feedback_modal.html) reste la règle.</p>
+      <div class="ds-demo ds-demo--column">
+        <div class="sa-alert" role="status"><i class="bi bi-info-circle" aria-hidden="true"></i><div><p class="sa-alert__title">Un module n'est visible qu'une fois activé</p><p>Vous pouvez préparer les chapitres avant de les publier.</p></div></div>
+        <div class="sa-alert sa-alert--success" role="status"><i class="bi bi-check-circle" aria-hidden="true"></i><div><p class="sa-alert__title">Candidature envoyée</p><p>Vous recevrez une réponse par e-mail.</p></div></div>
+        <div class="sa-alert sa-alert--warning" role="status"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i><div><p class="sa-alert__title">Aucune vague active</p><p>Les candidatures sont fermées tant qu'aucune vague n'est configurée.</p><div class="sa-alert__actions"><a class="sa-btn sa-btn--sm" href="#">Configurer une vague</a></div></div></div>
+        <div class="sa-alert sa-alert--danger" role="alert"><i class="bi bi-x-circle" aria-hidden="true"></i><div><p class="sa-alert__title">Paiement refusé</p><p>Le justificatif est illisible. Envoyez-en un nouveau.</p></div></div>
+      </div>
+    </section>
+
+    <!-- CARTES ============================================================== -->
+    <section class="ds-section" id="cartes">
+      <h2>Cartes</h2>
+      <div class="ds-demo ds-demo--grid" style="background: var(--sa-bg)">
+        <article class="sa-card sa-card--interactive">
+          <span class="sa-card__icon"><i class="bi bi-code-slash" aria-hidden="true"></i></span>
+          <span class="sa-badge sa-badge--brand" style="justify-self: start; width: fit-content">Certifiant</span>
+          <h3 class="sa-card__title"><a class="sa-card__link" href="#">Développement web</a></h3>
+          <p class="sa-text-secondary sa-small" style="margin: 0">Du premier code au site en ligne : concevez des sites et des applications web.</p>
+        </article>
+        <article class="sa-card">
+          <span class="sa-card__icon sa-card__icon--turquoise"><i class="bi bi-camera-reels" aria-hidden="true"></i></span>
+          <h3 class="sa-card__title">Carte simple</h3>
+          <p class="sa-text-secondary sa-small" style="margin: 0">Bordure fine, ombre légère, rayon de 16 px.</p>
+        </article>
+        <article class="sa-card sa-card--brand">
+          <h3 class="sa-card__title">Carte de marque</h3>
+          <p class="sa-small" style="margin: 0; color: var(--sa-blue-50)">Pour mettre en avant une seule information par écran.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- LISTES ============================================================== -->
+    <section class="ds-section" id="listes">
+      <h2>Listes</h2>
+      <p class="sa-lead">Des lignes séparées par un filet dans une carte : icône, texte, une action. Variante <code>.sa-list--links</code> pour des raccourcis.</p>
+      <div class="ds-demo ds-demo--grid">
+        <section class="sa-card">
+          <div class="sa-card__head">
+            <h3 class="sa-card__title">Mes formations en cours</h3>
+            <a class="sa-link sa-small" href="#">Tout voir <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+          </div>
+          <ul class="sa-list">
+            <li class="sa-list__item">
+              <span class="sa-card__icon" aria-hidden="true"><i class="bi bi-mortarboard"></i></span>
+              <div class="sa-list__body"><span class="sa-list__title">Développement web</span><span class="sa-list__meta">6 mois · 8 modules · Vague 3</span></div>
+              <a class="sa-btn sa-btn--sm sa-list__action" href="#">Suivre ma formation</a>
+            </li>
+          </ul>
+        </section>
+        <section class="sa-card">
+          <h3 class="sa-card__title">Que souhaitez-vous faire ?</h3>
+          <ul class="sa-list sa-list--links">
+            <li class="sa-list__item"><a class="sa-list__link" href="#"><i class="bi bi-credit-card" aria-hidden="true"></i>Voir mes paiements<i class="bi bi-arrow-right" aria-hidden="true"></i></a></li>
+            <li class="sa-list__item"><a class="sa-list__link" href="#"><i class="bi bi-person-vcard" aria-hidden="true"></i>Modifier mon profil<i class="bi bi-arrow-right" aria-hidden="true"></i></a></li>
+          </ul>
+        </section>
+      </div>
+    </section>
+
+    <!-- CARTES DE CONTENU ================================================= -->
+    <section class="ds-section" id="contenus">
+      <h2>Cartes de contenu, détails, accordéon</h2>
+      <p class="sa-lead">Couverture, infos en ligne, note d'état à la place d'une action impossible ; paires libellé / valeur ; programme dépliable sans JavaScript.</p>
+      <div class="ds-demo ds-demo--grid">
+        <article class="sa-card">
+          <div class="sa-card__media"><i class="bi bi-code-slash" aria-hidden="true"></i><span class="sa-badge sa-badge--brand">Formation en cours</span></div>
+          <h3 class="sa-card__title">Développement web</h3>
+          <p class="sa-card__meta"><span><i class="bi bi-clock" aria-hidden="true"></i>6 mois</span><span><i class="bi bi-journals" aria-hidden="true"></i>8 modules</span></p>
+          <div class="sa-card__footer"><p class="sa-card__note"><i class="bi bi-lock-fill" aria-hidden="true"></i>Accès à la formation en attente</p></div>
+        </article>
+        <section class="sa-card">
+          <h3 class="sa-card__title">Détails de la formation</h3>
+          <dl class="sa-details"><div><dt>Durée</dt><dd>6 mois</dd></div><div><dt>Modules</dt><dd>8</dd></div><div><dt>Candidature</dt><dd>Acceptée</dd></div></dl>
+          <blockquote class="sa-quote">« Je veux créer des sites pour les commerces de mon quartier. »</blockquote>
+        </section>
+        <div>
+          <details class="sa-accordion" open>
+            <summary class="sa-accordion__head"><span class="sa-accordion__num" aria-hidden="true">1</span><span class="sa-accordion__title"><b>Les bases du HTML</b><small>3 chapitre(s)</small></span><span class="sa-badge sa-badge--brand">Disponible</span></summary>
+            <div class="sa-accordion__body"><ul class="sa-list"><li class="sa-list__item"><div class="sa-list__body"><span class="sa-list__title">Ch. 1 : Structure d'une page</span><span class="sa-list__meta">Vidéo · 12 min</span></div></li></ul></div>
+          </details>
+          <details class="sa-accordion">
+            <summary class="sa-accordion__head"><span class="sa-accordion__num" aria-hidden="true">2</span><span class="sa-accordion__title"><b>CSS et mise en page</b><small>4 chapitre(s)</small></span><span class="sa-badge">Verrouillé</span></summary>
+            <div class="sa-accordion__body"><p class="sa-caption">Les chapitres de ce module sont en préparation.</p></div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- DONNÉES ============================================================= -->
+    <section class="ds-section" id="donnees">
+      <h2>Chiffres clés et progression</h2>
+      <p class="sa-lead">La barre de progression reprend le concept du logo : le parcours avance, le point vert marque l'objectif.</p>
+      <div class="ds-demo ds-demo--grid">
+        <div class="sa-stat"><span class="sa-stat__label">Candidatures</span><span class="sa-stat__value">24</span><span class="sa-stat__meta">dont 6 en attente</span></div>
+        <div class="sa-stat"><span class="sa-stat__label">Déjà payé</span><span class="sa-stat__value">450 000 <span class="sa-stat__unit">FCFA</span></span><span class="sa-stat__meta">sur 750 000 FCFA</span></div>
+        <div class="sa-stat"><span class="sa-stat__label">Chapitres terminés</span><span class="sa-stat__value">12<span class="sa-stat__unit"> / 20</span></span><span class="sa-stat__trend--up sa-small">+3 cette semaine</span></div>
+      </div>
+      <div class="ds-demo ds-demo--column" style="margin-top: var(--sa-space-3)">
+        <div>
+          <div class="sa-progress-label"><span>Développement web</span><span>60 %</span></div>
+          <div class="sa-progress" role="progressbar" aria-label="Progression Développement web" aria-valuenow="60" aria-valuemin="0" aria-valuemax="100" style="--value: 60%"></div>
+        </div>
+        <ol class="sa-steps" aria-label="Étapes de la candidature" style="margin-top: var(--sa-space-6)">
+          <li class="is-done"><span class="sa-steps__label">Compte</span></li>
+          <li class="is-done"><span class="sa-steps__label">Candidature</span></li>
+          <li aria-current="step"><span class="sa-steps__label">Acceptation</span></li>
+          <li><span class="sa-steps__label">Paiement</span></li>
+          <li><span class="sa-steps__label">Cours</span></li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- NAVIGATION ========================================================== -->
+    <section class="ds-section" id="navigation">
+      <h2>Navigation</h2>
+      <div class="ds-demo ds-demo--column">
+        <div class="sa-tabs" role="tablist" aria-label="Filtrer les candidatures">
+          <button class="sa-tabs__item" role="tab" aria-selected="true" type="button">Toutes <span class="sa-tabs__count">24</span></button>
+          <button class="sa-tabs__item" role="tab" aria-selected="false" type="button">En attente <span class="sa-tabs__count">6</span></button>
+          <button class="sa-tabs__item" role="tab" aria-selected="false" type="button">Acceptées <span class="sa-tabs__count">15</span></button>
+        </div>
+        <nav class="sa-breadcrumb" aria-label="Fil d'Ariane"><ol><li><a href="#">Formations</a></li><li><a href="#">Développement web</a></li><li aria-current="page">Module 2</li></ol></nav>
+        <div class="sa-cluster"><span class="sa-avatar sa-avatar--sm">AH</span><span class="sa-avatar">AH</span><span class="sa-avatar sa-avatar--lg">AH</span></div>
+        <div class="sa-divider">ou</div>
+      </div>
+    </section>
+
+    <!-- TABLEAU ============================================================= -->
+    <section class="ds-section" id="tableau">
+      <h2>Tableau</h2>
+      <div class="sa-table-wrap">
+        <table class="sa-table">
+          <thead><tr><th scope="col">Candidat</th><th scope="col">Formation</th><th scope="col">Statut</th><th scope="col" class="sa-num">Montant</th></tr></thead>
+          <tbody>
+            <tr><td>Awa Houngbo</td><td>Développement web</td><td><span class="sa-badge sa-badge--success sa-badge--dot">Acceptée</span></td><td class="sa-num">750 000 FCFA</td></tr>
+            <tr><td>Koffi Mensah</td><td>Marketing digital</td><td><span class="sa-badge sa-badge--warning sa-badge--dot">En attente</span></td><td class="sa-num">—</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- GRAPHIQUES ========================================================== -->
+    <section class="ds-section sa-app" id="graphiques">
+      <h2>Graphiques</h2>
+      <p class="sa-text-secondary">Partial <code>partials/app/graphique.html</code>, dessiné par <code>static/ds/charts.js</code> à partir de son tableau (vue accessible, refermée sous le graphique). Une série = bleu SAREF ; répartitions = couleurs d’état réservées, toujours avec une légende chiffrée. Survol et focus clavier affichent la valeur. Données d’exemple.</p>
+      <div class="row g-3">
+        <div class="col-lg-7">{% include "partials/app/graphique.html" with titre="Colonnes : évolution dans le temps" sous_titre="Exemple · 6 mois" type="colonnes" points=graphiques.colonnes %}</div>
+        <div class="col-lg-5 sa-stack">
+          {% include "partials/app/graphique.html" with titre="Segments : répartition d’un tout" sous_titre="Exemple" type="segments" points=graphiques.segments %}
+          {% include "partials/app/graphique.html" with titre="Barres : comparaison classée" sous_titre="Exemple" type="barres" points=graphiques.barres %}
+        </div>
+      </div>
+    </section>
+
+    <!-- ÉTAT VIDE =========================================================== -->
+    <section class="ds-section" id="etat-vide">
+      <h2>État vide</h2>
+      <p class="sa-lead">Une icône, ce qui manque, quoi faire, une seule action.</p>
+      <div class="ds-demo ds-demo--column">
+        <div class="sa-empty">
+          <span class="sa-empty__icon"><i class="bi bi-mortarboard" aria-hidden="true"></i></span>
+          <p class="sa-empty__title">Aucune formation pour le moment</p>
+          <p class="sa-empty__text">Vos formations apparaissent ici dès que votre candidature est acceptée.</p>
+          <a class="sa-btn" href="#">Découvrir les formations</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- MOTIF =============================================================== -->
+    <section class="ds-section" id="motif">
+      <h2>Motif de marque</h2>
+      <p class="sa-lead">Classe .sa-motif sur un fond bleu ou navy (charte p. 40). Purement décoratif.</p>
+      <div class="sa-card sa-card--brand sa-card--lg sa-motif" style="min-height: 12rem; justify-content: flex-end">
+        <p class="sa-overline sa-overline--inverse" style="margin: 0">Le chemin vers l'ambition.</p>
+        <p class="sa-h3" style="margin: 0">Formez-vous 100 % en ligne.</p>
+      </div>
+    </section>
+
+  </main>
+</div>
+{% endblock %}

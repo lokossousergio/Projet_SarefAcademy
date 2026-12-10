@@ -1,120 +1,123 @@
 {% comment %}
-  Résultat et attestation : modale commune à Résultats, à la page d’une vague et
-  au dossier. À inclure après Bootstrap. Un bouton data-saisir-resultat l’ouvre
-  (avec data-candidat et data-decision). La page reçoit l’action « resultat ».
+  Résultat et attestation (mode sa-app).
+  Contrat : ids (res, decision, infoImpaye, texteImpaye, blocAttestation,
+  attestation, nomAttestation), champs POST (action=resultat, vague, candidat, decision,
+  attestation) et script. À inclure dans le bloc content d’une page migrée (Bootstrap et
+  form_validation.js sont déjà chargés par base.html). Un bouton data-saisir-resultat
+  l’ouvre (avec data-candidat et data-decision). La page reçoit l’action « resultat ».
+  Contexte lu : vague, decisions, inscriptions_modifiables, est_archivee.
 {% endcomment %}
-<!-- Modale : saisir / modifier un résultat -->
-          <div class="modal fade" id="res" tabindex="-1" aria-labelledby="res-t" aria-hidden="true">
-            <div class="modal-dialog modal-dialog-centered modal-lg">
-              <form method="post" action="{{ request.path }}" enctype="multipart/form-data" class="modal-content" style="border-radius: 20px; border: 0">
-                {% csrf_token %}
-                <input type="hidden" name="action" value="resultat" />
-                <input type="hidden" name="vague" value="{{ vague.pk }}" />
-                <div class="modal-header border-0 pb-0">
-                  <h2 class="modal-title fs-5 fw-bold d-flex align-items-center" id="res-t">
-                    <span class="stat-icon me-2"><i class="bi bi-award"></i></span>
-                    Saisir un résultat
-                  </h2>
-                  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
-                </div>
-                <div class="modal-body">
-                  <div class="row g-3">
-                    {% include "partials/choix_etudiant.html" with prefixe="res" etudiants=inscriptions_modifiables %}
-                    <div class="col-md-6">
-                      <label class="s-label" for="decision">Décision <span class="t-red">*</span></label>
-                      <select id="decision" name="decision" class="s-input form-select" required>
-                        <option value="" disabled>Choisir une décision…</option>
-                        {% for valeur, libelle in decisions %}
-                        <option value="{{ valeur }}">{{ libelle }}</option>
-                        {% endfor %}
-                      </select>
-                    </div>
-                    <div class="col-12" id="infoImpaye" hidden>
-                      <div class="banner warn">
-                        <i class="bi bi-exclamation-triangle"></i>
-                        <span id="texteImpaye"></span>
-                      </div>
-                    </div>
-                    <div class="col-12" id="blocAttestation">
-                      <label class="s-label">Attestation (PDF, facultative)</label>
-                      <label class="drop">
-                        <i class="bi bi-file-earmark-arrow-up"></i>
-                        <b id="nomAttestation">Téléverser l’attestation</b>
-                        <small>Uniquement pour un étudiant admis · PDF · 5 Mo maximum</small>
-                        <input type="file" name="attestation" id="attestation" accept="application/pdf" class="visually-hidden" />
-                      </label>
-                    </div>
-                  </div>
-                </div>
-                <div class="modal-footer border-0 pt-0">
-                  <button type="button" class="btn-s btn-line-s" data-bs-dismiss="modal">Annuler</button>
-                  <button type="submit" class="btn-s btn-primary-s">Enregistrer</button>
-                </div>
-              </form>
+<div class="modal fade" id="res" tabindex="-1" aria-labelledby="res-t" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <form method="post" action="{{ request.path }}" enctype="multipart/form-data" class="modal-content">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="resultat" />
+      <input type="hidden" name="vague" value="{{ vague.pk }}" />
+      <div class="modal-header">
+        <h2 class="modal-title sa-card__title" id="res-t">Saisir un résultat</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-3">
+          {% include "partials/choix_etudiant.html" with prefixe="res" etudiants=inscriptions_modifiables %}
+          <div class="col-md-6">
+            <div class="sa-field">
+              <label class="sa-label" for="decision">Décision</label>
+              <select id="decision" name="decision" class="sa-select" required aria-describedby="decision-error">
+                <option value="" disabled>Choisir une décision…</option>
+                {% for valeur, libelle in decisions %}
+                <option value="{{ valeur }}">{{ libelle }}</option>
+                {% endfor %}
+              </select>
+              <p class="sa-error" id="decision-error" hidden></p>
             </div>
           </div>
-    <script>
-      // Ouvre la modale de résultat, pré-remplie avec l’étudiant et la décision de la ligne.
-      (function () {
-        const modale = document.getElementById("res");
-        if (!modale) return;
-        const choixEtudiant = window.creerChoixEtudiant("res");
-        const choix = choixEtudiant.select;
-        const decision = document.getElementById("decision");
-        const blocAttestation = document.getElementById("blocAttestation");
-        const fichier = document.getElementById("attestation");
-        const nomFichier = document.getElementById("nomAttestation");
+          <div class="col-12" id="infoImpaye" hidden>
+            <div class="sa-alert sa-alert--warning" role="status">
+              <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+              <p id="texteImpaye"></p>
+            </div>
+          </div>
+          <div class="col-12" id="blocAttestation">
+            <div class="sa-field">
+              <label class="sa-label" for="attestation">Attestation (PDF, facultative)</label>
+              <input type="file" name="attestation" id="attestation" accept="application/pdf" class="sa-input" aria-describedby="attestation-aide" />
+              <p class="sa-help" id="attestation-aide">Uniquement pour un étudiant admis · PDF · 5 Mo maximum.</p>
+              {# Nom du fichier choisi, annoncé aux lecteurs d’écran (rempli par le script) #}
+              <span class="sa-visually-hidden" id="nomAttestation" aria-live="polite">Téléverser l’attestation</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="sa-btn sa-btn--secondary" data-bs-dismiss="modal">Annuler</button>
+        <button type="submit" class="sa-btn">Enregistrer</button>
+      </div>
+    </form>
+  </div>
+</div>
+<script>
+  // Ouvre la modale de résultat, pré-remplie avec l’étudiant et la décision de la ligne.
+  // (Identique à partials/modale_resultat.html.)
+  (function () {
+    const modale = document.getElementById("res");
+    if (!modale) return;
+    const choixEtudiant = window.creerChoixEtudiant("res");
+    const choix = choixEtudiant.select;
+    const decision = document.getElementById("decision");
+    const blocAttestation = document.getElementById("blocAttestation");
+    const fichier = document.getElementById("attestation");
+    const nomFichier = document.getElementById("nomAttestation");
 
-        // L’attestation n’a de sens que pour un étudiant admis.
-        function majAttestation() {
-          const admis = decision.value === "admis";
-          blocAttestation.hidden = !admis;
-          if (!admis) { fichier.value = ""; nomFichier.textContent = "Téléverser l’attestation"; }
-        }
-        decision.addEventListener("change", majAttestation);
+    // L’attestation n’a de sens que pour un étudiant admis.
+    function majAttestation() {
+      const admis = decision.value === "admis";
+      blocAttestation.hidden = !admis;
+      if (!admis) { fichier.value = ""; nomFichier.textContent = "Téléverser l’attestation"; }
+    }
+    decision.addEventListener("change", majAttestation);
 
-        // Avec un impayé, « Admis » et l’attestation ne sont pas possibles
-        // (le serveur fait aussi ce contrôle).
-        const infoImpaye = document.getElementById("infoImpaye");
-        const texteImpaye = document.getElementById("texteImpaye");
-        const optionAdmis = decision.querySelector('option[value="admis"]');
-        function majImpaye() {
-          const option = choix.selectedOptions[0];
-          const reste = Number((option && option.dataset.reste) || 0);
-          // Vague archivée : une décision finale déjà valable ne peut pas être changée.
-          const figee = (option && option.dataset.figee) || "";
-          Array.from(decision.options).forEach(function (o) {
-            o.disabled = !o.value || (Boolean(figee) && o.value !== figee);
-          });
-          if (figee) decision.value = figee;
-          if (reste > 0) optionAdmis.disabled = true;
-          if (reste > 0 && decision.value === "admis") decision.value = "";
-          infoImpaye.hidden = reste <= 0;
-          texteImpaye.textContent = "Il reste " + reste.toLocaleString("fr-FR") +
-            " FCFA à payer : le résultat « Admis » et l’attestation seront possibles après le paiement complet.";
-          majAttestation();
-        }
-        choix.addEventListener("change", function () {
-          decision.value = "";  // ne pas garder la décision de l’étudiant précédent
-          majImpaye();
-        });
-        fichier.addEventListener("change", function () {
-          nomFichier.textContent = fichier.files.length ? fichier.files[0].name : "Téléverser l’attestation";
-        });
+    // Avec un impayé, « Admis » et l’attestation ne sont pas possibles
+    // (le serveur fait aussi ce contrôle).
+    const infoImpaye = document.getElementById("infoImpaye");
+    const texteImpaye = document.getElementById("texteImpaye");
+    const optionAdmis = decision.querySelector('option[value="admis"]');
+    function majImpaye() {
+      const option = choix.selectedOptions[0];
+      const reste = Number((option && option.dataset.reste) || 0);
+      // Vague archivée : une décision finale déjà valable ne peut pas être changée.
+      const figee = (option && option.dataset.figee) || "";
+      Array.from(decision.options).forEach(function (o) {
+        o.disabled = !o.value || (Boolean(figee) && o.value !== figee);
+      });
+      if (figee) decision.value = figee;
+      if (reste > 0) optionAdmis.disabled = true;
+      if (reste > 0 && decision.value === "admis") decision.value = "";
+      infoImpaye.hidden = reste <= 0;
+      texteImpaye.textContent = "Il reste " + reste.toLocaleString("fr-FR") +
+        " FCFA à payer : le résultat « Admis » et l’attestation seront possibles après le paiement complet.";
+      majAttestation();
+    }
+    choix.addEventListener("change", function () {
+      decision.value = "";  // ne pas garder la décision de l’étudiant précédent
+      majImpaye();
+    });
+    fichier.addEventListener("change", function () {
+      nomFichier.textContent = fichier.files.length ? fichier.files[0].name : "Téléverser l’attestation";
+    });
 
-        // Écouteur posé sur document : il marche aussi pour les lignes du
-        // tableau remplacées par les filtres AJAX (filtres_ajax.js).
-        document.addEventListener("click", function (event) {
-          const bouton = event.target.closest("[data-saisir-resultat]");
-          if (!bouton) return;
-          // Depuis la ligne d’un étudiant, sa fiche remplace les deux listes.
-          choixEtudiant.choisir(bouton.dataset.candidat);
-          decision.value = bouton.dataset.decision || "";
-          fichier.value = "";
-          nomFichier.textContent = "Téléverser l’attestation";
-          majImpaye();
-          bootstrap.Modal.getOrCreateInstance(modale).show();
-        });
-      })();
-    </script>
-{% include "partials/form_validation_scripts.html" %}
+    // Écouteur posé sur document : il marche aussi pour les lignes du
+    // tableau remplacées par les filtres AJAX (filtres_ajax.js).
+    document.addEventListener("click", function (event) {
+      const bouton = event.target.closest("[data-saisir-resultat]");
+      if (!bouton) return;
+      // Depuis la ligne d’un étudiant, sa fiche remplace les deux listes.
+      choixEtudiant.choisir(bouton.dataset.candidat);
+      decision.value = bouton.dataset.decision || "";
+      fichier.value = "";
+      nomFichier.textContent = "Téléverser l’attestation";
+      majImpaye();
+      bootstrap.Modal.getOrCreateInstance(modale).show();
+    });
+  })();
+</script>

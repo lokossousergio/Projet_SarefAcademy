@@ -1,0 +1,26 @@
+{% extends "layouts/app.html" %}
+{% comment %}
+  Espace étudiant. Les pages de templates/etudiant/ étendent ce layout.
+  Contexte attendu : etudiant (prenom, nom, photo), fourni par les vues @etudiant_requis.
+  Blocs de page : voir layouts/app.html.
+{% endcomment %}
+{% block app_home %}{% url 'etudiant_dashboard' %}{% endblock %}
+{% block app_espace %}Espace étudiant{% endblock %}
+{% block app_espace_label %}Menu de l'espace étudiant{% endblock %}
+{% block app_espace_crumb %}Espace étudiant{% endblock %}
+{% block app_nav %}{% include "partials/app/nav_etudiant.html" %}{% endblock %}
+
+{% block app_user %}
+{% url 'deconnexion-etudiant' as url_deconnexion %}
+{% if etudiant.photo %}
+  {% include "partials/app/profil.html" with nom=etudiant.prenom|add:" "|add:etudiant.nom role="Étudiant" initiale=etudiant.prenom|first|upper photo=etudiant.photo.url %}
+{% else %}
+  {% include "partials/app/profil.html" with nom=etudiant.prenom|default:"Étudiant"|add:" "|add:etudiant.nom role="Étudiant" initiale=etudiant.prenom|first|upper|default:"E" %}
+{% endif %}
+{% endblock %}
+
+{% block app_avatar %}
+<a class="sa-avatar sa-avatar--sm sa-topbar__avatar" href="{% url 'etudiant_profil' %}" aria-label="Mon profil">
+  {% if etudiant.photo %}<img src="{{ etudiant.photo.url }}" alt="" />{% else %}{{ etudiant.prenom|first|upper|default:"E" }}{% endif %}
+</a>
+{% endblock %}

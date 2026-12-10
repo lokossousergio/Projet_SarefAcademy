@@ -1,619 +1,228 @@
-{% load static %}
+{% extends "layouts/app_admin.html" %}
 {% comment %}
-  Vue : admin_formations — /administration/formations/
-  Variables envoyées par la vue :
-    formations : toutes les formations
-  Formulaire (POST) : nom, duree, prix, nb_modules_prevus, statut, description, photo.
+  Vue : views.admin_formations · URL : /administration/formations/ (name="admin_formations") · @admin_requis
+  Contexte :
+    formations                   toutes les formations (triées par nom)
+    creation_data                saisie remise dans la fenêtre de création après une erreur
+    ouvrir_formulaire_creation   True : rouvrir la fenêtre de création au chargement
+  POST (multipart, fenêtre #nouvelle) : nom, duree, prix, nb_modules_prevus, statut, description, photo.
+  GET : aucun (les onglets et la recherche filtrent dans le navigateur, script du bloc scripts ;
+        les liens ?statut= ne servent que sans JavaScript, la vue les ignore).
 {% endcomment %}
-<!doctype html>
-<html lang="fr">
-  <head>
-    <link rel="icon" type="image/x-icon" href="{% static 'images/favicon.ico' %}" />
-    <link rel="icon" type="image/png" sizes="48x48" href="{% static 'images/favicon-48x48.png' %}" />
-    <link rel="icon" type="image/png" sizes="192x192" href="{% static 'images/favicon-192x192.png' %}" />
-    <link rel="apple-touch-icon" sizes="180x180" href="{% static 'images/apple-touch-icon.png' %}" />
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#335cec" />
-    <title>Formations &amp; modules | SAREF Academy</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
-    <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-      rel="stylesheet"
-    />
-    <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
-      rel="stylesheet"
-    />
-    <link rel="stylesheet" href="{% static 'css/espace.css' %}" />
-    <style>
-      /* Style moderne Empty State */
-      .empty-formation-hero {
-        position: relative;
-        overflow: hidden;
-        border-radius: 24px;
-        background: linear-gradient(180deg, #ffffff 0%, #f8faff 100%);
-        border: 1px solid #cbd5e1;
-        box-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.05);
-      }
-      .empty-glow-bg {
-        position: absolute;
-        top: -60px;
-        left: 50%;
-        transform: translateX(-50%);
-        width: 520px;
-        height: 280px;
-        background: radial-gradient(circle, rgba(51, 92, 236, 0.12) 0%, rgba(34, 197, 94, 0.04) 50%, transparent 70%);
-        pointer-events: none;
-        z-index: 0;
-      }
-      .empty-visual-stage {
-        position: relative;
-        width: 300px;
-        height: 124px;
-        margin: 0 auto;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-      }
-      .empty-hero-icon-wrapper {
-        position: relative;
-        width: 86px;
-        height: 86px;
-        display: grid;
-        place-items: center;
-      }
-      .empty-icon-orbit {
-        position: absolute;
-        border-radius: 50%;
-      }
-      .empty-icon-orbit.orbit-1 {
-        width: 86px;
-        height: 86px;
-        background: #eff6ff;
-        animation: pulseRing 3s ease-in-out infinite;
-      }
-      .empty-icon-orbit.orbit-2 {
-        width: 70px;
-        height: 70px;
-        background: #dbeafe;
-      }
-      .empty-hero-icon {
-        position: relative;
-        z-index: 2;
-        width: 54px;
-        height: 54px;
-        border-radius: 16px;
-        background: linear-gradient(135deg, #335cec 0%, #1e40af 100%);
-        color: #ffffff;
-        display: grid;
-        place-items: center;
-        font-size: 1.55rem;
-        box-shadow: 0 10px 22px -5px rgba(51, 92, 236, 0.45);
-      }
-      .empty-sparkle-pill {
-        position: absolute;
-        top: -6px;
-        right: -8px;
-        z-index: 3;
-        display: inline-flex;
-        align-items: center;
-        gap: 3px;
-        padding: 3px 8px;
-        border-radius: 999px;
-        background: #f59e0b;
-        color: #ffffff;
-        font-size: 0.75rem;
-        font-weight: 700;
-        box-shadow: 0 2px 8px rgba(245, 158, 11, 0.35);
-      }
-      .float-tag {
-        position: absolute;
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        padding: 6px 12px;
-        border-radius: 999px;
-        background: #ffffff;
-        border: 1px solid #cbd5e1;
-        font-size: 0.75rem;
-        font-weight: 600;
-        color: #334155;
-        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
-        white-space: nowrap;
-        z-index: 3;
-      }
-      .float-tag.tag-left {
-        left: -8px;
-        top: 28%;
-        animation: floatSoft 4s ease-in-out infinite;
-      }
-      .float-tag.tag-right {
-        right: -8px;
-        top: 36%;
-        animation: floatSoft 4s ease-in-out infinite 2s;
-      }
-      @keyframes floatSoft {
-        0%, 100% { transform: translateY(0); }
-        50% { transform: translateY(-6px); }
-      }
-      @keyframes pulseRing {
-        0%, 100% { transform: scale(1); opacity: 0.9; }
-        50% { transform: scale(1.08); opacity: 0.4; }
-      }
-      .empty-category-pill {
-        background: #f1f5f9;
-        border: 1px solid #cbd5e1;
-        color: #475569;
-      }
-      .pulse-dot {
-        width: 6px;
-        height: 6px;
-        border-radius: 50%;
-        background: #335cec;
-        display: inline-block;
-        box-shadow: 0 0 0 2px rgba(51, 92, 236, 0.2);
-      }
-      .empty-headline {
-        font-size: clamp(1.3rem, 2.3vw, 1.65rem);
-        color: #0f172a;
-        letter-spacing: -0.02em;
-      }
-      .empty-subtext {
-        max-width: 520px;
-        font-size: 0.94rem;
-        line-height: 1.65;
-        color: #64748b;
-      }
-      .empty-guide-grid {
-        margin-top: 2rem;
-        padding-top: 2rem;
-        border-top: 1px solid #f1f5f9;
-      }
-      .empty-feature-card {
-        background: #ffffff;
-        border: 1px solid #cbd5e1;
-        border-radius: 16px;
-        transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.2s, border-color 0.2s;
-      }
-      .empty-feature-card:hover {
-        transform: translateY(-3px);
-        border-color: #cbd5e1;
-        box-shadow: 0 10px 24px -8px rgba(15, 23, 42, 0.08);
-      }
-      .feature-icon-box {
-        display: inline-grid;
-        place-items: center;
-        width: 38px;
-        height: 38px;
-        border-radius: 10px;
-        font-size: 1.1rem;
-      }
-      .bg-blue-subtle { background: #eff6ff; color: #335cec; }
-      .bg-purple-subtle { background: #faf5ff; color: #9333ea; }
-      .bg-emerald-subtle { background: #ecfdf5; color: #059669; }
 
-      .empty-filter-box {
-        background: #ffffff;
-        border: 1px dashed #cbd5e1;
-        border-radius: 16px;
-      }
-      .empty-icon-circle {
-        width: 52px;
-        height: 52px;
-        border-radius: 50%;
-        background: #f1f5f9;
-        display: grid;
-        place-items: center;
-      }
+{% block title %}Formations et modules{% endblock %}
+{% block meta %}<meta name="robots" content="noindex, nofollow" />{% endblock %}
 
-      /* Styles des champs de formulaire en erreur */
-      .s-input.is-invalid {
-        border-color: #ef4444 !important;
-        background-color: #fffbfa !important;
-      }
-      .s-input.is-invalid:focus {
-        border-color: #ef4444 !important;
-        box-shadow: 0 0 0 0.22rem rgba(239, 68, 68, 0.15) !important;
-      }
-      .field-error-text {
-        font-size: 0.78rem;
-        font-weight: 500;
-        margin-top: 4px;
-      }
-    </style>
-  </head>
-  <body class="espace espace-admin">
-    {% include "partials/feedback_modal.html" %}
-    <div class="app">
-      {% include 'partials/sidebar_admin.html' %}
-      <div class="app-col">
-        {% include 'partials/admin_topbar.html' %}
-        <main class="app-main">
-          <div class="page-head">
-            <div>
-              <span class="eyebrow-s">Catalogue pédagogique</span>
-              <h1 class="page-title">Formations &amp; modules</h1>
-              <p class="page-sub">
-                Consultez les programmes et gérez les modules de chaque
-                formation.
-              </p>
-            </div>
-            <button
-              class="btn-s btn-primary-s"
-              type="button"
-              data-bs-toggle="modal"
-              data-bs-target="#nouvelle"
-            >
-              <i class="bi bi-plus-lg me-1"></i>
-              Nouvelle formation
-            </button>
-          </div>
-          <nav class="pill-tabs mb-3" aria-label="Filtrer les formations">
-            <a
-              class="pill active"
-              href="?statut="
-              data-list="#liste-formations"
-              data-filter=""
-            >
-              Toutes
-            </a>
-            <a
-              class="pill"
-              href="?statut=active"
-              data-list="#liste-formations"
-              data-filter="active"
-            >
-              Actives
-            </a>
-            <a
-              class="pill"
-              href="?statut=brouillon"
-              data-list="#liste-formations"
-              data-filter="brouillon"
-            >
-              Brouillons
-            </a>
-            <a
-              class="pill"
-              href="?statut=archivee"
-              data-list="#liste-formations"
-              data-filter="archivee"
-            >
-              Archivées
-            </a>
-          </nav>
-          <div class="d-flex justify-content-end mb-3">
-            <div class="position-relative" style="width: min(100%, 340px)">
-              <i
-                class="bi bi-search position-absolute top-50 translate-middle-y ms-3 text-secondary"
-              ></i>
-              <input
-                class="s-input ps-5"
-                type="search"
-                data-list="#liste-formations"
-                data-search
-                placeholder="Rechercher une formation…"
-                aria-label="Rechercher une formation"
-              />
-            </div>
-          </div>
-          <div
-            class="row g-3"
-            id="liste-formations"
-            data-empty="#formations-vides"
-          >
-            {% for formation in formations %}
-            <div class="col-md-6 col-xl-4" data-status="{{ formation.statut }}">
-              <article class="s-card overflow-hidden h-100 hover-lift reveal">
-                <div class="cover {% cycle 'c1' 'c2' 'c3' 'c4' 'c5' %}">
-                  {% if formation.photo %}
-                  <img src="{{ formation.photo.url }}" alt="Couverture de {{ formation.nom }}" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover;" />
-                  {% else %}
-                  <i
-                    class="bi {% cycle 'bi-code-slash' 'bi-palette' 'bi-megaphone' 'bi-camera-video' 'bi-cpu' %}"
-                  ></i>
-                  {% endif %}
-                </div>
-                <div class="course-body d-flex flex-column">
-                  <div
-                    class="d-flex justify-content-between align-items-center"
-                  >
-                    <span
-                      class="s-badge {% if formation.statut == 'active' %}b-actif{% elif formation.statut == 'brouillon' %}b-brouillon{% else %}b-archive{% endif %}"
-                    >
-                      {{ formation.get_statut_display }}
-                    </span>
-                    <span class="small text-secondary">
-                      {{ formation.duree }} mois
-                    </span>
-                  </div>
-                  <h2 class="h5 mt-2">{{ formation.nom }}</h2>
-                  <p class="small text-secondary">
-                    {{ formation.description|default:"Description à compléter."|truncatewords:20 }}
-                  </p>
-                  <div class="course-meta mb-3">
-                    <span>
-                      <i class="bi bi-cash"></i>
-                      {{ formation.prix|floatformat:"0g" }} FCFA
-                    </span>
-                  </div>
-                  <div
-                    class="d-flex justify-content-between small text-secondary mb-3"
-                  >
-                    <span>{{ formation.modules.count }} module(s)</span>
-                    <span>{{ formation.candidats.count }} candidature(s)</span>
-                  </div>
-                  <a
-                    class="btn-s btn-primary-s w-100 mt-auto"
-                    href="{% url 'admin_formation_detail' pk=formation.pk %}"
-                  >
-                    Gérer le programme
-                    <i class="bi bi-arrow-right ms-1"></i>
-                  </a>
-                </div>
-              </article>
-            </div>
-            {% empty %}
-            <div class="col-12">
-              <div class="empty-formation-hero">
-                <div class="empty-glow-bg"></div>
-                <div class="empty-content position-relative text-center py-5 px-3 px-md-5">
-                  <div class="empty-visual-stage mx-auto mb-4">
-                    <div class="float-tag tag-left">
-                      <i class="bi bi-mortarboard-fill text-primary"></i>
-                      <span>Modules &amp; cursus</span>
-                    </div>
-                    <div class="float-tag tag-right">
-                      <i class="bi bi-stars text-warning"></i>
-                      <span>Certifications</span>
-                    </div>
-                    <div class="empty-hero-icon-wrapper">
-                      <div class="empty-icon-orbit orbit-1"></div>
-                      <div class="empty-icon-orbit orbit-2"></div>
-                      <div class="empty-hero-icon">
-                        <i class="bi bi-journal-plus"></i>
-                      </div>
-                      <span class="empty-sparkle-pill">
-                        <i class="bi bi-stars"></i> Nouveau
-                      </span>
-                    </div>
-                  </div>
+{% block breadcrumb %}<li aria-current="page">Formations</li>{% endblock %}
 
-                  <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill empty-category-pill mb-3">
-                    <span class="pulse-dot"></span>
-                    <span class="text-uppercase fw-semibold" style="letter-spacing: 0.08em; font-size: 0.75rem;">Catalogue pédagogique</span>
-                  </div>
+{% block page_overline %}<p class="sa-overline">Catalogue pédagogique</p>{% endblock %}
+{% block page_title %}Formations et modules{% endblock %}
+{% block page_lead %}<p>Consultez les programmes et gérez les modules de chaque formation.</p>{% endblock %}
+{% block page_actions %}
+<button class="sa-btn" type="button" data-bs-toggle="modal" data-bs-target="#nouvelle"><i class="bi bi-plus-lg" aria-hidden="true"></i>Nouvelle formation</button>
+{% endblock %}
 
-                  <h3 class="fw-bolder mb-2 text-dark empty-headline">
-                    Votre catalogue de formations est encore vide
-                  </h3>
-                  <p class="text-secondary mx-auto mb-4 empty-subtext">
-                    Créez vos formations : définissez la durée et le tarif, structurez les modules, puis ouvrez les candidatures.
-                  </p>
-
-                  <div class="d-flex flex-wrap justify-content-center gap-3 mb-5">
-                    <button
-                      class="btn-s btn-primary-s btn-lg-s px-4 py-2 shadow-sm rounded-pill"
-                      type="button"
-                      data-bs-toggle="modal"
-                      data-bs-target="#nouvelle"
-                    >
-                      <i class="bi bi-plus-circle-fill me-2 fs-6"></i>
-                      Créer une formation
-                    </button>
-                  </div>
-
-                  <div class="empty-guide-grid">
-                    <div class="row g-3 justify-content-center">
-                      <div class="col-md-4">
-                        <div class="empty-feature-card h-100 p-3 text-start">
-                          <div class="feature-icon-box bg-blue-subtle text-primary mb-3">
-                            <i class="bi bi-sliders2"></i>
-                          </div>
-                          <h5 class="fw-bold fs-6 text-dark mb-1">1. Tarif &amp; durée</h5>
-                          <p class="small text-secondary mb-0">
-                            Fixez le coût global et la durée en mois. Le reste à payer de chaque étudiant est calculé automatiquement.
-                          </p>
-                        </div>
-                      </div>
-                      <div class="col-md-4">
-                        <div class="empty-feature-card h-100 p-3 text-start">
-                          <div class="feature-icon-box bg-purple-subtle text-purple mb-3">
-                            <i class="bi bi-collection-play"></i>
-                          </div>
-                          <h5 class="fw-bold fs-6 text-dark mb-1">2. Modules &amp; cursus</h5>
-                          <p class="small text-secondary mb-0">
-                            Enrichissez le programme avec des chapitres détaillés, devoirs pratiques et ressources téléchargeables.
-                          </p>
-                        </div>
-                      </div>
-                      <div class="col-md-4">
-                        <div class="empty-feature-card h-100 p-3 text-start">
-                          <div class="feature-icon-box bg-emerald-subtle text-success mb-3">
-                            <i class="bi bi-person-workspace"></i>
-                          </div>
-                          <h5 class="fw-bold fs-6 text-dark mb-1">3. Formateurs &amp; vagues</h5>
-                          <p class="small text-secondary mb-0">
-                            Associez les formateurs à vos formations et recevez les candidatures dès l’ouverture d’une vague.
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            {% endfor %}
-          </div>
-          <div class="empty-filter-box text-center py-5 px-3 mt-3" id="formations-vides" hidden>
-            <div class="empty-icon-circle mx-auto mb-3">
-              <i class="bi bi-search text-secondary fs-4"></i>
-            </div>
-            <h4 class="h5 fw-bold mb-1 text-dark">Aucune formation trouvée</h4>
-            <p class="small text-secondary mb-3">
-              Aucune formation ne correspond à vos filtres actuels ou à votre recherche.
-            </p>
-            <button class="btn-s btn-soft-s btn-sm-s" type="button" onclick="const s = document.querySelector('[data-search]'); if(s) { s.value = ''; s.dispatchEvent(new Event('input')); } const p = document.querySelector('.pill-tabs .pill'); if(p) p.click();">
-              <i class="bi bi-arrow-counterclockwise me-1"></i>
-              Réinitialiser les filtres
-            </button>
-          </div>
-        </main>
-      </div>
+{% block content %}
+<div class="sa-stack">
+  <div class="sa-toolbar">
+    <div class="sa-tabs" role="group" aria-label="Filtrer les formations">
+      <button class="sa-tabs__item" type="button" aria-pressed="true" data-list="#liste-formations" data-filter="">Toutes</button>
+      <button class="sa-tabs__item" type="button" aria-pressed="false" data-list="#liste-formations" data-filter="active">Actives</button>
+      <button class="sa-tabs__item" type="button" aria-pressed="false" data-list="#liste-formations" data-filter="brouillon">Brouillons</button>
+      <button class="sa-tabs__item" type="button" aria-pressed="false" data-list="#liste-formations" data-filter="archivee">Archivées</button>
     </div>
-    <div
-      class="modal fade"
-      id="nouvelle"
-      tabindex="-1"
-      aria-labelledby="nouvelle-t"
-      aria-hidden="true"
-    >
-      <div class="modal-dialog modal-dialog-centered modal-lg">
-        <form
-          method="post"
-          action="{% url 'admin_formations' %}"
-          enctype="multipart/form-data"
-          id="newFormationForm"
-          class="modal-content"
-          style="border-radius: 20px; border: 0"
-          novalidate
-        >
-          {% csrf_token %}
-          <div class="modal-header border-0 pb-0">
-            <h2 class="modal-title fs-5 fw-bold" id="nouvelle-t">
-              <span class="stat-icon me-2">
-                <i class="bi bi-mortarboard"></i>
-              </span>
-              Nouvelle formation
-            </h2>
-            <button
-              type="button"
-              class="btn-close"
-              data-bs-dismiss="modal"
-              aria-label="Fermer"
-            ></button>
-          </div>
-          <div class="modal-body">
-            <div class="row g-3">
-              <div class="col-12">
-                <label class="s-label" for="nom">Nom de la formation <span class="text-danger">*</span></label>
-                <input
-                  class="s-input"
-                  id="nom"
-                  name="nom"
-                  value="{{ creation_data.nom|default:'' }}"
-                  minlength="2"
-                  maxlength="100"
-                  placeholder="Ex. Développement Web &amp; Mobile, UI/UX Design…"
-                  required
-                />
-                <div class="field-error-text text-danger d-none" id="nom-error"></div>
-              </div>
-              <div class="col-md-6">
-                <label class="s-label" for="duree">Durée (mois) <span class="text-danger">*</span></label>
-                <input
-                  class="s-input"
-                  id="duree"
-                  name="duree"
-                  type="number"
-                  value="{{ creation_data.duree|default:'' }}"
-                  min="1"
-                  step="1"
-                  placeholder="Ex. 3"
-                  required
-                />
-                <div class="field-error-text text-danger d-none" id="duree-error"></div>
-              </div>
-              <div class="col-md-6">
-                <label class="s-label" for="prix">Prix total (FCFA) <span class="text-danger">*</span></label>
-                <input
-                  class="s-input"
-                  id="prix"
-                  name="prix"
-                  type="number"
-                  value="{{ creation_data.prix|default:'' }}"
-                  min="0"
-                  step="any"
-                  placeholder="Ex. 150000"
-                  required
-                />
-                <div class="field-error-text text-danger d-none" id="prix-error"></div>
-              </div>
-              <div class="col-12">
-                <label class="s-label" for="nb_modules_prevus">
-                  Nombre de modules prévus <span class="text-danger">*</span>
-                </label>
-                <input
-                  class="s-input"
-                  id="nb_modules_prevus"
-                  name="nb_modules_prevus"
-                  type="number"
-                  value="{{ creation_data.nb_modules_prevus|default:'' }}"
-                  min="1"
-                  max="100"
-                  step="1"
-                  placeholder="Ex. 6"
-                  required
-                />
-                <small class="text-secondary">Total sur toute la formation, y compris les modules ajoutés plus tard. Sert à calculer la progression.</small>
-                <div class="field-error-text text-danger d-none" id="nb_modules_prevus-error"></div>
-              </div>
-              <div class="col-md-6">
-                <label class="s-label" for="statut">Statut de la formation</label>
-                <select class="s-input" id="statut" name="statut">
-                  <option value="active" {% if not creation_data.statut or creation_data.statut == 'active' %}selected{% endif %}>Active</option>
-                  <option value="brouillon" {% if creation_data.statut == 'brouillon' %}selected{% endif %}>Brouillon</option>
-                  <option value="archivee" {% if creation_data.statut == 'archivee' %}selected{% endif %}>Archivée</option>
-                </select>
-              </div>
-              <div class="col-12">
-                <label class="s-label" for="description">Description</label>
-                <textarea
-                  class="s-input"
-                  id="description"
-                  name="description"
-                  rows="3"
-                  placeholder="Présentation générale du cursus, prérequis et objectifs…"
-                >{{ creation_data.description|default:'' }}</textarea>
-              </div>
-              <div class="col-12">
-                <label class="s-label" for="photo">Photo de couverture <span class="text-secondary small fw-normal">(facultative, max 2 Mo)</span></label>
-                <input class="s-input" id="photo" name="photo" type="file" accept="image/*" />
-                <div class="field-error-text text-danger d-none" id="photo-error"></div>
-              </div>
+    <div class="sa-search sa-toolbar__end">
+      <i class="bi bi-search" aria-hidden="true"></i>
+      <label class="sa-visually-hidden" for="recherche-formation">Rechercher une formation</label>
+      <input class="sa-input" id="recherche-formation" type="search" data-list="#liste-formations" data-search placeholder="Rechercher une formation…" />
+    </div>
+  </div>
+
+  <div class="row g-3" id="liste-formations" data-empty="#formations-vides">
+    {% for formation in formations %}
+    <div class="col-md-6 col-xl-4" data-status="{{ formation.statut }}">
+      <article class="sa-card h-100">
+        <div class="sa-card__media">
+          {% if formation.photo %}
+          <img src="{{ formation.photo.url }}" alt="Couverture de {{ formation.nom }}" loading="lazy" />
+          {% else %}
+          <i class="bi {% cycle 'bi-code-slash' 'bi-palette' 'bi-megaphone' 'bi-camera-video' 'bi-cpu' %}" aria-hidden="true"></i>
+          {% endif %}
+        </div>
+        <div class="sa-card__head">
+          {% include "partials/app/badge_formation.html" with formation=formation %}
+          <span class="sa-caption"><i class="bi bi-clock" aria-hidden="true"></i> {{ formation.duree }} mois</span>
+        </div>
+        <h2 class="sa-card__title">{{ formation.nom }}</h2>
+        <p class="sa-small sa-text-secondary">{{ formation.description|default:"Description à compléter."|truncatewords:20 }}</p>
+        <p class="sa-card__meta">
+          <span><i class="bi bi-cash" aria-hidden="true"></i>{{ formation.prix|floatformat:"0g" }} FCFA</span>
+          <span><i class="bi bi-layers" aria-hidden="true"></i>{{ formation.modules.count }} module(s)</span>
+          <span><i class="bi bi-person-lines-fill" aria-hidden="true"></i>{{ formation.candidats.count }} candidature(s)</span>
+        </p>
+        <div class="sa-card__footer">
+          <a class="sa-btn sa-btn--secondary sa-btn--block" href="{% url 'admin_formation_detail' pk=formation.pk %}">Gérer le programme<span class="sa-visually-hidden"> {{ formation.nom }}</span><i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+        </div>
+      </article>
+    </div>
+    {% empty %}
+    <div class="col-12">
+      <section class="sa-card sa-stack" aria-labelledby="titre-catalogue-vide">
+        <div class="sa-empty">
+          <span class="sa-empty__icon" aria-hidden="true"><i class="bi bi-journal-plus"></i></span>
+          <h2 class="sa-empty__title" id="titre-catalogue-vide">Votre catalogue de formations est encore vide</h2>
+          <p class="sa-empty__text">Créez vos formations : définissez la durée et le tarif, structurez les modules, puis ouvrez les candidatures.</p>
+          <button class="sa-btn" type="button" data-bs-toggle="modal" data-bs-target="#nouvelle"><i class="bi bi-plus-lg" aria-hidden="true"></i>Créer une formation</button>
+        </div>
+        <div class="row g-3">
+          <div class="col-md-4">
+            <div class="sa-card h-100">
+              <span class="sa-card__icon" aria-hidden="true"><i class="bi bi-sliders2"></i></span>
+              <h3 class="sa-card__title">1. Tarif et durée</h3>
+              <p class="sa-small sa-text-secondary">Fixez le coût global et la durée en mois. Le reste à payer de chaque étudiant est calculé automatiquement.</p>
             </div>
           </div>
-          <div class="modal-footer border-0 pt-0">
-            <button
-              type="button"
-              class="btn-s btn-line-s"
-              data-bs-dismiss="modal"
-            >
-              Annuler
-            </button>
-            <button type="submit" class="btn-s btn-primary-s">
-              Créer la formation
-            </button>
+          <div class="col-md-4">
+            <div class="sa-card h-100">
+              <span class="sa-card__icon" aria-hidden="true"><i class="bi bi-collection-play"></i></span>
+              <h3 class="sa-card__title">2. Modules et cursus</h3>
+              <p class="sa-small sa-text-secondary">Enrichissez le programme avec des chapitres détaillés, devoirs pratiques et ressources téléchargeables.</p>
+            </div>
           </div>
-        </form>
-      </div>
+          <div class="col-md-4">
+            <div class="sa-card h-100">
+              <span class="sa-card__icon" aria-hidden="true"><i class="bi bi-person-workspace"></i></span>
+              <h3 class="sa-card__title">3. Formateurs et vagues</h3>
+              <p class="sa-small sa-text-secondary">Associez les formateurs à vos formations et recevez les candidatures dès l’ouverture d’une vague.</p>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    <script>
-      // Contrôle des champs : form_validation.js (message précis sous chaque champ).
-      // Après une erreur du serveur, la fenêtre de création est rouverte avec la saisie.
-      {% if ouvrir_formulaire_creation %}
-      document.addEventListener("DOMContentLoaded", function () {
-        bootstrap.Modal.getOrCreateInstance(document.getElementById("nouvelle")).show();
+    {% endfor %}
+  </div>
+
+  <div class="sa-card" id="formations-vides" hidden>
+    <div class="sa-empty">
+      <span class="sa-empty__icon sa-empty__icon--neutral" aria-hidden="true"><i class="bi bi-search"></i></span>
+      <h2 class="sa-empty__title">Aucune formation trouvée</h2>
+      <p class="sa-empty__text">Aucune formation ne correspond au filtre ou à la recherche.</p>
+      <button class="sa-btn sa-btn--secondary" type="button" data-reinitialiser-filtres><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>Réinitialiser les filtres</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="nouvelle" tabindex="-1" aria-labelledby="nouvelle-t" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <form method="post" action="{% url 'admin_formations' %}" enctype="multipart/form-data" id="newFormationForm" class="modal-content" novalidate>
+      {% csrf_token %}
+      <div class="modal-header">
+        <h2 class="modal-title sa-card__title" id="nouvelle-t">Nouvelle formation</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+      </div>
+      <div class="modal-body">
+        <div class="sa-field">
+          <label class="sa-label" for="nom">Nom de la formation</label>
+          <input class="sa-input" id="nom" name="nom" type="text" value="{{ creation_data.nom|default:'' }}" minlength="2" maxlength="100" placeholder="Ex. Développement Web &amp; Mobile, UI/UX Design…" aria-describedby="nom-error" required />
+          <p class="sa-error" id="nom-error" hidden></p>
+        </div>
+        <div class="sa-field-row">
+          <div class="sa-field">
+            <label class="sa-label" for="duree">Durée (mois)</label>
+            <input class="sa-input" id="duree" name="duree" type="number" value="{{ creation_data.duree|default:'' }}" min="1" step="1" placeholder="Ex. 3" aria-describedby="duree-error" required />
+            <p class="sa-error" id="duree-error" hidden></p>
+          </div>
+          <div class="sa-field">
+            <label class="sa-label" for="prix">Prix total (FCFA)</label>
+            <input class="sa-input" id="prix" name="prix" type="number" value="{{ creation_data.prix|default:'' }}" min="0" step="any" placeholder="Ex. 150000" aria-describedby="prix-error" required />
+            <p class="sa-error" id="prix-error" hidden></p>
+          </div>
+        </div>
+        <div class="sa-field-row">
+          <div class="sa-field">
+            <label class="sa-label" for="nb_modules_prevus">Nombre de modules prévus</label>
+            <input class="sa-input" id="nb_modules_prevus" name="nb_modules_prevus" type="number" value="{{ creation_data.nb_modules_prevus|default:'' }}" min="1" max="100" step="1" placeholder="Ex. 6" aria-describedby="nb_modules_prevus-help nb_modules_prevus-error" required />
+            <p class="sa-help" id="nb_modules_prevus-help">Total sur toute la formation, modules ajoutés plus tard compris. Sert à calculer la progression.</p>
+            <p class="sa-error" id="nb_modules_prevus-error" hidden></p>
+          </div>
+          <div class="sa-field">
+            <label class="sa-label" for="statut">Statut</label>
+            <select class="sa-select" id="statut" name="statut">
+              <option value="active" {% if not creation_data.statut or creation_data.statut == 'active' %}selected{% endif %}>Active</option>
+              <option value="brouillon" {% if creation_data.statut == 'brouillon' %}selected{% endif %}>Brouillon</option>
+              <option value="archivee" {% if creation_data.statut == 'archivee' %}selected{% endif %}>Archivée</option>
+            </select>
+          </div>
+        </div>
+        <div class="sa-field">
+          <label class="sa-label" for="description">Description <span class="sa-caption">(facultative)</span></label>
+          <textarea class="sa-textarea" id="description" name="description" rows="3" placeholder="Présentation du cursus, prérequis et objectifs…">{{ creation_data.description|default:'' }}</textarea>
+        </div>
+        <div class="sa-field">
+          <label class="sa-label" for="photo">Photo de couverture <span class="sa-caption">(facultative, 2 Mo max.)</span></label>
+          <input class="sa-input" id="photo" name="photo" type="file" accept="image/*" aria-describedby="photo-error" />
+          <p class="sa-error" id="photo-error" hidden></p>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="sa-btn sa-btn--secondary" data-bs-dismiss="modal">Annuler</button>
+        <button type="submit" class="sa-btn"><i class="bi bi-check-lg" aria-hidden="true"></i>Créer la formation</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Filtres et recherche dans le navigateur (reprend le contrat de l'ancien js/espace.js) :
+  // liste [id] + data-empty ; éléments data-status ; onglets data-filter ; champ data-search.
+  document.addEventListener("DOMContentLoaded", function () {
+    var liste = document.getElementById("liste-formations");
+    if (!liste) return;
+    var vide = document.querySelector(liste.dataset.empty);
+    var onglets = document.querySelectorAll('[data-filter][data-list="#liste-formations"]');
+    var recherche = document.querySelector('[data-search][data-list="#liste-formations"]');
+    var etat = { statut: "", texte: "" };
+
+    function actualiser() {
+      var visibles = 0;
+      liste.querySelectorAll("[data-status]").forEach(function (item) {
+        var ok = (!etat.statut || item.dataset.status === etat.statut)
+          && (!etat.texte || item.textContent.toLowerCase().indexOf(etat.texte) !== -1);
+        item.hidden = !ok;
+        if (ok) visibles++;
       });
-      {% endif %}
-    </script>
-    <script src="{% static 'js/espace.js' %}" defer></script>
-      {% include "partials/form_validation_scripts.html" %}
-</body>
-</html>
+      if (vide) vide.hidden = visibles > 0;
+    }
+
+    onglets.forEach(function (onglet) {
+      onglet.addEventListener("click", function (e) {
+        e.preventDefault();
+        onglets.forEach(function (o) { o.setAttribute("aria-pressed", o === onglet ? "true" : "false"); });
+        etat.statut = onglet.dataset.filter;
+        actualiser();
+      });
+    });
+    if (recherche) {
+      recherche.addEventListener("input", function () {
+        etat.texte = recherche.value.trim().toLowerCase();
+        actualiser();
+      });
+    }
+    var reinit = document.querySelector("[data-reinitialiser-filtres]");
+    if (reinit) {
+      reinit.addEventListener("click", function () {
+        if (recherche) recherche.value = "";
+        etat.texte = "";
+        if (onglets[0]) onglets[0].click();
+      });
+    }
+
+    // Après une erreur du serveur, la fenêtre de création est rouverte avec la saisie.
+    {% if ouvrir_formulaire_creation %}
+    bootstrap.Modal.getOrCreateInstance(document.getElementById("nouvelle")).show();
+    {% endif %}
+  });
+</script>
+{% endblock %}

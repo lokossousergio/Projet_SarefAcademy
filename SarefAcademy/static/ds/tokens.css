@@ -1,0 +1,283 @@
+/* =============================================================================
+   SAREF Academy — Design system · Tokens
+   Source : charte graphique SAREF Academy v1.0 (Bestbee, déc. 2026).
+   Toute valeur de couleur, police, rayon ou ombre du site doit venir d'ici.
+   Préfixe : --sa-*
+
+   Règles de contraste (WCAG AA, vérifiées) :
+   - Texte blanc : uniquement sur --sa-blue-500 (5,5:1) et plus foncé, ou sur navy.
+   - Vert et turquoise : jamais en fond sous du texte blanc (2,3:1 et 2,8:1).
+     Pour du texte vert/turquoise, utiliser les teintes -700.
+   - Jaune lime : uniquement sur fond navy (badge « Nouveau »).
+   ============================================================================= */
+
+:root {
+  /* ---------------------------------------------------------------------------
+     1. Couleurs de marque (charte p. 29-30)
+     --------------------------------------------------------------------------- */
+
+  /* Saref Blue — couleur principale (25 % des surfaces) */
+  --sa-blue-50: #eaeffd;
+  --sa-blue-100: #d6defb;
+  --sa-blue-200: #adbdf7;
+  --sa-blue-300: #839df2;
+  --sa-blue-400: #5a7cee;
+  --sa-blue-500: #315bea; /* Saref Blue */
+  --sa-blue-600: #2648cf; /* survol, liens sur fond clair (7,2:1) */
+  --sa-blue-700: #1f3ba8;
+  --sa-blue-800: #1a3087;
+  --sa-blue-900: #14255e;
+
+  /* Turquoise — couleur secondaire (8 %) */
+  --sa-turquoise-50: #eaf7f8;
+  --sa-turquoise-100: #d4eef1;
+  --sa-turquoise-200: #a9dde4;
+  --sa-turquoise-300: #7fcdd6;
+  --sa-turquoise-400: #54bcc9;
+  --sa-turquoise-500: #29abbb; /* Turquoise */
+  --sa-turquoise-700: #167a86; /* texte turquoise sur blanc (5:1) */
+
+  /* Growth Green — l'objectif atteint (4 %) : réussite, validation, progression */
+  --sa-green-50: #e9f9ef;
+  --sa-green-100: #d3f3df;
+  --sa-green-200: #a7e8bf;
+  --sa-green-300: #7adc9e;
+  --sa-green-400: #4ed17e;
+  --sa-green-500: #22c55e; /* Growth Green */
+  --sa-green-700: #15803d; /* texte vert sur blanc (5:1) */
+
+  /* Deep Navy et neutres (18 %) — nuances de la charte p. 30 */
+  --sa-navy-950: #0b1120; /* Nuit profonde */
+  --sa-navy-900: #111827; /* Deep Navy */
+  --sa-navy-800: #1f2937;
+  --sa-gray-700: #414652;
+  --sa-gray-600: #5b6170; /* texte secondaire (6,2:1 sur blanc) */
+  --sa-gray-500: #70747d; /* texte tertiaire, sur blanc uniquement */
+  --sa-gray-400: #a0a3a9;
+  --sa-gray-300: #cfd1d4;
+  --sa-gray-200: #e4e7ee;
+  --sa-gray-100: #f1f3f7;
+  --sa-gray-50: #f8f9fb;
+
+  /* Bleu brume — fond principal (45 %) */
+  --sa-mist: #f3f6fe;
+  --sa-white: #ffffff;
+
+  /* Jaune lime — accent rare, uniquement sur navy */
+  --sa-lime: #e5f20d;
+
+  /* ---------------------------------------------------------------------------
+     2. Couleurs sémantiques
+     (non définies par la charte : proposées ici, à faire valider)
+     --------------------------------------------------------------------------- */
+  --sa-success: var(--sa-green-700);
+  --sa-success-strong: var(--sa-green-500);
+  --sa-success-bg: var(--sa-green-50);
+  --sa-success-border: var(--sa-green-200);
+
+  --sa-danger: #b91c1c;
+  --sa-danger-strong: #dc2626;
+  --sa-danger-bg: #fef2f2;
+  --sa-danger-border: #fecaca;
+
+  --sa-warning: #b45309;
+  --sa-warning-strong: #f59e0b;
+  --sa-warning-bg: #fffbeb;
+  --sa-warning-border: #fde68a;
+
+  --sa-info: var(--sa-blue-600);
+  --sa-info-strong: var(--sa-blue-500);
+  --sa-info-bg: var(--sa-blue-50);
+  --sa-info-border: var(--sa-blue-100);
+
+  /* ---------------------------------------------------------------------------
+     3. Rôles (à utiliser dans les composants plutôt que les teintes brutes)
+     --------------------------------------------------------------------------- */
+  --sa-bg: var(--sa-mist);
+  --sa-surface: var(--sa-white);
+  --sa-surface-muted: var(--sa-gray-50);
+  --sa-surface-inverse: var(--sa-navy-900);
+
+  --sa-text: var(--sa-navy-900);
+  --sa-text-secondary: var(--sa-gray-600);
+  --sa-text-muted: var(--sa-gray-500);
+  --sa-text-inverse: var(--sa-white);
+  --sa-text-inverse-muted: #c7d2fe;
+
+  --sa-primary: var(--sa-blue-500);
+  --sa-primary-hover: var(--sa-blue-600);
+  --sa-primary-active: var(--sa-blue-700);
+  --sa-primary-soft: var(--sa-blue-50);
+  --sa-link: var(--sa-blue-600);
+  --sa-link-hover: var(--sa-blue-800);
+
+  /* Filets fins semi-transparents : s'adaptent à tous les fonds (style Linear / Apple) */
+  --sa-border: rgb(17 24 39 / 0.08);
+  --sa-border-strong: rgb(17 24 39 / 0.16);
+  --sa-border-inverse: rgb(255 255 255 / 0.1);
+  --sa-border-brand: var(--sa-blue-100);
+
+  --sa-focus: var(--sa-blue-500);
+
+  /* ---------------------------------------------------------------------------
+     4. Dégradés (charte p. 31 — uniquement avec les couleurs de la palette)
+     --------------------------------------------------------------------------- */
+  --sa-gradient-brand: linear-gradient(135deg, var(--sa-blue-500) 0%, var(--sa-turquoise-500) 100%);
+  --sa-gradient-growth: linear-gradient(135deg, var(--sa-blue-500) 0%, var(--sa-green-500) 100%);
+  --sa-gradient-night: linear-gradient(135deg, var(--sa-navy-900) 0%, var(--sa-blue-500) 100%);
+  --sa-gradient-night-teal: radial-gradient(120% 120% at 50% 40%, var(--sa-turquoise-500) 0%, var(--sa-navy-900) 60%);
+  --sa-gradient-mist: linear-gradient(180deg, var(--sa-mist) 0%, var(--sa-blue-100) 100%);
+
+  /* ---------------------------------------------------------------------------
+     5. Typographie (charte p. 35-37)
+     Poppins : titres, accroches, chiffres clés · Inter : texte et interfaces
+     --------------------------------------------------------------------------- */
+  --sa-font-display: "Poppins", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --sa-font-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --sa-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Échelle web dérivée de la hiérarchie print 64 / 40 / 26 / 18 / 13 pt */
+  --sa-text-2xs: 0.6875rem; /* 11 px — overline, uniquement en majuscules espacées */
+  --sa-text-xs: 0.75rem;    /* 12 px */
+  --sa-text-sm: 0.875rem;   /* 14 px — interfaces denses */
+  --sa-text-caption: 0.8125rem; /* 13 px — légende */
+  --sa-text-base: 1rem;     /* 16 px — texte courant */
+  --sa-text-md: 1.125rem;   /* 18 px — texte courant confortable, chapô */
+  --sa-text-lg: 1.25rem;    /* 20 px */
+  --sa-text-xl: 1.5rem;     /* 24 px */
+
+  --sa-title-1: clamp(2.25rem, 1.55rem + 2.8vw, 4rem);      /* 36 → 64 px : titre principal */
+  --sa-title-2: clamp(1.75rem, 1.45rem + 1.25vw, 2.5rem);   /* 28 → 40 px : sous-titre */
+  --sa-title-3: clamp(1.375rem, 1.27rem + 0.45vw, 1.625rem); /* 22 → 26 px : intertitre */
+  --sa-title-4: 1.25rem;  /* 20 px */
+  --sa-title-5: 1.0625rem; /* 17 px — titre de carte */
+
+  --sa-weight-regular: 400;
+  --sa-weight-medium: 500;
+  --sa-weight-semibold: 600; /* poids de référence de Poppins */
+  --sa-weight-bold: 700;
+
+  --sa-leading-tight: 1.1;
+  --sa-leading-snug: 1.25;
+  --sa-leading-normal: 1.6;
+  --sa-tracking-tight: -0.025em;
+  --sa-tracking-display: -0.035em; /* grands titres Poppins */
+  --sa-tracking-ui: -0.006em;      /* texte d'interface Inter */
+  --sa-font-features: "cv02", "cv03", "cv04", "cv11"; /* Inter : chiffres et lettres plus nets */
+  --sa-tracking-overline: 0.12em;
+
+  /* ---------------------------------------------------------------------------
+     6. Espacements (base 4 px)
+     --------------------------------------------------------------------------- */
+  --sa-space-0: 0;
+  --sa-space-1: 0.25rem;  /* 4 */
+  --sa-space-2: 0.5rem;   /* 8 */
+  --sa-space-3: 0.75rem;  /* 12 */
+  --sa-space-4: 1rem;     /* 16 */
+  --sa-space-5: 1.25rem;  /* 20 */
+  --sa-space-6: 1.5rem;   /* 24 */
+  --sa-space-8: 2rem;     /* 32 */
+  --sa-space-10: 2.5rem;  /* 40 */
+  --sa-space-12: 3rem;    /* 48 */
+  --sa-space-16: 4rem;    /* 64 */
+  --sa-space-20: 5rem;    /* 80 */
+  --sa-space-24: 6rem;    /* 96 */
+
+  /* Mise en page (charte p. 43 : 12 colonnes, marges 6 % à l'écran) */
+  --sa-container: 75rem;          /* 1200 px */
+  --sa-container-narrow: 48rem;   /* 768 px — texte long, formulaires */
+  --sa-gutter: clamp(1rem, 6vw, 2.5rem);
+  --sa-section-y: clamp(3.5rem, 2.5rem + 4vw, 6rem);
+
+  /* ---------------------------------------------------------------------------
+     7. Rayons, bordures, ombres
+     --------------------------------------------------------------------------- */
+  --sa-radius-xs: 0.375rem; /* 6 */
+  --sa-radius-sm: 0.5rem;   /* 8 */
+  --sa-radius-md: 0.625rem; /* 10 — champs */
+  --sa-radius-lg: 1.125rem; /* 18 — cartes */
+  --sa-radius-xl: 1.75rem;  /* 28 — grands panneaux */
+  --sa-radius-pill: 999px;  /* boutons, badges */
+
+  --sa-border-width: 1px;
+
+  /* Ombres diffuses et multicouches (style Apple) : jamais de halo coloré */
+  --sa-shadow-xs: 0 1px 1px rgb(17 24 39 / 0.04);
+  --sa-shadow-sm: 0 1px 2px rgb(17 24 39 / 0.04), 0 2px 6px -1px rgb(17 24 39 / 0.04);
+  --sa-shadow-md: 0 1px 2px rgb(17 24 39 / 0.04), 0 8px 24px -6px rgb(17 24 39 / 0.08);
+  --sa-shadow-lg: 0 2px 4px rgb(17 24 39 / 0.04), 0 24px 56px -16px rgb(17 24 39 / 0.16);
+  /* Reflet intérieur des boutons pleins (style Linear) */
+  --sa-shadow-inset: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 1px 2px rgb(17 24 39 / 0.12);
+  --sa-ring: 0 0 0 3px rgb(49 91 234 / 0.22);
+
+  /* ---------------------------------------------------------------------------
+     8. Mouvement
+     --------------------------------------------------------------------------- */
+  --sa-ease: cubic-bezier(0.32, 0.72, 0, 1); /* courbe douce type iOS */
+  --sa-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --sa-duration-fast: 120ms;
+  --sa-duration: 220ms;
+  --sa-duration-slow: 400ms;
+
+  /* ---------------------------------------------------------------------------
+     9. Superposition
+     --------------------------------------------------------------------------- */
+  --sa-z-sticky: 100;
+  --sa-z-header: 1000;
+  --sa-z-overlay: 1040;
+  --sa-z-modal: 1055;
+  --sa-z-toast: 1090;
+
+  /* ---------------------------------------------------------------------------
+     10. Logo (charte p. 19-21)
+     Hauteur d'affichage du logo principal. Largeur minimale écran : 120 px.
+     --------------------------------------------------------------------------- */
+  --sa-logo-height: 2.75rem; /* 44 px → ~122 px de large */
+  --sa-logo-height-sm: 2.25rem;
+
+  /* ---------------------------------------------------------------------------
+     11. Formes des composants (mode « site » par défaut : style Apple)
+     Surchargées par le mode application (.sa-app) ci-dessous.
+     --------------------------------------------------------------------------- */
+  --sa-control-h: 2.75rem;            /* 44 px : boutons et champs */
+  --sa-control-px: var(--sa-space-6);
+  --sa-control-font: 0.9375rem;       /* 15 px */
+  --sa-control-radius: var(--sa-radius-pill); /* boutons pilule (charte p. 38) */
+  --sa-field-radius: var(--sa-radius-md);
+  --sa-field-font: var(--sa-text-base);
+  --sa-badge-radius: var(--sa-radius-pill);
+  --sa-card-radius: var(--sa-radius-lg);
+  --sa-card-padding: var(--sa-space-6);
+}
+
+/* -----------------------------------------------------------------------------
+   MODE APPLICATION — espaces connectés (admin, formateur, étudiant)
+   Inspiré de Linear et shadcn/ui : dense, sobre, coins de 8 px, texte 14 px.
+   Activation : class="sa-app" sur <body> (ou sur un conteneur).
+   Sur mobile, les contrôles gardent 44 px de haut et les champs 16 px de texte.
+   ----------------------------------------------------------------------------- */
+.sa-app {
+  --sa-bg: var(--sa-gray-50);
+  --sa-control-radius: var(--sa-radius-sm);
+  --sa-badge-radius: var(--sa-radius-xs);
+  --sa-card-radius: var(--sa-radius-md);
+  --sa-card-padding: var(--sa-space-5);
+  --sa-control-px: var(--sa-space-4);
+  --sa-control-font: var(--sa-text-sm);
+}
+@media (min-width: 768px) {
+  .sa-app {
+    --sa-control-h: 2.25rem;          /* 36 px */
+    --sa-field-radius: var(--sa-radius-sm);
+    --sa-field-font: var(--sa-text-sm);
+    font-size: var(--sa-text-sm);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --sa-duration-fast: 0ms;
+    --sa-duration: 0ms;
+    --sa-duration-slow: 0ms;
+  }
+}
