@@ -1,0 +1,557 @@
+/* =============================================================================
+   SAREF Academy — Site public : navigation, pied de page et blocs partagés
+   Chargée par layouts/public.html. Utilisée par l'accueil et les 6 pages
+   formation (formations/_gabarit.html).
+   Mode site (esprit Apple) : aéré, titres larges, boutons pilule.
+   Tokens --sa-* uniquement.
+
+   Sommaire
+     1. Navigation (.sa-site-nav)
+     2. Pied de page (.sa-site-foot)
+     3. Titre de section (.sa-site-head)
+     4. Hero navy (.sa-site-hero) + photo (.sa-site-photo)
+     5. Bande de repères (.sa-facts)
+     6. Tuiles de formation (.sa-course-grid, .sa-course)
+     7. Parcours en étapes (.sa-path)
+     8. Page formation (.sa-fp-*)
+     9. Bandeau d'appel (.sa-site-cta)
+   ============================================================================= */
+
+/* 1. NAVIGATION ============================================================== */
+.sa-site-nav {
+  position: sticky;
+  top: 0;
+  z-index: var(--sa-z-header);
+  border-bottom: var(--sa-border-width) solid transparent;
+  transition: border-color var(--sa-duration) var(--sa-ease);
+}
+/* Fond flouté sur un pseudo-élément : un backdrop-filter posé sur la barre
+   elle-même enfermerait le panneau mobile (position: fixed) dans ses 4 rem. */
+.sa-site-nav::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: color-mix(in srgb, var(--sa-white) 82%, transparent);
+  backdrop-filter: saturate(180%) blur(16px);
+  -webkit-backdrop-filter: saturate(180%) blur(16px);
+}
+.sa-site-nav.is-scrolled { border-bottom-color: var(--sa-border); }
+.sa-site-nav__inner {
+  display: flex;
+  align-items: center;
+  gap: var(--sa-space-8);
+  max-width: calc(var(--sa-container) + 2 * var(--sa-gutter));
+  min-height: 4rem;
+  margin-inline: auto;
+  padding-inline: var(--sa-gutter);
+}
+.sa-site-nav__brand { display: inline-flex; flex: none; }
+.sa-site-nav__brand img { width: auto; height: var(--sa-logo-height-sm); }
+.sa-site-nav__menu {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--sa-space-6);
+}
+.sa-site-nav__links {
+  display: flex;
+  gap: var(--sa-space-1);
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+.sa-site-nav__links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding-inline: var(--sa-space-3);
+  border-radius: var(--sa-radius-pill);
+  color: var(--sa-text-secondary);
+  font-size: var(--sa-text-sm);
+  font-weight: var(--sa-weight-medium);
+  text-decoration: none;
+  transition: color var(--sa-duration-fast) var(--sa-ease), background-color var(--sa-duration-fast) var(--sa-ease);
+}
+.sa-site-nav__links a:hover { color: var(--sa-text); background: var(--sa-gray-100); }
+.sa-site-nav__links a.is-current,
+.sa-site-nav__links a[aria-current="page"] { color: var(--sa-text); }
+.sa-site-nav__actions { display: flex; align-items: center; gap: var(--sa-space-2); }
+.sa-site-nav__head,
+.sa-site-nav__toggle,
+.sa-site-nav__backdrop { display: none; }
+
+/* Bouton du menu (mobile) : deux traits */
+.sa-site-nav__toggle,
+.sa-site-nav__close {
+  display: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: var(--sa-radius-pill);
+  background: transparent;
+  color: var(--sa-text);
+  font-size: var(--sa-text-xl);
+}
+.sa-site-nav__toggle:hover,
+.sa-site-nav__close:hover { background: var(--sa-gray-100); }
+
+@media (max-width: 991.98px) {
+  .sa-site-nav__toggle { display: grid; }
+  .sa-site-nav__menu {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 2;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--sa-space-6);
+    width: min(22rem, 88vw);
+    padding: var(--sa-space-4) var(--sa-space-6) var(--sa-space-8);
+    background: var(--sa-surface);
+    box-shadow: var(--sa-shadow-lg);
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition: transform var(--sa-duration-slow) var(--sa-ease), visibility 0s linear var(--sa-duration-slow);
+    overflow-y: auto;
+  }
+  .sa-site-nav.is-open .sa-site-nav__menu {
+    transform: none;
+    visibility: visible;
+    transition: transform var(--sa-duration-slow) var(--sa-ease);
+  }
+  .sa-site-nav__head { display: flex; align-items: center; justify-content: space-between; }
+  .sa-site-nav__close { display: grid; margin: 0; }
+  .sa-site-nav__links { flex-direction: column; margin: 0; }
+  .sa-site-nav__links a {
+    min-height: 3rem;
+    padding-inline: var(--sa-space-3);
+    border-radius: var(--sa-radius-md);
+    color: var(--sa-text);
+    font-family: var(--sa-font-display);
+    font-size: var(--sa-text-lg);
+    font-weight: var(--sa-weight-semibold);
+  }
+  .sa-site-nav__actions { flex-direction: column; align-items: stretch; margin-top: auto; }
+  .sa-site-nav__actions .sa-btn { width: 100%; }
+  .sa-site-nav__backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    display: block;
+    background: color-mix(in srgb, var(--sa-navy-950) 40%, transparent);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--sa-duration) var(--sa-ease);
+  }
+  .sa-site-nav.is-open .sa-site-nav__backdrop { opacity: 1; pointer-events: auto; }
+}
+html.sa-nav-lock { overflow: hidden; }
+
+/* 2. PIED DE PAGE ============================================================ */
+.sa-site-foot {
+  background: var(--sa-navy-950);
+  color: var(--sa-text-inverse-muted);
+  font-size: var(--sa-text-sm);
+}
+.sa-site-foot a { color: var(--sa-white); text-decoration: none; }
+.sa-site-foot a:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+.sa-site-foot__main {
+  display: grid;
+  gap: var(--sa-space-10);
+  padding-block: var(--sa-space-16) var(--sa-space-12);
+}
+.sa-site-foot__brand img { width: auto; height: var(--sa-logo-height); }
+.sa-site-foot__about p { max-width: 24rem; margin: var(--sa-space-5) 0 0; }
+.sa-site-foot__col h2 {
+  margin: 0 0 var(--sa-space-4);
+  color: var(--sa-white);
+  font-family: var(--sa-font-body);
+  font-size: var(--sa-text-sm);
+  font-weight: var(--sa-weight-semibold);
+  letter-spacing: var(--sa-tracking-ui);
+}
+.sa-site-foot__col ul { display: grid; gap: var(--sa-space-1); margin: 0; padding: 0; list-style: none; }
+.sa-site-foot__col a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.25rem;
+  color: var(--sa-text-inverse-muted);
+}
+.sa-site-foot__col a:hover { color: var(--sa-white); }
+.sa-site-foot__legal {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--sa-space-4);
+  padding-block: var(--sa-space-6);
+  border-top: var(--sa-border-width) solid var(--sa-border-inverse);
+}
+.sa-site-foot__legal p { margin: 0; }
+@media (min-width: 768px) {
+  .sa-site-foot__main { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .sa-site-foot__about { grid-column: 1 / -1; }
+}
+@media (min-width: 1100px) {
+  .sa-site-foot__main { grid-template-columns: 1.6fr repeat(3, minmax(0, 1fr)); }
+  .sa-site-foot__about { grid-column: auto; }
+}
+
+/* 3. TITRE DE SECTION ======================================================== */
+/* Aligné à gauche, titre court + phrase. Pas de surtitre systématique. */
+.sa-site-head {
+  display: grid;
+  gap: var(--sa-space-4);
+  max-width: 40rem;
+  margin-bottom: var(--sa-space-12);
+}
+.sa-site-head h2 { margin: 0; font-size: var(--sa-title-2); }
+.sa-site-head p { margin: 0; color: var(--sa-text-secondary); font-size: var(--sa-text-md); }
+/* Variante : titre à gauche, action à droite */
+.sa-site-head--row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--sa-space-6);
+  max-width: none;
+}
+.sa-site-head--row > div { display: grid; gap: var(--sa-space-4); max-width: 40rem; }
+.sa-section--navy .sa-site-head p { color: var(--sa-text-inverse-muted); }
+
+/* 4. HERO NAVY + LOSANGE PHOTO =============================================== */
+.sa-site-hero {
+  position: relative;
+  padding-block: clamp(3rem, 2rem + 5vw, 7rem) 0;
+  background: var(--sa-navy-950);
+  color: var(--sa-text-inverse);
+  overflow: hidden;
+}
+/* Halo bleu discret, derrière le visuel */
+.sa-site-hero::after {
+  content: "";
+  position: absolute;
+  top: -20%;
+  right: -10%;
+  z-index: 0;
+  width: 60rem;
+  max-width: 120vw;
+  aspect-ratio: 1;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--sa-blue-500) 35%, transparent), transparent);
+  pointer-events: none;
+}
+.sa-site-hero > * { position: relative; z-index: 1; }
+.sa-site-hero h1 {
+  margin: 0;
+  color: var(--sa-white);
+  font-size: clamp(2.5rem, 1.6rem + 3.6vw, 4.75rem);
+  line-height: 1.02;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+.sa-site-hero .sa-lead {
+  max-width: 34rem;
+  color: var(--sa-text-inverse-muted);
+}
+.sa-site-hero .sa-breadcrumb { margin-bottom: var(--sa-space-8); }
+.sa-site-hero .sa-breadcrumb ol,
+.sa-site-hero .sa-breadcrumb a { color: var(--sa-text-inverse-muted); }
+.sa-site-hero .sa-breadcrumb a:hover { color: var(--sa-white); }
+.sa-site-hero .sa-breadcrumb [aria-current] { color: var(--sa-white); }
+
+/* Photo du hero : cadre arrondi, une photo visible à la fois.
+   <div class="sa-site-photo"><div class="sa-site-photo__frame"><img ...></div></div> */
+.sa-site-photo {
+  width: min(100%, 30rem);
+  margin-inline: auto;
+}
+.sa-site-photo__frame {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: var(--sa-radius-xl);
+  background: var(--sa-navy-800);
+  box-shadow: var(--sa-shadow-lg);
+}
+.sa-site-photo__frame img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: opacity var(--sa-duration-slow) var(--sa-ease);
+}
+.sa-site-photo__frame img[hidden] { display: block !important; opacity: 0; }
+@media (max-width: 991.98px) {
+  .sa-site-photo { width: 100%; }
+  .sa-site-photo__frame { aspect-ratio: 16 / 10; }
+}
+
+/* 5. BANDE DE REPÈRES ======================================================== */
+/* <dl class="sa-facts"><div><dt>Durée</dt><dd>1 an</dd></div>…</dl> */
+.sa-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+  border-top: var(--sa-border-width) solid var(--sa-border-inverse);
+}
+.sa-facts > div {
+  display: grid;
+  gap: var(--sa-space-1);
+  padding: var(--sa-space-6) var(--sa-space-4) var(--sa-space-6) 0;
+}
+.sa-facts dt {
+  color: var(--sa-text-inverse-muted);
+  font-size: var(--sa-text-sm);
+  font-weight: var(--sa-weight-regular);
+}
+.sa-facts dd {
+  margin: 0;
+  color: var(--sa-white);
+  font-family: var(--sa-font-display);
+  font-size: var(--sa-text-xl);
+  font-weight: var(--sa-weight-semibold);
+  letter-spacing: var(--sa-tracking-tight);
+  font-variant-numeric: tabular-nums;
+}
+@media (min-width: 768px) {
+  .sa-facts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .sa-facts > div + div { padding-left: var(--sa-space-6); border-left: var(--sa-border-width) solid var(--sa-border-inverse); }
+}
+@media (max-width: 767.98px) {
+  .sa-facts > div:nth-child(n + 3) { border-top: var(--sa-border-width) solid var(--sa-border-inverse); }
+}
+
+/* 6. TUILES DE FORMATION ===================================================== */
+.sa-course-grid {
+  display: grid;
+  gap: var(--sa-space-12) var(--sa-space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 640px) { .sa-course-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1024px) { .sa-course-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.sa-course {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: var(--sa-space-2);
+}
+.sa-course__media {
+  margin-bottom: var(--sa-space-3);
+  overflow: hidden;
+  border-radius: var(--sa-radius-lg);
+  aspect-ratio: 4 / 3;
+  background: var(--sa-gray-100);
+}
+.sa-course__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform var(--sa-duration-slow) var(--sa-ease);
+}
+.sa-course:hover .sa-course__media img { transform: scale(1.04); }
+.sa-course__cat { margin: 0; color: var(--sa-text-muted); font-size: var(--sa-text-sm); }
+.sa-course__title { margin: 0; font-size: var(--sa-title-3); letter-spacing: var(--sa-tracking-tight); }
+.sa-course__title a { color: inherit; text-decoration: none; }
+/* Toute la tuile est cliquable, le lien reste le titre */
+.sa-course__title a::after { content: ""; position: absolute; inset: 0; border-radius: var(--sa-radius-lg); }
+.sa-course__title a:focus-visible { outline: none; }
+.sa-course__title a:focus-visible::after { box-shadow: 0 0 0 3px var(--sa-focus); }
+.sa-course__text { margin: 0; color: var(--sa-text-secondary); }
+.sa-course__jobs { margin: var(--sa-space-2) 0 0; color: var(--sa-text); font-size: var(--sa-text-sm); }
+.sa-course__jobs b { font-weight: var(--sa-weight-semibold); }
+
+/* 7. PARCOURS EN ÉTAPES ====================================================== */
+/* Vraie séquence (candidature → attestation) : la numérotation a un sens. */
+.sa-path {
+  display: grid;
+  gap: var(--sa-space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: sa-path;
+}
+.sa-path > li {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: var(--sa-space-2);
+  padding-top: var(--sa-space-12);
+  counter-increment: sa-path;
+}
+/* Pastille numérotée + ligne qui relie les étapes */
+.sa-path > li::before {
+  content: counter(sa-path);
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--sa-radius-pill);
+  background: var(--sa-primary);
+  color: var(--sa-white);
+  font-family: var(--sa-font-display);
+  font-size: var(--sa-text-sm);
+  font-weight: var(--sa-weight-semibold);
+  box-shadow: 0 0 0 6px var(--sa-bg);
+}
+.sa-path > li::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 1.125rem;
+  left: 0;
+  right: calc(-1 * var(--sa-space-8));
+  height: 2px;
+  background: var(--sa-blue-100);
+}
+.sa-path > li:last-child::after { display: none; }
+.sa-path h3 { margin: 0; font-size: var(--sa-title-5); }
+.sa-path p { margin: 0; color: var(--sa-text-secondary); font-size: var(--sa-text-sm); }
+.sa-path { position: relative; isolation: isolate; }
+@media (min-width: 900px) { .sa-path { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@media (max-width: 899.98px) {
+  .sa-path > li { padding: 0 0 0 var(--sa-space-12); }
+  .sa-path > li::after { top: 2.25rem; bottom: calc(-1 * var(--sa-space-8)); left: 1.0625rem; right: auto; width: 2px; height: auto; }
+}
+
+/* 8. PAGE FORMATION ========================================================== */
+.sa-fp-hero__grid {
+  display: grid;
+  gap: var(--sa-space-10);
+  align-items: center;
+  padding-bottom: var(--sa-space-12);
+}
+.sa-fp-hero__text { display: grid; gap: var(--sa-space-5); }
+.sa-fp-hero__cat { margin: 0; color: var(--sa-blue-200); font-weight: var(--sa-weight-medium); }
+.sa-fp-hero .sa-site-photo { width: min(100%, 26rem); }
+@media (min-width: 992px) {
+  .sa-fp-hero__grid { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+}
+@media (max-width: 991.98px) {
+  .sa-fp-hero .sa-site-photo { width: 100%; }
+}
+
+/* Deux colonnes : titre collant à gauche, contenu à droite */
+.sa-fp-split { display: grid; gap: var(--sa-space-8); }
+@media (min-width: 992px) {
+  .sa-fp-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: var(--sa-space-16); }
+  .sa-fp-split > .sa-site-head { position: sticky; top: 6rem; align-self: start; margin-bottom: 0; }
+}
+
+/* Ce que vous saurez faire : grandes lignes cochées */
+.sa-fp-skills { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.sa-fp-skills li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--sa-space-4);
+  align-items: start;
+  padding-block: var(--sa-space-5);
+  border-top: var(--sa-border-width) solid var(--sa-border);
+  font-family: var(--sa-font-display);
+  font-size: var(--sa-text-lg);
+  font-weight: var(--sa-weight-medium);
+  letter-spacing: var(--sa-tracking-tight);
+  line-height: var(--sa-leading-snug);
+}
+.sa-fp-skills li:last-child { border-bottom: var(--sa-border-width) solid var(--sa-border); }
+.sa-fp-skills .bi { color: var(--sa-primary); font-size: var(--sa-text-xl); line-height: 1; }
+
+/* Programme : une carte blanche, une ligne par bloc de contenu */
+.sa-fp-program {
+  margin: 0;
+  padding: var(--sa-space-2) clamp(1.25rem, 0.8rem + 2vw, 2.5rem);
+  border: var(--sa-border-width) solid var(--sa-border);
+  border-radius: var(--sa-radius-xl);
+  background: var(--sa-surface);
+  list-style: none;
+}
+.sa-fp-program li {
+  display: flex;
+  align-items: center;
+  gap: var(--sa-space-4);
+  min-height: 4.5rem;
+  padding-block: var(--sa-space-4);
+  font-family: var(--sa-font-display);
+  font-size: var(--sa-text-lg);
+  font-weight: var(--sa-weight-medium);
+  letter-spacing: var(--sa-tracking-tight);
+  line-height: var(--sa-leading-snug);
+}
+.sa-fp-program li + li { border-top: var(--sa-border-width) solid var(--sa-border); }
+/* Trait de marque devant chaque bloc */
+.sa-fp-program li::before {
+  content: "";
+  flex: none;
+  width: 0.25rem;
+  height: 1.5rem;
+  border-radius: var(--sa-radius-pill);
+  background: var(--sa-gradient-brand);
+}
+
+/* Débouchés : grandes pilules sur navy */
+.sa-fp-jobs { display: flex; flex-wrap: wrap; gap: var(--sa-space-3); margin: 0; padding: 0; list-style: none; }
+.sa-fp-jobs li {
+  padding: var(--sa-space-3) var(--sa-space-5);
+  border: var(--sa-border-width) solid var(--sa-border-inverse);
+  border-radius: var(--sa-radius-pill);
+  background: color-mix(in srgb, var(--sa-white) 4%, transparent);
+  color: var(--sa-white);
+  font-family: var(--sa-font-display);
+  font-size: var(--sa-text-md);
+  font-weight: var(--sa-weight-medium);
+}
+
+/* Coût et inscription */
+.sa-fp-price {
+  display: grid;
+  gap: var(--sa-space-8);
+  padding: clamp(1.5rem, 1rem + 3vw, 3.5rem);
+  border-radius: var(--sa-radius-xl);
+  background: var(--sa-surface);
+  border: var(--sa-border-width) solid var(--sa-border);
+  box-shadow: var(--sa-shadow-md);
+}
+@media (min-width: 992px) { .sa-fp-price { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; } }
+.sa-fp-price__amount {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sa-space-2);
+  margin: var(--sa-space-2) 0 0;
+  font-family: var(--sa-font-display);
+  font-size: clamp(2.25rem, 1.8rem + 2vw, 3.5rem);
+  font-weight: var(--sa-weight-semibold);
+  letter-spacing: var(--sa-tracking-display);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.sa-fp-price__amount small {
+  color: var(--sa-text-secondary);
+  font-family: var(--sa-font-body);
+  font-size: var(--sa-text-md);
+  font-weight: var(--sa-weight-regular);
+  letter-spacing: 0;
+}
+.sa-fp-price__side { display: grid; gap: var(--sa-space-5); }
+.sa-fp-price__side p { margin: 0; color: var(--sa-text-secondary); }
+
+/* 9. BANDEAU D'APPEL ========================================================= */
+.sa-site-cta {
+  display: grid;
+  gap: var(--sa-space-8);
+  align-items: center;
+  padding: clamp(2rem, 1.2rem + 4vw, 4.5rem);
+  border-radius: var(--sa-radius-xl);
+  background: var(--sa-navy-950);
+  color: var(--sa-text-inverse);
+}
+.sa-site-cta h2 { margin: 0; color: var(--sa-white); font-size: var(--sa-title-2); max-width: 32rem; text-wrap: balance; }
+.sa-site-cta p { margin: var(--sa-space-4) 0 0; color: var(--sa-text-inverse-muted); max-width: 32rem; }
+@media (min-width: 992px) { .sa-site-cta { grid-template-columns: 1fr auto; } }

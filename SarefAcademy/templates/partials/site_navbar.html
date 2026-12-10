@@ -1,92 +1,86 @@
 {% load static %}
 {% comment %}
-  Vue : barre de navigation du site public
-  Utilise : nav_active (optionnel, ex. « formations ») pour surligner le lien de la page.
+  Barre de navigation du site public (incluse par layouts/public.html).
+  Styles : static/ds/layouts/site.css (section 1).
+  Variable optionnelle : nav_active (formations, pedagogie, parcours, contacts, faq)
+  pour marquer le lien de la page. Sur l'accueil, le lien de la section visible
+  est marqué au défilement.
+  Les liens pointent vers les ancres de l'accueil : #modules, #certifications,
+  #approche-pedagogique, #faq, #contacts.
 {% endcomment %}
-{% comment %}
-  Barre de navigation unique du site public (même rendu que la page d'accueil).
-  - Indépendante de Bootstrap : fonctionne sur toutes les pages.
-  - Nécessite dans le <head> : css/site_navbar.css (+ bootstrap-icons pour l'icône).
-  - Option : {% include "partials/site_navbar.html" with nav_active="formations" %}
-    valeurs possibles : formations, pedagogie, certifications, contacts, faq, etudiant
-{% endcomment %}
-<header class="snav" data-snav>
-  <div class="snav-inner">
-    <!-- Logo -->
-    <a class="snav-brand" href="{% url 'index' %}" aria-label="Saref Academy, accueil">
-      <img src="{% static 'images/saref-mark.png' %}" alt="" width="36" height="36" />
-      <span class="snav-wordmark">Saref <span>Academy</span></span>
+<header class="sa-site-nav" data-site-nav>
+  <div class="sa-site-nav__inner">
+    <a class="sa-site-nav__brand" href="{% url 'index' %}">
+      <img src="{% static 'brand/saref-academy-logo.svg' %}" alt="SAREF Academy, accueil" width="100" height="36" />
     </a>
 
-    <!-- Liens (panneau qui glisse depuis la gauche sur mobile) -->
-    <nav class="snav-menu" id="snavMenu" aria-label="Navigation principale">
-      <div class="snav-panel-head">
-        <a class="snav-brand" href="{% url 'index' %}" aria-label="Saref Academy, accueil">
-          <img src="{% static 'images/saref-mark.png' %}" alt="" width="36" height="36" />
-          <span class="snav-wordmark">Saref <span>Academy</span></span>
-        </a>
-        <button class="snav-close" type="button" aria-label="Fermer le menu">
-          <span></span><span></span>
-        </button>
+    <nav class="sa-site-nav__menu" id="siteMenu" aria-label="Navigation principale">
+      <div class="sa-site-nav__head">
+        <img src="{% static 'brand/saref-academy-logo.svg' %}" alt="" width="100" height="36" />
+        <button class="sa-site-nav__close" type="button" aria-label="Fermer le menu"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
       </div>
-      <ul class="snav-links">
-        <li><a href="{% url 'index' %}#modules" {% if nav_active == "formations" %}class="is-current" aria-current="page"{% endif %}>Formations</a></li>
-        <li><a href="{% url 'index' %}#approche-pedagogique" {% if nav_active == "pedagogie" %}class="is-current" aria-current="page"{% endif %}>Pédagogie</a></li>
-        <li><a href="{% url 'index' %}#certifications" {% if nav_active == "certifications" %}class="is-current" aria-current="page"{% endif %}>Certifications</a></li>
-        <li><a href="{% url 'index' %}#contacts" {% if nav_active == "contacts" %}class="is-current" aria-current="page"{% endif %}>Contacts</a></li>
-        <li><a href="{% url 'index' %}#faq" {% if nav_active == "faq" %}class="is-current" aria-current="page"{% endif %}>FAQ</a></li>
+      <ul class="sa-site-nav__links">
+        <li><a href="{% url 'index' %}#modules"{% if nav_active == "formations" %} aria-current="page"{% endif %}>Formations</a></li>
+        <li><a href="{% url 'index' %}#certifications"{% if nav_active == "parcours" %} aria-current="page"{% endif %}>Parcours</a></li>
+        <li><a href="{% url 'index' %}#approche-pedagogique"{% if nav_active == "pedagogie" %} aria-current="page"{% endif %}>Pédagogie</a></li>
+        <li><a href="{% url 'index' %}#faq"{% if nav_active == "faq" %} aria-current="page"{% endif %}>Questions</a></li>
+        <li><a href="{% url 'index' %}#contacts"{% if nav_active == "contacts" %} aria-current="page"{% endif %}>Contact</a></li>
       </ul>
-      <a class="snav-cta{% if nav_active == 'etudiant' %} is-current{% endif %}" href="{% url 'connexion-etudiant' %}">Espace Étudiant</a>
+      <div class="sa-site-nav__actions">
+        <a class="sa-btn sa-btn--ghost sa-btn--sm" href="{% url 'connexion-etudiant' %}">Espace étudiant</a>
+        <a class="sa-btn sa-btn--sm" href="{% url 'candidature-formation' %}">Candidater</a>
+      </div>
     </nav>
 
-    <!-- Fond assombri derrière le panneau mobile -->
-    <div class="snav-backdrop" aria-hidden="true"></div>
-
-    <!-- Bouton du menu mobile -->
-    <button class="snav-toggle" type="button" aria-controls="snavMenu" aria-expanded="false" aria-label="Ouvrir le menu">
-      <span></span><span></span><span></span>
+    <div class="sa-site-nav__backdrop" aria-hidden="true"></div>
+    <button class="sa-site-nav__toggle" type="button" aria-controls="siteMenu" aria-expanded="false" aria-label="Ouvrir le menu">
+      <i class="bi bi-list" aria-hidden="true"></i>
     </button>
   </div>
 </header>
 <script>
-  // Barre de navigation : ombre au défilement, menu mobile, lien de la section visible
-  (() => {
-    const bar = document.querySelector("[data-snav]");
-    if (!bar || bar.dataset.ready) return;
-    bar.dataset.ready = "1";
-    const toggle = bar.querySelector(".snav-toggle");
-    const menu = bar.querySelector(".snav-menu");
+  // Navigation : filet au défilement, menu mobile, lien de la section visible (accueil).
+  (function () {
+    var barre = document.querySelector("[data-site-nav]");
+    if (!barre || barre.dataset.pret) return;
+    barre.dataset.pret = "1";
+    var ouvrir = barre.querySelector(".sa-site-nav__toggle");
+    var fermer = barre.querySelector(".sa-site-nav__close");
+    var menu = barre.querySelector(".sa-site-nav__menu");
+    var mobile = window.matchMedia("(max-width: 991.98px)");
 
-    // Ombre légère dès qu'on défile
-    const onScroll = () => bar.classList.toggle("is-scrolled", window.scrollY > 8);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
+    function defile() { barre.classList.toggle("is-scrolled", window.scrollY > 8); }
+    defile();
+    window.addEventListener("scroll", defile, { passive: true });
 
-    // Ouverture / fermeture du menu mobile
-    const setOpen = (open) => {
-      bar.classList.toggle("is-open", open);
-      document.documentElement.classList.toggle("snav-lock", open); // bloque le défilement derrière
-      toggle.setAttribute("aria-expanded", String(open));
-      if (open) bar.querySelector(".snav-close").focus();
-    };
-    toggle.addEventListener("click", () => setOpen(true));
-    bar.querySelector(".snav-close").addEventListener("click", () => { setOpen(false); toggle.focus(); });
-    bar.querySelector(".snav-backdrop").addEventListener("click", () => setOpen(false));
-    menu.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => setOpen(false)));
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape") setOpen(false); });
-    window.matchMedia("(min-width: 992px)").addEventListener("change", (e) => e.matches && setOpen(false));
+    function basculer(ouvert) {
+      barre.classList.toggle("is-open", ouvert);
+      document.documentElement.classList.toggle("sa-nav-lock", ouvert);
+      ouvrir.setAttribute("aria-expanded", String(ouvert));
+      // Panneau fermé sur mobile : hors de la navigation au clavier
+      if (mobile.matches) menu.toggleAttribute("inert", !ouvert);
+      if (ouvert) fermer.focus();
+    }
+    function adapter() { if (mobile.matches) { menu.setAttribute("inert", ""); } else { menu.removeAttribute("inert"); basculer(false); } }
+    adapter();
+    mobile.addEventListener("change", adapter);
+    ouvrir.addEventListener("click", function () { basculer(true); });
+    fermer.addEventListener("click", function () { basculer(false); ouvrir.focus(); });
+    barre.querySelector(".sa-site-nav__backdrop").addEventListener("click", function () { basculer(false); });
+    menu.querySelectorAll("a").forEach(function (a) { a.addEventListener("click", function () { if (mobile.matches) basculer(false); }); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && barre.classList.contains("is-open")) { basculer(false); ouvrir.focus(); } });
 
-    // Sur la page d'accueil : souligne le lien de la section à l'écran
-    const links = [...bar.querySelectorAll(".snav-links a")].filter((a) => a.pathname === location.pathname);
-    const sections = [...document.querySelectorAll("section[id]")];
-    if (links.length && sections.length && "IntersectionObserver" in window) {
-      const spy = new IntersectionObserver((entries) => {
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting) return;
-          links.forEach((a) => a.classList.toggle("is-current", a.hash === "#" + entry.target.id));
+    // Accueil : marque le lien de la section à l'écran
+    var liens = Array.prototype.filter.call(barre.querySelectorAll(".sa-site-nav__links a"), function (a) { return a.pathname === location.pathname; });
+    var sections = document.querySelectorAll("main section[id]");
+    if (liens.length && sections.length && "IntersectionObserver" in window) {
+      var espion = new IntersectionObserver(function (entrees) {
+        entrees.forEach(function (e) {
+          if (!e.isIntersecting) return;
+          liens.forEach(function (a) { a.classList.toggle("is-current", a.hash === "#" + e.target.id); });
         });
       }, { rootMargin: "-45% 0px -50% 0px" });
-      sections.forEach((s) => spy.observe(s));
+      sections.forEach(function (s) { espion.observe(s); });
     }
   })();
 </script>

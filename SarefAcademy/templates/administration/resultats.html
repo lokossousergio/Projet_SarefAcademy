@@ -1,232 +1,198 @@
+{% extends "layouts/app_admin.html" %}
 {% load static %}
 {% comment %}
-  Vue : admin_resultats — /administration/resultats/?vague=<id>
-  Variables envoyées par la vue :
-    vague, est_archivee : la vague affichée et son état
-    inscriptions / page_obj : inscriptions affichées (20 par page), chacune avec
+  Vue : views.admin_resultats · URL : /administration/resultats/?vague=<id> (name="admin_resultats") · @admin_requis
+  Contexte :
+    vague, est_archivee      la vague affichée et son état
+    inscriptions / page_obj  inscriptions affichées (20 par page), chacune avec
         .progression, .modules_termines, .modules_total,
         .dernier_resultat (None si admission suspendue), .resultat_saisi,
         .admission_suspendue, .reste_a_payer, .statut_resultat, .resultat_modifiable
-    inscriptions_modifiables : inscriptions proposées dans la fenêtre « résultat »
-    stats     : {total, admis, non_admis, abandon, attente, attestations_manquantes}
-    decisions : choix possibles (admis, non_admis, abandon)
-    filtre_statut, filtre_q : filtres choisis (GET)
-  Formulaire (POST) : voir partials/modale_resultat.html.
+    inscriptions_modifiables inscriptions proposées dans la fenêtre « résultat »
+    stats                    {total, admis, non_admis, abandon, attente, attestations_manquantes}
+    decisions                choix possibles (admis, non_admis, abandon)
+    filtre_statut, filtre_q  filtres choisis
+  GET : vague, statut (attente|admis|non_admis|abandon), q, page.
+  POST : voir partials/modale_resultat.html (action=resultat, vague, candidat, decision, attestation).
+  Les blocs data-ajax-zone (onglets, resultats) sont remplacés par static/js/filtres_ajax.js
+  sans recharger la page : garder leurs noms. Les classes pill-tabs / pill des onglets
+  sont lues par ce script : ne pas les retirer. Les boutons data-saisir-resultat
+  (avec data-candidat, data-decision) ouvrent la modale.
+  Graphique (partials/app/graphique.html) : graph_resultats.
 {% endcomment %}
-<!doctype html>
-<html lang="fr">
-  <head>
-    <link rel="icon" type="image/x-icon" href="{% static 'images/favicon.ico' %}" />
-    <link rel="icon" type="image/png" sizes="48x48" href="{% static 'images/favicon-48x48.png' %}" />
-    <link rel="icon" type="image/png" sizes="192x192" href="{% static 'images/favicon-192x192.png' %}" />
-    <link rel="apple-touch-icon" sizes="180x180" href="{% static 'images/apple-touch-icon.png' %}" />
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#335cec" />
-    <title>Résultats &amp; attestations | SAREF Academy</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
-    <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-      rel="stylesheet"
-    />
-    <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
-      rel="stylesheet"
-    />
-    <link rel="stylesheet" href="{% static 'css/espace.css' %}" />
-    <script>
-      document.documentElement.classList.add("js");
-    </script>
-  </head>
-  <body class="espace espace-admin">
-    {% include "partials/feedback_modal.html" %}
-    <div class="app">
-      {% include 'partials/sidebar_admin.html' %}
-      <div class="app-col">
-        {% include 'partials/admin_topbar.html' %}
-        <main class="app-main">
-          <div class="page-head">
-            <div>
-              <h1 class="page-title">Résultats &amp; attestations</h1>
-              <p class="page-sub">
-                {% if vague %}
-                  {{ vague.nom }}{% if vague.annee_academique %} · {{ vague.annee_academique }}{% endif %}
-                  {% if est_archivee %} · <span class="fw-semibold">archivée · résultats manquants et attestations toujours possibles</span>{% else %} · saisissez la décision finale et déposez l’attestation{% endif %}
-                {% else %}
-                  Aucune vague en cours.
-                {% endif %}
-              </p>
-            </div>
-            <div class="d-flex flex-wrap align-items-center gap-2">
-              {% if vague and not vague.est_courante %}
-              <a class="btn-s btn-line-s" href="{% url 'admin_vague_archive' vague.pk %}">
-                <i class="bi bi-arrow-left"></i>
-                Retour à la vague
-              </a>
-              {% endif %}
-              {% if vague and inscriptions_modifiables %}
-              <button class="btn-s btn-primary-s" type="button" data-saisir-resultat>
-                <i class="bi bi-plus-lg"></i>
-                Saisir un résultat
-              </button>
-              {% endif %}
-            </div>
-          </div>
+{% block title %}Résultats &amp; attestations{% endblock %}
+{% block meta %}<meta name="robots" content="noindex, nofollow" />{% endblock %}
 
-          {% if vague %}
-          <!-- Indicateurs de la vague -->
-          <div class="row g-3 mb-3">
-            <div class="col-6 col-xl-3">
-              <div class="s-card stat">
-                <div class="stat-top"><span class="stat-label">Admis</span><span class="stat-icon green"><i class="bi bi-award"></i></span></div>
-                <div class="stat-value">{{ stats.admis }}</div>
-                <div class="stat-sub">sur {{ stats.total }} inscrit{{ stats.total|pluralize }}</div>
-              </div>
-            </div>
-            <div class="col-6 col-xl-3">
-              <div class="s-card stat">
-                <div class="stat-top"><span class="stat-label">Non admis · abandons</span><span class="stat-icon red"><i class="bi bi-x-circle"></i></span></div>
-                <div class="stat-value">{{ stats.non_admis }} · {{ stats.abandon }}</div>
-                <div class="stat-sub">décisions enregistrées</div>
-              </div>
-            </div>
-            <div class="col-6 col-xl-3">
-              <div class="s-card stat">
-                <div class="stat-top"><span class="stat-label">À saisir</span><span class="stat-icon amber"><i class="bi bi-pencil-square"></i></span></div>
-                <div class="stat-value">{{ stats.attente }}</div>
-                <div class="stat-sub">résultats manquants</div>
-              </div>
-            </div>
-            <div class="col-6 col-xl-3">
-              <div class="s-card stat">
-                <div class="stat-top"><span class="stat-label">Attestations à déposer</span><span class="stat-icon"><i class="bi bi-file-earmark-arrow-up"></i></span></div>
-                <div class="stat-value">{{ stats.attestations_manquantes }}</div>
-                <div class="stat-sub">admis sans PDF</div>
-              </div>
-            </div>
-          </div>
+{% block breadcrumb %}<li aria-current="page">Résultats &amp; attestations</li>{% endblock %}
 
-          <!-- Filtres -->
-          <form method="get" action="{% url 'admin_resultats' %}" class="s-card toolbar" data-filtre-ajax data-sans-chargement>
-            <input type="hidden" name="vague" value="{{ vague.pk }}" />
-            <!-- Pastilles : remplacées par AJAX (compteurs et pastille active) -->
-            <nav class="pill-tabs" aria-label="Filtrer" data-ajax-zone="onglets">
-              <a class="pill {% if not filtre_statut %}active{% endif %}" href="?vague={{ vague.pk }}">Tous <span class="n">{{ stats.total }}</span></a>
-              <a class="pill {% if filtre_statut == 'attente' %}active{% endif %}" href="?vague={{ vague.pk }}&statut=attente">À saisir <span class="n">{{ stats.attente }}</span></a>
-              <a class="pill {% if filtre_statut == 'admis' %}active{% endif %}" href="?vague={{ vague.pk }}&statut=admis">Admis <span class="n">{{ stats.admis }}</span></a>
-              <a class="pill {% if filtre_statut == 'non_admis' %}active{% endif %}" href="?vague={{ vague.pk }}&statut=non_admis">Non admis <span class="n">{{ stats.non_admis }}</span></a>
-              <a class="pill {% if filtre_statut == 'abandon' %}active{% endif %}" href="?vague={{ vague.pk }}&statut=abandon">Abandon <span class="n">{{ stats.abandon }}</span></a>
-            </nav>
-            {% if filtre_statut %}<input type="hidden" name="statut" value="{{ filtre_statut }}" />{% endif %}
-            <div class="search-box ms-lg-auto" style="max-width: 18rem">
-              <i class="bi bi-search"></i>
-              <label class="visually-hidden" for="q">Rechercher</label>
-              <input id="q" name="q" type="search" class="s-input" placeholder="Étudiant, formation…" value="{{ filtre_q }}" />
-            </div>
-          </form>
+{% block page_title %}Résultats &amp; attestations{% endblock %}
+{% block page_lead %}<p>{% if vague %}{{ vague.nom }}{% if vague.annee_academique %} · {{ vague.annee_academique }}{% endif %}{% if est_archivee %} · <b>archivée : résultats manquants et attestations toujours possibles</b>{% else %} · saisissez la décision finale et déposez l’attestation{% endif %}{% else %}Aucune vague en cours.{% endif %}</p>{% endblock %}
+{% block page_actions %}
+{% if vague and not vague.est_courante %}
+<a class="sa-btn sa-btn--secondary" href="{% url 'admin_vague_archive' vague.pk %}"><i class="bi bi-arrow-left" aria-hidden="true"></i>Retour à la vague</a>
+{% endif %}
+{% if vague and inscriptions_modifiables %}
+<button class="sa-btn" type="button" data-saisir-resultat><i class="bi bi-plus-lg" aria-hidden="true"></i>Saisir un résultat</button>
+{% endif %}
+{% endblock %}
 
-          <!-- Liste des inscriptions -->
-          <div class="s-card overflow-hidden" data-ajax-zone="resultats">
-            <div class="table-responsive">
-              <table class="s-table">
-                <thead>
-                  <tr>
-                    <th>Étudiant</th>
-                    <th>Formation</th>
-                    <th>Progression</th>
-                    <th>Résultat</th>
-                    <th>Attestation</th>
-                    <th></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {% for inscription in inscriptions %}
-                  <tr>
-                    <td>
-                      <div class="user-cell">
-                        <span class="avatar">{{ inscription.etudiant.prenom|slice:":1"|upper }}{{ inscription.etudiant.nom|slice:":1"|upper }}</span>
-                        <b>{{ inscription.etudiant.prenom }} {{ inscription.etudiant.nom }}</b>{% if inscription.etudiant.supprime_le %} <span class="s-badge b-archive">Compte supprimé</span>{% endif %}
-                      </div>
-                    </td>
-                    <td>{{ inscription.formation.nom }}</td>
-                    <td><b class="{% if inscription.progression == 100 %}text-success{% else %}text-secondary{% endif %}">{{ inscription.progression }} %</b></td>
-                    <td>
-                      {% if inscription.dernier_resultat %}
-                        <span class="s-badge b-{{ inscription.dernier_resultat.decision }}">{{ inscription.dernier_resultat.get_decision_display }}</span>
-                      {% else %}
-                        <span class="s-badge b-attente">À saisir</span>
-                      {% endif %}
-                    </td>
-                    <td>
-                      {% if inscription.dernier_resultat.attestation %}
-                        <a class="t-green fw-semibold text-decoration-none" href="{{ inscription.dernier_resultat.attestation.url }}" target="_blank" rel="noopener">
-                          <i class="bi bi-file-earmark-check"></i> Déposée
-                        </a>
-                      {% elif inscription.statut_resultat == "admis" %}
-                        <span class="t-amber fw-semibold"><i class="bi bi-upload"></i> À téléverser</span>
-                      {% else %}
-                        —
-                      {% endif %}
-                    </td>
-                    <td class="text-end text-nowrap">
-                      {% if inscription.resultat_modifiable %}
-                      <button
-                        class="btn-s btn-soft-s btn-sm-s"
-                        type="button"
-                        data-saisir-resultat
-                        data-candidat="{{ inscription.pk }}"
-                        data-decision="{{ inscription.dernier_resultat.decision|default:'' }}"
-                      >
-                        {% if not inscription.dernier_resultat %}Saisir{% elif inscription.statut_resultat == "admis" and not inscription.dernier_resultat.attestation %}Téléverser{% elif est_archivee and inscription.dernier_resultat %}Attestation{% else %}Modifier{% endif %}
-                      </button>
-                      {% endif %}
-                      <a class="link-s ms-2" href="{% url 'admin_vague_inscription' vague.pk inscription.pk %}">Dossier</a>
-                    </td>
-                  </tr>
-                  {% empty %}
-                  <tr>
-                    <td colspan="6" class="text-center text-muted py-4">
-                      {% if stats.total %}Aucun étudiant ne correspond à ce filtre.{% else %}Aucun étudiant accepté dans cette vague.{% endif %}
-                    </td>
-                  </tr>
-                  {% endfor %}
-                </tbody>
-              </table>
-            </div>
-            {% if page_obj.paginator.num_pages > 1 %}
-            <div class="table-foot">
-              <span>Affichage {{ page_obj.start_index }}–{{ page_obj.end_index }} sur {{ page_obj.paginator.count }}</span>
-              <nav class="pager" aria-label="Pagination">
-                {% if page_obj.has_previous %}<a href="?vague={{ vague.pk }}&statut={{ filtre_statut }}&q={{ filtre_q|urlencode }}&page={{ page_obj.previous_page_number }}">← Précédent</a>{% else %}<span class="off">← Précédent</span>{% endif %}
-                <span class="on" aria-current="page">{{ page_obj.number }}</span>
-                {% if page_obj.has_next %}<a href="?vague={{ vague.pk }}&statut={{ filtre_statut }}&q={{ filtre_q|urlencode }}&page={{ page_obj.next_page_number }}">Suivant →</a>{% else %}<span class="off">Suivant →</span>{% endif %}
-              </nav>
-            </div>
-            {% endif %}
-          </div>
-          {% else %}
-          <section class="s-card p-5 text-center text-secondary">
-            <i class="bi bi-calendar-x fs-2 d-block mb-2"></i>
-            Aucune vague n’est en cours.
-            <a href="{% url 'admin_configuration_vague' %}">Configurer une vague</a>
-            ou ouvrir une autre vague dans
-            <a href="{% url 'admin_vagues' %}">Vagues &amp; années</a>.
-          </section>
-          {% endif %}
-
-        </main>
+{% block content %}
+{% if vague %}
+<div class="sa-stack">
+  {# Indicateurs de la vague #}
+  <div class="row g-3">
+    <div class="col-6 col-xl-3">
+      <div class="sa-stat h-100">
+        <span class="sa-stat__label">Admis</span>
+        <span class="sa-stat__value">{{ stats.admis }}</span>
+        <span class="sa-stat__meta">sur {{ stats.total }} inscrit{{ stats.total|pluralize }}</span>
       </div>
     </div>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    {% if vague %}{% include "partials/modale_resultat.html" %}{% endif %}
-    <script src="{% static 'js/espace.js' %}" defer></script>
-    <!-- Filtres sans recharger la page (voir les blocs data-ajax-zone) -->
-    <script src="{% static 'js/filtres_ajax.js' %}" defer></script>
-      {% include "partials/form_validation_scripts.html" %}
-</body>
-</html>
+    <div class="col-6 col-xl-3">
+      <div class="sa-stat h-100">
+        <span class="sa-stat__label">Non admis · abandons</span>
+        <span class="sa-stat__value">{{ stats.non_admis }} · {{ stats.abandon }}</span>
+        <span class="sa-stat__meta">décisions enregistrées</span>
+      </div>
+    </div>
+    <div class="col-6 col-xl-3">
+      <div class="sa-stat h-100">
+        <span class="sa-stat__label">À saisir</span>
+        <span class="sa-stat__value">{{ stats.attente }}</span>
+        <span class="sa-stat__meta">résultats manquants</span>
+      </div>
+    </div>
+    <div class="col-6 col-xl-3">
+      <div class="sa-stat h-100">
+        <span class="sa-stat__label">Attestations à déposer</span>
+        <span class="sa-stat__value">{{ stats.attestations_manquantes }}</span>
+        <span class="sa-stat__meta">admis sans PDF</span>
+      </div>
+    </div>
+  </div>
+
+  {# Graphique : répartition des résultats de la vague #}
+  {% include "partials/app/graphique.html" with titre="Répartition des résultats" sous_titre=vague.nom type="segments" points=graph_resultats vide="Aucune inscription dans cette vague." %}
+
+  {# Filtres : envoyés en AJAX par filtres_ajax.js #}
+  <form method="get" action="{% url 'admin_resultats' %}" class="sa-toolbar" data-filtre-ajax data-sans-chargement role="search" aria-label="Filtrer les résultats">
+    <input type="hidden" name="vague" value="{{ vague.pk }}" />
+    {# Pastilles : remplacées par AJAX (compteurs et pastille active) #}
+    <nav class="sa-tabs pill-tabs" aria-label="Filtrer par résultat" data-ajax-zone="onglets">
+      <a class="sa-tabs__item pill" href="?vague={{ vague.pk }}" {% if not filtre_statut %}aria-current="page"{% endif %}>Tous <span class="sa-tabs__count">{{ stats.total }}</span></a>
+      <a class="sa-tabs__item pill" href="?vague={{ vague.pk }}&statut=attente" {% if filtre_statut == 'attente' %}aria-current="page"{% endif %}>À saisir <span class="sa-tabs__count">{{ stats.attente }}</span></a>
+      <a class="sa-tabs__item pill" href="?vague={{ vague.pk }}&statut=admis" {% if filtre_statut == 'admis' %}aria-current="page"{% endif %}>Admis <span class="sa-tabs__count">{{ stats.admis }}</span></a>
+      <a class="sa-tabs__item pill" href="?vague={{ vague.pk }}&statut=non_admis" {% if filtre_statut == 'non_admis' %}aria-current="page"{% endif %}>Non admis <span class="sa-tabs__count">{{ stats.non_admis }}</span></a>
+      <a class="sa-tabs__item pill" href="?vague={{ vague.pk }}&statut=abandon" {% if filtre_statut == 'abandon' %}aria-current="page"{% endif %}>Abandon <span class="sa-tabs__count">{{ stats.abandon }}</span></a>
+    </nav>
+    {% if filtre_statut %}<input type="hidden" name="statut" value="{{ filtre_statut }}" />{% endif %}
+    <div class="sa-search sa-toolbar__end">
+      <i class="bi bi-search" aria-hidden="true"></i>
+      <label class="sa-visually-hidden" for="q">Rechercher un étudiant ou une formation</label>
+      <input id="q" name="q" type="search" class="sa-input" placeholder="Étudiant, formation…" value="{{ filtre_q }}" />
+    </div>
+  </form>
+
+  {# Liste des inscriptions : remplacée par AJAX #}
+  <div class="sa-table-wrap" data-ajax-zone="resultats">
+    <table class="sa-table">
+      <thead>
+        <tr>
+          <th scope="col">Étudiant</th>
+          <th scope="col">Formation</th>
+          <th scope="col">Progression</th>
+          <th scope="col">Résultat</th>
+          <th scope="col">Attestation</th>
+          <th scope="col" class="sa-num"><span class="sa-visually-hidden">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for inscription in inscriptions %}
+        <tr>
+          <td>
+            <div class="sa-cluster">
+              <span class="sa-avatar sa-avatar--sm" aria-hidden="true">{{ inscription.etudiant.prenom|slice:":1"|upper }}{{ inscription.etudiant.nom|slice:":1"|upper }}</span>
+              <span class="sa-list__title">{{ inscription.etudiant.prenom }} {{ inscription.etudiant.nom }}{% if inscription.etudiant.supprime_le %} <span class="sa-badge">Compte supprimé</span>{% endif %}</span>
+            </div>
+          </td>
+          <td>{{ inscription.formation.nom }}</td>
+          <td>
+            <div class="sa-meter" title="{{ inscription.modules_termines }} / {{ inscription.modules_total }} module(s)">
+              <div class="sa-progress" role="progressbar" aria-label="Progression de {{ inscription.etudiant.prenom }} {{ inscription.etudiant.nom }}" aria-valuenow="{{ inscription.progression }}" aria-valuemin="0" aria-valuemax="100" style="--value: {{ inscription.progression }}%"></div>
+              <b>{{ inscription.progression }} %</b>
+            </div>
+          </td>
+          <td>
+            {% if inscription.dernier_resultat %}
+              {% if inscription.dernier_resultat.decision == 'admis' %}
+              <span class="sa-badge sa-badge--success">{{ inscription.dernier_resultat.get_decision_display }}</span>
+              {% elif inscription.dernier_resultat.decision == 'non_admis' %}
+              <span class="sa-badge sa-badge--danger">{{ inscription.dernier_resultat.get_decision_display }}</span>
+              {% else %}
+              <span class="sa-badge">{{ inscription.dernier_resultat.get_decision_display }}</span>
+              {% endif %}
+            {% else %}
+            <span class="sa-badge sa-badge--warning">À saisir</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if inscription.dernier_resultat.attestation %}
+            <a class="sa-link" href="{{ inscription.dernier_resultat.attestation.url }}" target="_blank" rel="noopener"><i class="bi bi-file-earmark-check" aria-hidden="true"></i> Déposée<span class="sa-visually-hidden"> : ouvrir l’attestation de {{ inscription.etudiant.prenom }} {{ inscription.etudiant.nom }}</span></a>
+            {% elif inscription.statut_resultat == "admis" %}
+            <span class="sa-badge sa-badge--warning"><i class="bi bi-upload" aria-hidden="true"></i>À téléverser</span>
+            {% else %}
+            <span class="sa-text-muted">—</span>
+            {% endif %}
+          </td>
+          <td class="sa-num text-nowrap">
+            {% if inscription.resultat_modifiable %}
+            <button class="sa-btn sa-btn--secondary sa-btn--sm" type="button" data-saisir-resultat data-candidat="{{ inscription.pk }}" data-decision="{{ inscription.dernier_resultat.decision|default:'' }}">
+              {% if not inscription.dernier_resultat %}Saisir{% elif inscription.statut_resultat == "admis" and not inscription.dernier_resultat.attestation %}Téléverser{% elif est_archivee and inscription.dernier_resultat %}Attestation{% else %}Modifier{% endif %}<span class="sa-visually-hidden"> le résultat de {{ inscription.etudiant.prenom }} {{ inscription.etudiant.nom }}</span>
+            </button>
+            {% endif %}
+            <a class="sa-btn sa-btn--ghost sa-btn--sm" href="{% url 'admin_vague_inscription' vague.pk inscription.pk %}">Dossier<span class="sa-visually-hidden"> de {{ inscription.etudiant.prenom }} {{ inscription.etudiant.nom }}</span></a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="6">
+            <div class="sa-empty">
+              <span class="sa-empty__icon sa-empty__icon--neutral" aria-hidden="true"><i class="bi {% if stats.total %}bi-search{% else %}bi-people{% endif %}"></i></span>
+              <p class="sa-empty__text">{% if stats.total %}Aucun étudiant ne correspond à ce filtre.{% else %}Aucun étudiant accepté dans cette vague.{% endif %}</p>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% if page_obj.paginator.num_pages > 1 %}
+    <div class="sa-table-foot">
+      <span>Affichage {{ page_obj.start_index }}–{{ page_obj.end_index }} sur {{ page_obj.paginator.count }}</span>
+      <nav class="sa-pagination" aria-label="Pagination">
+        {% if page_obj.has_previous %}<a href="?vague={{ vague.pk }}&statut={{ filtre_statut }}&q={{ filtre_q|urlencode }}&page={{ page_obj.previous_page_number }}">← Précédent</a>{% else %}<span aria-disabled="true">← Précédent</span>{% endif %}
+        <span aria-current="page">{{ page_obj.number }}</span>
+        {% if page_obj.has_next %}<a href="?vague={{ vague.pk }}&statut={{ filtre_statut }}&q={{ filtre_q|urlencode }}&page={{ page_obj.next_page_number }}">Suivant →</a>{% else %}<span aria-disabled="true">Suivant →</span>{% endif %}
+      </nav>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+{# Modale : saisir / modifier un résultat #}
+{% include "partials/modale_resultat.html" %}
+{% else %}
+<div class="sa-card">
+  <div class="sa-empty">
+    <span class="sa-empty__icon" aria-hidden="true"><i class="bi bi-calendar-x"></i></span>
+    <p class="sa-empty__title">Aucune vague n’est en cours</p>
+    <p class="sa-empty__text">Ouvrez une autre vague dans <a class="sa-link" href="{% url 'admin_vagues' %}">Vagues &amp; années</a>, ou configurez-en une nouvelle.</p>
+    <a class="sa-btn sa-btn--sm" href="{% url 'admin_configuration_vague' %}">Configurer une vague</a>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{# Filtres sans recharger la page (voir les blocs data-ajax-zone) #}
+<script src="{% static 'js/filtres_ajax.js' %}" defer></script>
+{% endblock %}

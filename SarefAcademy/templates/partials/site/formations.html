@@ -1,0 +1,65 @@
+{% comment %}
+  Les 6 formations en tuiles (accueil et pages formation).
+  Styles : static/ds/layouts/site.css (section 6).
+  Paramètres :
+    exclure   nom d'URL de la formation à ne pas afficher (page formation en cours)
+  Les textes reprennent les pages formation (formations/*.html).
+{% endcomment %}
+{% url 'Developpement-web' as u_dev %}{% url 'Marketing-digital' as u_mkt %}{% url 'Design-graphique' as u_design %}
+{% url 'Montage-video' as u_video %}{% url 'Archivage-numerique' as u_archive %}{% url 'Journalisme-web' as u_journal %}
+<ul class="sa-course-grid">
+  {% if exclure != "Developpement-web" %}
+  <li class="sa-course">
+    <div class="sa-course__media"><img src="https://i.postimg.cc/Vsj6h7sd/christopher-gower-m-HRf-Lhg-ABo-unsplash.jpg" alt="" loading="lazy" width="800" height="600" /></div>
+    <p class="sa-course__cat">Développement et programmation</p>
+    <h3 class="sa-course__title"><a href="{{ u_dev }}">Développement web</a></h3>
+    <p class="sa-course__text">Créer des sites et des applications, de l’interface à la logique serveur.</p>
+    <p class="sa-course__jobs"><b>Débouchés :</b> développeur front-end, back-end, intégrateur web.</p>
+  </li>
+  {% endif %}
+  {% if exclure != "Marketing-digital" %}
+  <li class="sa-course">
+    <div class="sa-course__media"><img src="https://i.postimg.cc/C5667G2M/business-woman-working-office.jpg" alt="" loading="lazy" width="800" height="600" /></div>
+    <p class="sa-course__cat">Marketing et e-commerce</p>
+    <h3 class="sa-course__title"><a href="{{ u_mkt }}">Marketing digital et e-commerce</a></h3>
+    <p class="sa-course__text">Attirer une audience et transformer les visites en résultats.</p>
+    <p class="sa-course__jobs"><b>Débouchés :</b> community manager, traffic manager, gestionnaire e-commerce.</p>
+  </li>
+  {% endif %}
+  {% if exclure != "Design-graphique" %}
+  <li class="sa-course">
+    <div class="sa-course__media"><img src="https://i.postimg.cc/XN8WFt72/freelance-graphic-designer-editing-photos-modern-computer-setup.jpg" alt="" loading="lazy" width="800" height="600" /></div>
+    <p class="sa-course__cat">Création visuelle</p>
+    <h3 class="sa-course__title"><a href="{{ u_design }}">Design graphique</a></h3>
+    <p class="sa-course__text">Traduire une idée en visuels clairs, pour l’écran comme pour l’impression.</p>
+    <p class="sa-course__jobs"><b>Débouchés :</b> graphiste, infographiste, maquettiste print et digital.</p>
+  </li>
+  {% endif %}
+  {% if exclure != "Montage-video" %}
+  <li class="sa-course">
+    <div class="sa-course__media"><img src="https://i.postimg.cc/ryQ6zWQf/young-filmmaker-working-media-post-production-from-agency-office.jpg" alt="" loading="lazy" width="800" height="600" /></div>
+    <p class="sa-course__cat">Vidéo et postproduction</p>
+    <h3 class="sa-course__title"><a href="{{ u_video }}">Montage vidéo</a></h3>
+    <p class="sa-course__text">Transformer des rushes en vidéos abouties, prêtes pour chaque plateforme.</p>
+    <p class="sa-course__jobs"><b>Débouchés :</b> monteur vidéo, assistant de postproduction, vidéaste.</p>
+  </li>
+  {% endif %}
+  {% if exclure != "Archivage-numerique" %}
+  <li class="sa-course">
+    <div class="sa-course__media"><img src="https://i.postimg.cc/Ss08gMDR/man-woman-investigators-brainstorming-discussing-crime-investigation.jpg" alt="" loading="lazy" width="800" height="600" /></div>
+    <p class="sa-course__cat">Gestion documentaire</p>
+    <h3 class="sa-course__title"><a href="{{ u_archive }}">Archivage numérique</a></h3>
+    <p class="sa-course__text">Organiser, décrire et conserver les documents numériques dans le temps.</p>
+    <p class="sa-course__jobs"><b>Débouchés :</b> archiviste numérique, gestionnaire de documents électroniques.</p>
+  </li>
+  {% endif %}
+  {% if exclure != "Journalisme-web" %}
+  <li class="sa-course">
+    <div class="sa-course__media"><img src="https://i.postimg.cc/MTkP1XBt/smiley-man-holding-photo.jpg" alt="" loading="lazy" width="800" height="600" /></div>
+    <p class="sa-course__cat">Médias et information</p>
+    <h3 class="sa-course__title"><a href="{{ u_journal }}">Journalisme web</a></h3>
+    <p class="sa-course__text">Rechercher, vérifier et raconter l’information pour le web.</p>
+    <p class="sa-course__jobs"><b>Débouchés :</b> journaliste web, rédacteur numérique, reporter multimédia.</p>
+  </li>
+  {% endif %}
+</ul>

@@ -1,492 +1,291 @@
-{% load static %}
+{% extends "layouts/app_etudiant.html" %}
 {% comment %}
-  Vue : etudiant_profil — /etudiant/profil/
-  Variables envoyées par la vue :
-    etudiant          : l'étudiant connecté
-    candidatures      : ses candidatures
-    niveau_hors_liste : ancien niveau d'études absent de la liste (ajouté aux choix)
-  Formulaires (POST, champ action) : modifier_profil, changer_mot_de_passe, supprimer_compte.
+  Vue : views.etudiant_profil · URL : /etudiant/profil/ (name="etudiant_profil") · @etudiant_requis
+  Contexte :
+    etudiant          l'étudiant connecté
+    candidatures      ses candidatures
+    niveau_hors_liste ancien niveau d'études absent de la liste (ajouté aux choix)
+  POST (champ action) :
+    modifier_profil      : prenom, nom, telephone, telephone_region, niveau_etudes, photo (multipart)
+    changer_mot_de_passe : ancien_mot_de_passe, nouveau_mot_de_passe, confirmation_mot_de_passe
+    supprimer_compte     : confirmation_suppression (« SUPPRIMER »), mot_de_passe
+  L'e-mail est affiché mais désactivé : il n'est pas envoyé.
 {% endcomment %}
-<!doctype html>
-<html lang="fr">
-  <head>
-    <link rel="icon" type="image/x-icon" href="{% static 'images/favicon.ico' %}" />
-    <link rel="icon" type="image/png" sizes="48x48" href="{% static 'images/favicon-48x48.png' %}" />
-    <link rel="icon" type="image/png" sizes="192x192" href="{% static 'images/favicon-192x192.png' %}" />
-    <link rel="apple-touch-icon" sizes="180x180" href="{% static 'images/apple-touch-icon.png' %}" />
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Mon profil | SAREF Academy</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
-    <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-      rel="stylesheet"
-    />
-    <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
-      rel="stylesheet"
-    />
-    <link rel="stylesheet" href="{% static 'css/espace.css' %}" />
-    {% include "partials/phone_input_styles.html" %}
-  </head>
-  <body class="espace espace-etudiant">
-    <div class="app">
-      {% include 'partials/sidebar_apprenant.html' %}
-      <div class="app-col">
-        {% include 'partials/apprenant_topbar.html' %}
-        <main class="app-main">
-          <div class="page-head">
-            <div>
-              <span class="eyebrow-s">Mon compte</span>
-              <h1 class="page-title">Mon profil</h1>
-              <p class="page-sub">
-                Consultez et modifiez vos coordonnées, votre mot de passe et la
-                sécurité de votre compte.
-              </p>
-            </div>
-          </div>
-          <div
-            class="alert alert-info d-none"
-            id="profileNotice"
-            role="status"
-          ></div>
-          <div class="row g-4">
-                        <aside class="col-lg-4">
-              <section class="s-card overflow-hidden text-center mb-4">
-                <!-- Bannière / Couverture façon Facebook -->
-                <div class="profile-cover" style="height: 110px; background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 50%, #06b6d4 100%); position: relative;">
-                  <span style="position: absolute; top: 10px; right: 12px; background: rgba(0,0,0,0.25); color: #fff; font-size: 11px; padding: 3px 10px; border-radius: 20px; backdrop-filter: blur(4px);">
-                    <i class="bi bi-mortarboard me-1"></i> SAREF Academy
-                  </span>
-                </div>
+{% block title %}Mon profil{% endblock %}
+{% block meta %}<meta name="robots" content="noindex, nofollow" />{% endblock %}
+{% block styles %}{% include "partials/phone_input_styles.html" %}{% endblock %}
 
-                <div class="px-4 pb-4" style="margin-top: -48px;">
-                  <!-- Cercle Avatar Facebook avec bouton upload discret -->
-                  <div class="position-relative d-inline-block mb-3">
-                    <div id="profileAvatarContainer" class="avatar avatar-xl border border-4 border-white shadow-sm overflow-hidden p-0 mx-auto"
-                         style="width: 96px; height: 96px; border-radius: 50%; background: var(--blue-100); display: grid; place-items: center;">
-                      {% if etudiant.photo %}
-                      <img src="{{ etudiant.photo.url }}" alt="Photo de profil" id="profilePreview"
-                        style="width:100%; height:100%; object-fit:cover;">
-                      {% else %}
-                      <span id="profileInitials" style="font-size: 30px; font-weight: 700; color: var(--blue-800);">
-                        {{ etudiant.prenom|first|upper }}{{ etudiant.nom|first|upper }}
-                      </span>
-                      {% endif %}
-                    </div>
+{% block breadcrumb %}<li aria-current="page">Mon profil</li>{% endblock %}
 
-                    <!-- Bouton icône appareil photo (style Facebook) -->
-                    <label for="photoInput" id="photoTriggerBtn"
-                      class="position-absolute bottom-0 end-0 rounded-circle shadow-sm d-none align-items-center justify-content-center"
-                      style="width: 32px; height: 32px; background: #2563eb; color: #fff; cursor: pointer; border: 2px solid #fff; transition: transform 0.15s ease;"
-                      title="Changer la photo"
-                      onmouseover="this.style.transform='scale(1.1)'"
-                      onmouseout="this.style.transform='scale(1)'">
-                      <i class="bi bi-camera-fill" style="font-size: 14px;"></i>
-                    </label>
-                    <input type="file" id="photoInput" name="photo" form="profileForm"
-                      accept="image/jpeg,image/png,image/webp" class="d-none" />
-                  </div>
+{% block page_overline %}<p class="sa-overline">Mon compte</p>{% endblock %}
+{% block page_title %}Mon profil{% endblock %}
+{% block page_lead %}<p>Consultez et modifiez vos coordonnées, votre mot de passe et la sécurité de votre compte.</p>{% endblock %}
 
-                  <div id="photoError" class="small text-danger mb-2 d-none"></div>
-
-                  <h2 class="h5 fw-bold mb-1" id="profileDisplayName">
-                    {{ etudiant.prenom }} {{ etudiant.nom }}
-                  </h2>
-                  <p class="small text-secondary mb-2">Étudiant SAREF Academy</p>
-                  <span class="s-badge b-actif mb-3">Compte étudiant</span>
-
-                  <hr class="divider-s my-3" />
-
-                  <div class="info-row py-1">
-                    <span class="small text-secondary">Candidatures</span>
-                    <b class="small">{{ candidatures|length }}</b>
-                  </div>
-                  <div class="info-row py-1">
-                    <span class="small text-secondary">Membre depuis</span>
-                    <b class="small">{{ etudiant.date_inscription|date:"d/m/Y"|default:"—" }}</b>
-                  </div>
-                </div>
-              </section>
-            </aside>
-            <div class="col-lg-8">
-              <section class="s-card s-card-pad mb-4">
-                <div
-                  class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4"
-                >
-                  <div>
-                    <span class="eyebrow-s">Informations personnelles</span>
-                    <h2 class="s-card-title mt-1 mb-0">
-                      Coordonnées et études
-                    </h2>
-                  </div>
-                  <button
-                    class="btn-s btn-line-s"
-                    id="editProfile"
-                    type="button"
-                  >
-                    <i class="bi bi-pencil me-1"></i>
-                    Modifier mes informations
-                  </button>
-                </div>
-                <form id="profileForm" class="row g-3" method="post" action="{% url 'etudiant_profil' %}" enctype="multipart/form-data">
-                  {% csrf_token %}
-                  <input type="hidden" name="action" value="modifier_profil">
-                  <div class="col-md-6">
-                    <label class="s-label" for="firstName">Prénom</label>
-                    <input
-                      class="s-input profile-field"
-                      id="firstName"
-                      name="prenom"
-                      value="{{ etudiant.prenom }}"
-                      readonly
-                    />
-                  </div>
-                  <div class="col-md-6">
-                    <label class="s-label" for="lastName">Nom</label>
-                    <input
-                      class="s-input profile-field"
-                      id="lastName"
-                      name="nom"
-                      data-regle="personne"
-                      value="{{ etudiant.nom }}"
-                      readonly
-                    />
-                  </div>
-                  <div class="col-md-6">
-                    <label class="s-label" for="profileEmail">
-                      Adresse e-mail
-                    </label>
-                    <input
-                      class="s-input profile-field"
-                      id="profileEmail"
-                      name="email"
-                      type="email"
-                      value="{{ etudiant.email }}" disabled
-                      readonly
-                    />
-                  </div>
-                  <div class="col-md-6">
-                    <label class="s-label" for="profilePhone">
-                      Téléphone / WhatsApp
-                    </label>
-                    <input
-                      class="s-input profile-field"
-                      id="profilePhone"
-                      name="telephone"
-                      type="tel"
-                      placeholder="Votre numéro de téléphone"
-                      data-intl-phone
-                      data-phone-region-field="telephone_region"
-                      value="{{ etudiant.telephone }}"
-                      readonly
-                    />
-                    <input type="hidden" name="telephone_region" value="BJ" />
-                    <div class="invalid-feedback" data-phone-error hidden></div>
-                  </div>
-                  <div class="col-12">
-                    <label class="s-label" for="profileLevel">
-                      Niveau d’études
-                    </label>
-                    <select
-                      class="s-input form-select profile-field"
-                      id="profileLevel"
-                      name="niveau_etudes"
-                      disabled
-                    >
-                      <option value="" disabled {% if not etudiant.niveau_etudes or etudiant.niveau_etudes == "Non renseigné" %}selected{% endif %}>
-                        Non renseigné
-                      </option>
-                      {% if niveau_hors_liste %}
-                      <option value="{{ niveau_hors_liste }}" selected>{{ niveau_hors_liste }}</option>
-                      {% endif %}
-                      <option value="Baccalauréat" {% if etudiant.niveau_etudes == "Baccalauréat" or etudiant.niveau_etudes == "Bac" %}selected{% endif %}>Baccalauréat (Bac)</option>
-                      <option value="Bac +1" {% if etudiant.niveau_etudes == "Bac +1" %}selected{% endif %}>Bac +1</option>
-                      <option value="Bac +2 (BTS, DUT...)" {% if etudiant.niveau_etudes == "Bac +2" or etudiant.niveau_etudes == "Bac +2 (BTS, DUT...)" %}selected{% endif %}>Bac +2 (BTS, DUT, DEUG...)</option>
-                      <option value="Licence (Bac +3)" {% if etudiant.niveau_etudes == "Licence (Bac +3)" or etudiant.niveau_etudes == "Licence" or etudiant.niveau_etudes == "Bac +3" %}selected{% endif %}>Licence / Bachelor (Bac +3)</option>
-                      <option value="Master (Bac +5)" {% if etudiant.niveau_etudes == "Master (Bac +5)" or etudiant.niveau_etudes == "Master" or etudiant.niveau_etudes == "Bac +5" %}selected{% endif %}>Master / Diplôme d'ingénieur (Bac +5)</option>
-                      <option value="Doctorat (Bac +8)" {% if etudiant.niveau_etudes == "Doctorat (Bac +8)" or etudiant.niveau_etudes == "Doctorat" %}selected{% endif %}>Doctorat (Bac +8)</option>
-                      <option value="Autre" {% if etudiant.niveau_etudes == "Autre" %}selected{% endif %}>Autre</option>
-                    </select>
-                  </div>
-                  <div class="col-12 d-none" id="profileActions">
-                    <div class="d-flex justify-content-end gap-2">
-                      <button
-                        class="btn-s btn-line-s"
-                        type="button"
-                        id="cancelProfile"
-                      >
-                        Annuler
-                      </button>
-                      <button class="btn-s btn-primary-s" type="submit">
-                        <i class="bi bi-check2 me-1"></i>
-                        Enregistrer les modifications
-                      </button>
-                    </div>
-                  </div>
-                </form>
-              </section>
-              <section class="s-card s-card-pad mb-4">
-                <span class="eyebrow-s">Sécurité</span>
-                <h2 class="s-card-title mt-1 mb-3">Mot de passe</h2>
-                <form id="passwordForm" class="row g-3" method="post" action="{% url 'etudiant_profil' %}">
-                  {% csrf_token %}
-                  <input type="hidden" name="action" value="changer_mot_de_passe">
-                  <div class="col-12">
-                    <label class="s-label" for="currentPassword">
-                      Mot de passe actuel
-                    </label>
-                    <input
-                      class="s-input"
-                      id="currentPassword" name="ancien_mot_de_passe"
-                      type="password"
-                      autocomplete="current-password"
-                      placeholder="Saisissez votre mot de passe actuel"
-                      required
-                    />
-                  </div>
-                  <div class="col-md-6">
-                    <label class="s-label" for="newPassword">
-                      Nouveau mot de passe
-                    </label>
-                    <input
-                      class="s-input"
-                      id="newPassword" name="nouveau_mot_de_passe"
-                      type="password"
-                      autocomplete="new-password"
-                      placeholder="8 caractères, une lettre et un chiffre"
-                      minlength="8"
-                      required
-                    />
-                  </div>
-                  <div class="col-md-6">
-                    <label class="s-label" for="confirmPassword">
-                      Confirmer le nouveau mot de passe
-                    </label>
-                    <input
-                      class="s-input"
-                      id="confirmPassword" name="confirmation_mot_de_passe"
-                      type="password"
-                      autocomplete="new-password"
-                      placeholder="Répétez le nouveau mot de passe"
-                      minlength="8"
-                      required
-                    />
-                  </div>
-                  <div class="col-12 d-flex justify-content-end">
-                    <button class="btn-s btn-primary-s" type="submit">
-                      <i class="bi bi-shield-lock me-1"></i>
-                      Mettre à jour le mot de passe
-                    </button>
-                  </div>
-                </form>
-              </section>
-              <section class="s-card s-card-pad border-danger-subtle">
-                <span class="eyebrow-s text-danger">Zone sensible</span>
-                <h2 class="s-card-title mt-1">Supprimer mon compte</h2>
-                <p class="small text-secondary">
-                  Cette décision est définitive : vous perdrez l’accès à vos
-                  cours, résultats et attestations, sans pouvoir récupérer votre
-                  compte. SAREF Academy conservera votre
-                  dossier (coordonnées, photo, CV, candidatures, paiements,
-                  résultats et progression) pour son suivi administratif.
-                </p>
-                <button
-                  class="btn-s btn-outline-danger-s"
-                  type="button"
-                  data-bs-toggle="modal"
-                  data-bs-target="#deleteAccountModal"
-                >
-                  <i class="bi bi-trash3 me-1"></i>
-                  Supprimer mon compte
-                </button>
-              </section>
-            </div>
-          </div>
-        </main>
+{% block content %}
+<div class="row g-3">
+  {# Carte d'identité ------------------------------------------------------- #}
+  <aside class="col-lg-4" aria-label="Résumé du compte">
+    <section class="sa-card">
+      <div class="sa-avatar-edit">
+        <span class="sa-avatar sa-avatar--xl" id="profileAvatarContainer">
+          {% if etudiant.photo %}
+          <img src="{{ etudiant.photo.url }}" alt="Photo de profil" id="profilePreview" />
+          {% else %}
+          <span id="profileInitials">{{ etudiant.prenom|first|upper }}{{ etudiant.nom|first|upper }}</span>
+          {% endif %}
+        </span>
+        <input class="sa-visually-hidden" type="file" id="photoInput" name="photo" form="profileForm" accept="image/jpeg,image/png,image/webp" aria-describedby="photoError" />
+        <label class="sa-avatar-edit__btn" for="photoInput" id="photoTriggerBtn" title="Changer la photo" hidden>
+          <i class="bi bi-camera-fill" aria-hidden="true"></i><span class="sa-visually-hidden">Changer la photo</span>
+        </label>
       </div>
-    </div>
-    <div
-      class="modal fade"
-      id="deleteAccountModal"
-      tabindex="-1"
-      aria-labelledby="deleteAccountTitle"
-      aria-hidden="true"
-    >
-      <div class="modal-dialog modal-dialog-centered">
-        <form class="modal-content border-0 rounded-4" method="post" action="{% url 'etudiant_profil' %}">
-          {% csrf_token %}
-          <input type="hidden" name="action" value="supprimer_compte" />
-          <div class="modal-header border-0">
-            <h2
-              class="modal-title fs-5 fw-bold text-danger"
-              id="deleteAccountTitle"
-            >
-              <i class="bi bi-exclamation-triangle me-2"></i>
-              Confirmer la suppression
-            </h2>
-            <button
-              type="button"
-              class="btn-close"
-              data-bs-dismiss="modal"
-              aria-label="Fermer"
-            ></button>
-          </div>
-          <div class="modal-body">
-            <p>
-              <b>Cette décision est définitive : votre compte ne pourra pas être
-              récupéré.</b> Si vous revenez avec la même adresse e-mail, vous
-              repartirez de zéro avec un nouveau compte. Téléchargez d’abord vos
-              attestations. Votre dossier sera conservé par SAREF Academy pour
-              son suivi administratif.
-            </p>
-            <label class="s-label" for="deleteConfirmation">
-              Saisissez
-              <b>SUPPRIMER</b>
-              pour confirmer
-            </label>
-            <input class="s-input" id="deleteConfirmation" name="confirmation_suppression" autocomplete="off" required />
-            <label class="s-label mt-3" for="deletePassword">Mot de passe actuel</label>
-            <input class="s-input" id="deletePassword" name="mot_de_passe" type="password" autocomplete="current-password" required />
-          </div>
-          <div class="modal-footer border-0">
-            <button
-              type="button"
-              class="btn-s btn-line-s"
-              data-bs-dismiss="modal"
-            >
-              Annuler
-            </button>
-            <button
-              type="submit"
-              class="btn-s btn-outline-danger-s"
-              id="confirmDelete"
-              disabled
-            >
-              Confirmer la suppression
-            </button>
-          </div>
-        </form>
+      <p class="sa-error" id="photoError" hidden></p>
+
+      <div>
+        <h2 class="sa-card__title" id="profileDisplayName">{{ etudiant.prenom }} {{ etudiant.nom }}</h2>
+        <p class="sa-caption">Étudiant SAREF Academy</p>
       </div>
-    </div>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="{% static 'js/espace.js' %}" defer></script>
-    {% include "partials/phone_input_scripts.html" %}
-            <script>
-      (function () {
-        var form = document.getElementById("profileForm"),
-          fields = form.querySelectorAll(".profile-field"),
-          actions = document.getElementById("profileActions"),
-          edit = document.getElementById("editProfile"),
-          photoTrigger = document.getElementById("photoTriggerBtn"),
-          photoInput = document.getElementById("photoInput"),
-          photoError = document.getElementById("photoError");
+      <dl class="sa-details">
+        <div><dt>Candidatures</dt><dd>{{ candidatures|length }}</dd></div>
+        <div><dt>Membre depuis</dt><dd>{{ etudiant.date_inscription|date:"d/m/Y"|default:"—" }}</dd></div>
+      </dl>
+    </section>
+  </aside>
 
-        var TYPES_AUTORISES = ["image/jpeg", "image/png", "image/webp"];
-        var TAILLE_MAX = 2 * 1024 * 1024; // 2 Mo
+  <div class="col-lg-8 sa-stack">
+    {# Coordonnées ---------------------------------------------------------- #}
+    <section class="sa-card" aria-labelledby="titre-coordonnees">
+      <div class="sa-card__head">
+        <h2 class="sa-card__title" id="titre-coordonnees">Coordonnées et études</h2>
+        <button class="sa-btn sa-btn--secondary sa-btn--sm" id="editProfile" type="button"><i class="bi bi-pencil" aria-hidden="true"></i>Modifier mes informations</button>
+      </div>
+      <form id="profileForm" method="post" action="{% url 'etudiant_profil' %}" enctype="multipart/form-data">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="modifier_profil" />
+        <div class="sa-field-row">
+          <div class="sa-field">
+            <label class="sa-label" for="firstName">Prénom</label>
+            <input class="sa-input profile-field" id="firstName" name="prenom" autocomplete="given-name" value="{{ etudiant.prenom }}" aria-describedby="firstName-error" readonly />
+            <p class="sa-error" id="firstName-error" hidden></p>
+          </div>
+          <div class="sa-field">
+            <label class="sa-label" for="lastName">Nom</label>
+            <input class="sa-input profile-field" id="lastName" name="nom" autocomplete="family-name" data-regle="personne" value="{{ etudiant.nom }}" aria-describedby="lastName-error" readonly />
+            <p class="sa-error" id="lastName-error" hidden></p>
+          </div>
+        </div>
+        <div class="sa-field-row">
+          <div class="sa-field">
+            <label class="sa-label" for="profileEmail">Adresse e-mail</label>
+            <input class="sa-input" id="profileEmail" type="email" value="{{ etudiant.email }}" aria-describedby="profileEmail-aide" disabled />
+            <p class="sa-help" id="profileEmail-aide">L’adresse e-mail ne peut pas être modifiée ici.</p>
+          </div>
+          <div class="sa-field">
+            <label class="sa-label" for="profilePhone">Téléphone / WhatsApp</label>
+            <input class="sa-input profile-field" id="profilePhone" name="telephone" type="tel" autocomplete="tel" placeholder="Votre numéro de téléphone" data-intl-phone data-phone-region-field="telephone_region" value="{{ etudiant.telephone }}" readonly />
+            <input type="hidden" name="telephone_region" value="BJ" />
+            <p class="sa-error" data-phone-error hidden></p>
+          </div>
+        </div>
+        <div class="sa-field">
+          <label class="sa-label" for="profileLevel">Niveau d’études</label>
+          <select class="sa-select profile-field" id="profileLevel" name="niveau_etudes" disabled>
+            <option value="" disabled {% if not etudiant.niveau_etudes or etudiant.niveau_etudes == "Non renseigné" %}selected{% endif %}>Non renseigné</option>
+            {% if niveau_hors_liste %}
+            <option value="{{ niveau_hors_liste }}" selected>{{ niveau_hors_liste }}</option>
+            {% endif %}
+            <option value="Baccalauréat" {% if etudiant.niveau_etudes == "Baccalauréat" or etudiant.niveau_etudes == "Bac" %}selected{% endif %}>Baccalauréat (Bac)</option>
+            <option value="Bac +1" {% if etudiant.niveau_etudes == "Bac +1" %}selected{% endif %}>Bac +1</option>
+            <option value="Bac +2 (BTS, DUT...)" {% if etudiant.niveau_etudes == "Bac +2" or etudiant.niveau_etudes == "Bac +2 (BTS, DUT...)" %}selected{% endif %}>Bac +2 (BTS, DUT, DEUG...)</option>
+            <option value="Licence (Bac +3)" {% if etudiant.niveau_etudes == "Licence (Bac +3)" or etudiant.niveau_etudes == "Licence" or etudiant.niveau_etudes == "Bac +3" %}selected{% endif %}>Licence / Bachelor (Bac +3)</option>
+            <option value="Master (Bac +5)" {% if etudiant.niveau_etudes == "Master (Bac +5)" or etudiant.niveau_etudes == "Master" or etudiant.niveau_etudes == "Bac +5" %}selected{% endif %}>Master / Diplôme d'ingénieur (Bac +5)</option>
+            <option value="Doctorat (Bac +8)" {% if etudiant.niveau_etudes == "Doctorat (Bac +8)" or etudiant.niveau_etudes == "Doctorat" %}selected{% endif %}>Doctorat (Bac +8)</option>
+            <option value="Autre" {% if etudiant.niveau_etudes == "Autre" %}selected{% endif %}>Autre</option>
+          </select>
+        </div>
+        <div class="sa-card__actions" id="profileActions" hidden>
+          <button class="sa-btn sa-btn--secondary" type="button" id="cancelProfile">Annuler</button>
+          <button class="sa-btn" type="submit"><i class="bi bi-check2" aria-hidden="true"></i>Enregistrer les modifications</button>
+        </div>
+      </form>
+    </section>
 
-        function setEditing(value) {
-          fields.forEach(function (field) {
-            if (field.tagName === "SELECT") {
-              field.disabled = !value;
-            } else {
-              field.readOnly = !value;
-            }
-          });
-          actions.classList.toggle("d-none", !value);
-          edit.classList.toggle("d-none", value);
-          if (photoTrigger) {
-            photoTrigger.classList.toggle("d-none", !value);
-            photoTrigger.classList.toggle("d-flex", value);
-          }
-          if (value) fields[0].focus();
+    {# Mot de passe --------------------------------------------------------- #}
+    <section class="sa-card" aria-labelledby="titre-mdp">
+      <h2 class="sa-card__title" id="titre-mdp">Mot de passe</h2>
+      <form id="passwordForm" method="post" action="{% url 'etudiant_profil' %}">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="changer_mot_de_passe" />
+        <div class="sa-field">
+          <label class="sa-label" for="currentPassword">Mot de passe actuel</label>
+          <div class="sa-input-group">
+            <input class="sa-input" id="currentPassword" name="ancien_mot_de_passe" type="password" autocomplete="current-password" aria-describedby="currentPassword-error" required />
+            <button class="sa-input-group__action" type="button" data-toggle-password="#currentPassword" aria-label="Afficher le mot de passe"><i class="bi bi-eye" aria-hidden="true"></i></button>
+          </div>
+          <p class="sa-error" id="currentPassword-error" hidden></p>
+        </div>
+        <div class="sa-field-row">
+          <div class="sa-field">
+            <label class="sa-label" for="newPassword">Nouveau mot de passe</label>
+            <input class="sa-input" id="newPassword" name="nouveau_mot_de_passe" type="password" autocomplete="new-password" minlength="8" aria-describedby="newPassword-aide newPassword-error" required />
+            <p class="sa-help" id="newPassword-aide">8 caractères minimum, avec une lettre et un chiffre.</p>
+            <p class="sa-error" id="newPassword-error" hidden></p>
+          </div>
+          <div class="sa-field">
+            <label class="sa-label" for="confirmPassword">Confirmer le nouveau mot de passe</label>
+            <input class="sa-input" id="confirmPassword" name="confirmation_mot_de_passe" type="password" autocomplete="new-password" minlength="8" aria-describedby="confirmPassword-error" required />
+            <p class="sa-error" id="confirmPassword-error" hidden></p>
+          </div>
+        </div>
+        <div class="sa-card__actions">
+          <button class="sa-btn sa-btn--secondary" type="submit"><i class="bi bi-shield-lock" aria-hidden="true"></i>Mettre à jour le mot de passe</button>
+        </div>
+      </form>
+    </section>
+
+    {# Zone sensible -------------------------------------------------------- #}
+    <section class="sa-card" aria-labelledby="titre-suppression">
+      <h2 class="sa-card__title" id="titre-suppression">Supprimer mon compte</h2>
+      <p class="sa-small sa-text-secondary">Cette décision est définitive : vous perdrez l’accès à vos cours, résultats et attestations, sans pouvoir récupérer votre compte. SAREF Academy conservera votre dossier (coordonnées, photo, CV, candidatures, paiements, résultats et progression) pour son suivi administratif.</p>
+      <div>
+        <button class="sa-btn sa-btn--danger-soft" type="button" data-bs-toggle="modal" data-bs-target="#deleteAccountModal"><i class="bi bi-trash3" aria-hidden="true"></i>Supprimer mon compte</button>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="modal fade" id="deleteAccountModal" tabindex="-1" aria-labelledby="deleteAccountTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content" method="post" action="{% url 'etudiant_profil' %}">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="supprimer_compte" />
+      <div class="modal-header">
+        <h2 class="modal-title sa-card__title" id="deleteAccountTitle">Confirmer la suppression</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+      </div>
+      <div class="modal-body">
+        <div class="sa-alert sa-alert--danger">
+          <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+          <p><b>Cette décision est définitive : votre compte ne pourra pas être récupéré.</b> Si vous revenez avec la même adresse e-mail, vous repartirez de zéro avec un nouveau compte. Téléchargez d’abord vos attestations. Votre dossier sera conservé par SAREF Academy pour son suivi administratif.</p>
+        </div>
+        <div class="sa-field">
+          <label class="sa-label" for="deleteConfirmation">Saisissez <b>SUPPRIMER</b> pour confirmer</label>
+          <input class="sa-input" id="deleteConfirmation" name="confirmation_suppression" autocomplete="off" required />
+        </div>
+        <div class="sa-field">
+          <label class="sa-label" for="deletePassword">Mot de passe actuel</label>
+          <input class="sa-input" id="deletePassword" name="mot_de_passe" type="password" autocomplete="current-password" required />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="sa-btn sa-btn--secondary" data-bs-dismiss="modal">Annuler</button>
+        <button type="submit" class="sa-btn sa-btn--danger" id="confirmDelete" disabled>Confirmer la suppression</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% include "partials/phone_input_scripts.html" %}
+<script>
+  (function () {
+    var form = document.getElementById("profileForm"),
+      fields = form.querySelectorAll(".profile-field"),
+      actions = document.getElementById("profileActions"),
+      edit = document.getElementById("editProfile"),
+      photoTrigger = document.getElementById("photoTriggerBtn"),
+      photoInput = document.getElementById("photoInput"),
+      photoError = document.getElementById("photoError");
+
+    var TYPES_AUTORISES = ["image/jpeg", "image/png", "image/webp"];
+    var TAILLE_MAX = 2 * 1024 * 1024; // 2 Mo
+
+    function afficherErreurPhoto(message) {
+      photoInput.setCustomValidity(message);
+      photoError.textContent = message;
+      photoError.hidden = !message;
+    }
+
+    function setEditing(value) {
+      fields.forEach(function (field) {
+        if (field.tagName === "SELECT") {
+          field.disabled = !value;
+        } else {
+          field.readOnly = !value;
         }
+      });
+      actions.hidden = !value;
+      edit.hidden = value;
+      photoTrigger.hidden = !value;
+      if (value) fields[0].focus();
+    }
 
-        edit.addEventListener("click", function () { setEditing(true); });
+    edit.addEventListener("click", function () { setEditing(true); });
 
-        document.getElementById("cancelProfile").addEventListener("click", function () {
-          form.reset();
-          setEditing(false);
-          if (photoError) { photoError.textContent = ""; photoError.classList.add("d-none"); }
-        });
+    document.getElementById("cancelProfile").addEventListener("click", function () {
+      form.reset();
+      photoInput.value = "";
+      afficherErreurPhoto("");
+      setEditing(false);
+      edit.focus();
+    });
 
-        // Validation photo : type + taille + prévisualisation temps réel
-        if (photoInput) {
-          photoInput.addEventListener("change", function () {
-            var file = photoInput.files[0];
-            if (photoError) {
-              photoError.textContent = "";
-              photoError.classList.add("d-none");
-            }
-            photoInput.setCustomValidity("");
-            if (!file) return;
-
-            if (!TYPES_AUTORISES.includes(file.type)) {
-              photoInput.setCustomValidity("Format non accepté. Choisissez un fichier JPG, PNG, WEBP ou GIF.");
-              return;
-            }
-            if (file.size > TAILLE_MAX) {
-              photoInput.setCustomValidity("Ce fichier dépasse la taille maximale autorisée de 2 Mo.");
-              return;
-            }
-
-            // Aperçu dynamique
-            var reader = new FileReader();
-            reader.onload = function (e) {
-              var container = document.getElementById("profileAvatarContainer");
-              var preview = document.getElementById("profilePreview");
-              if (preview) {
-                preview.src = e.target.result;
-              } else if (container) {
-                container.innerHTML = '<img src="' + e.target.result + '" alt="Aperçu" id="profilePreview" style="width:100%; height:100%; object-fit:cover;">';
-              }
-            };
-            reader.readAsDataURL(file);
-          });
+    // Photo : type, taille, puis aperçu immédiat.
+    photoInput.addEventListener("change", function () {
+      var file = photoInput.files[0];
+      afficherErreurPhoto("");
+      if (!file) return;
+      if (TYPES_AUTORISES.indexOf(file.type) === -1) {
+        afficherErreurPhoto("Format non accepté. Choisissez un fichier JPG, PNG ou WEBP.");
+        return;
+      }
+      if (file.size > TAILLE_MAX) {
+        afficherErreurPhoto("Ce fichier dépasse la taille maximale autorisée de 2 Mo.");
+        return;
+      }
+      var reader = new FileReader();
+      reader.onload = function (e) {
+        var container = document.getElementById("profileAvatarContainer");
+        var preview = document.getElementById("profilePreview");
+        if (preview) {
+          preview.src = e.target.result;
+        } else {
+          var img = document.createElement("img");
+          img.src = e.target.result;
+          img.alt = "Aperçu de la nouvelle photo";
+          img.id = "profilePreview";
+          container.replaceChildren(img);
         }
+      };
+      reader.readAsDataURL(file);
+    });
 
-        // Sécurité formulaire avant soumission
-        form.addEventListener("submit", function (event) {
-          fields.forEach(function (field) {
-            field.disabled = false;
-          });
-          if (photoInput && photoInput.files[0]) {
-            var file = photoInput.files[0];
-            if (!TYPES_AUTORISES.includes(file.type) || file.size > TAILLE_MAX) {
-              event.preventDefault();
-              return;
-            }
-          }
-        });
+    // Avant l'envoi : le niveau d'études doit être envoyé, la photo valide.
+    form.addEventListener("submit", function (event) {
+      fields.forEach(function (field) { field.disabled = false; });
+      var file = photoInput.files[0];
+      if (file && (TYPES_AUTORISES.indexOf(file.type) === -1 || file.size > TAILLE_MAX)) {
+        event.preventDefault();
+        photoError.hidden = false;
+      }
+    });
 
-        // Validation mot de passe
-        var pwdForm = document.getElementById("passwordForm");
-        if (pwdForm) {
-          var a = document.getElementById("newPassword"),
-            b = document.getElementById("confirmPassword");
-          function verifierCorrespondance() {
-            b.setCustomValidity(b.value && a.value !== b.value ? "Les deux nouveaux mots de passe ne correspondent pas." : "");
-          }
-          [a, b].forEach(function (field) { field.addEventListener("input", verifierCorrespondance); });
-          pwdForm.addEventListener("submit", function (event) {
-            verifierCorrespondance();
-          });
-        }
+    // Mot de passe : les deux saisies doivent correspondre.
+    var a = document.getElementById("newPassword"),
+      b = document.getElementById("confirmPassword");
+    function verifierCorrespondance() {
+      b.setCustomValidity(b.value && a.value !== b.value ? "Les deux nouveaux mots de passe ne correspondent pas." : "");
+    }
+    [a, b].forEach(function (field) { field.addEventListener("input", verifierCorrespondance); });
+    document.getElementById("passwordForm").addEventListener("submit", verifierCorrespondance);
 
-        var deleteInput = document.getElementById("deleteConfirmation"),
-          deleteButton = document.getElementById("confirmDelete");
-        if (deleteInput && deleteButton) {
-          deleteInput.addEventListener("input", function () {
-            deleteButton.disabled = deleteInput.value.trim() !== "SUPPRIMER";
-          });
-        }
-      })();
-    </script>
-    <script></script>
-      {% include "partials/form_validation_scripts.html" %}
-</body>
-</html>
+    // Suppression : le bouton s'active quand « SUPPRIMER » est saisi.
+    var deleteInput = document.getElementById("deleteConfirmation"),
+      deleteButton = document.getElementById("confirmDelete");
+    deleteInput.addEventListener("input", function () {
+      deleteButton.disabled = deleteInput.value.trim() !== "SUPPRIMER";
+    });
+  })();
+</script>
+{% endblock %}

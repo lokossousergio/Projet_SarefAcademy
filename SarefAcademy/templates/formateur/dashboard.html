@@ -1,176 +1,95 @@
-{% load static %}
+{% extends "layouts/app_formateur.html" %}
 {% comment %}
-  Vue : formateur_dashboard — /formateur/
-  Variables envoyées par la vue :
-    formateur     : le formateur connecté
-    formations    : ses formations (avec leurs modules)
-    nb_formations : leur nombre
+  Vue : views.formateur_dashboard · URL : /formateur/ (name="formateur_dashboard") · @formateur_requis
+  Contexte :
+    formateur     le formateur connecté (prenom, nom, email, telephone)
+    formations    ses formations (avec leurs modules)
+    nb_formations leur nombre
+    vague_courante, graph_progression, graph_effectifs : graphiques (vague en cours)
+  POST : aucun.
 {% endcomment %}
-<!doctype html>
-<html lang="fr">
-  <head>
-    <link rel="icon" type="image/x-icon" href="{% static 'images/favicon.ico' %}" />
-    <link rel="icon" type="image/png" sizes="48x48" href="{% static 'images/favicon-48x48.png' %}" />
-    <link rel="icon" type="image/png" sizes="192x192" href="{% static 'images/favicon-192x192.png' %}" />
-    <link rel="apple-touch-icon" sizes="180x180" href="{% static 'images/apple-touch-icon.png' %}" />
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Tableau de bord formateur | SAREF Academy</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
-    <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-      rel="stylesheet"
-    />
-    <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
-      rel="stylesheet"
-    />
-    <link rel="stylesheet" href="{% static 'css/espace.css' %}" />
-  </head>
-  <body class="espace espace-formateur">
-    {% include "partials/feedback_modal.html" %}
-    <div class="app">
-      {% include 'partials/sidebar_formateur.html' %}
-      <div class="app-col">
-        {% include 'partials/formateur_topbar.html' %}
-        <main class="app-main">
-          <section class="hero mb-4">
-            <div class="row align-items-center g-3">
-              <div class="col-lg-8">
-                <span class="hero-chip">
-                  <i class="bi bi-person-badge"></i>
-                  Espace pédagogique formateur
-                </span>
-                <h2 class="fs-3 fw-bold text-white mt-3">
-                  Bienvenue, {{ formateur.prenom }} {{ formateur.nom }}
-                </h2>
-                <p class="text-white-50 mb-3">
-                  Pilotez vos formations assignées, gérez les modules, publiez vos chapitres et suivez vos étudiants.
-                </p>
-                <div class="d-flex flex-wrap gap-3 small text-white-50">
-                  <span>
-                    <i class="bi bi-envelope me-1"></i>
-                    {{ formateur.email }}
-                  </span>
-                  <span>
-                    <i class="bi bi-telephone me-1"></i>
-                    {{ formateur.telephone }}
-                  </span>
-                </div>
-              </div>
-              <div class="col-lg-4 d-flex justify-content-lg-end">
-                <div
-                  class="text-center text-white p-3 rounded-4"
-                  style="background: rgba(255, 255, 255, 0.12); min-width: 160px;"
-                >
-                  <div class="fs-2 fw-bold">
-                    {{ nb_formations }}
-                  </div>
-                  <div class="small opacity-75">Formation{{ nb_formations|pluralize }} assignée{{ nb_formations|pluralize }}</div>
-                </div>
-              </div>
-            </div>
-          </section>
+{% block title %}Tableau de bord formateur{% endblock %}
+{% block meta %}<meta name="robots" content="noindex, nofollow" />{% endblock %}
 
-          <div class="row g-4">
-            <div class="col-xl-8">
-              <section class="s-card overflow-hidden">
-                <div
-                  class="s-card-head px-4 py-3 border-bottom d-flex justify-content-between align-items-center"
-                >
-                  <h2 class="s-card-title mb-0">Mes formations et modules</h2>
-                  <a class="link-s" href="{% url 'formateur_formations' %}">
-                    Toutes mes formations →
-                  </a>
-                </div>
-                <div class="table-responsive">
-                  <table class="s-table s-table-stack">
-                    <thead>
-                      <tr>
-                        <th>Formation</th>
-                        <th>Modules</th>
-                        <th>Statut</th>
-                        <th class="text-end">Action</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {% for f in formations %}
-                      <tr>
-                        <td>
-                          <b>{{ f.nom }}</b>
-                          <small class="text-secondary d-block">{{ f.duree }} mois · {{ f.prix|floatformat:"0g" }} FCFA</small>
-                        </td>
-                        <td data-label="Modules">
-                          <span class="badge bg-light text-dark border">
-                            {{ f.modules.count }} module{{ f.modules.count|pluralize }}
-                          </span>
-                        </td>
-                        <td data-label="Statut">
-                          <span class="s-badge {% if f.statut == 'active' %}b-actif{% elif f.statut == 'brouillon' %}b-brouillon{% else %}b-archive{% endif %}">
-                            {{ f.get_statut_display }}
-                          </span>
-                        </td>
-                        <td class="text-end" data-label="">
-                          <a
-                            class="btn-s btn-primary-s btn-sm-s"
-                            href="{% url 'formateur_formation_detail' f.pk %}"
-                          >
-                            Gérer le cours
-                            <i class="bi bi-arrow-right ms-1"></i>
-                          </a>
-                        </td>
-                      </tr>
-                      {% empty %}
-                      <tr>
-                        <td colspan="4" class="text-center py-4 text-secondary">
-                          <i class="bi bi-mortarboard fs-2 d-block mb-2 text-muted"></i>
-                          Aucune formation ne vous est assignée pour le moment. Contactez l’administration si vous en attendez une.
-                        </td>
-                      </tr>
-                      {% endfor %}
-                    </tbody>
-                  </table>
-                </div>
-              </section>
-            </div>
+{% block breadcrumb %}<li aria-current="page">Tableau de bord</li>{% endblock %}
 
-            <aside class="col-xl-4">
-              <section class="s-card s-card-pad">
-                <span class="eyebrow-s">Navigation</span>
-                <h2 class="s-card-title mt-1 mb-3">Raccourcis</h2>
-                <div class="d-grid gap-2">
-                  <a
-                    class="btn-s btn-soft-s justify-content-between"
-                    href="{% url 'formateur_formations' %}"
-                  >
-                    <span>
-                      <i class="bi bi-mortarboard me-2"></i>
-                      Gérer mes formations
-                    </span>
-                    <i class="bi bi-arrow-right"></i>
-                  </a>
-                  <a
-                    class="btn-s btn-soft-s justify-content-between"
-                    href="{% url 'formateur_etudiants' %}"
-                  >
-                    <span>
-                      <i class="bi bi-people me-2"></i>
-                      Suivre mes étudiants
-                    </span>
-                    <i class="bi bi-arrow-right"></i>
-                  </a>
-                </div>
-              </section>
-            </aside>
-          </div>
-        </main>
+{% block page_overline %}<p class="sa-overline">Espace pédagogique</p>{% endblock %}
+{% block page_title %}Bienvenue, {{ formateur.prenom }} {{ formateur.nom }}{% endblock %}
+{% block page_lead %}<p>Pilotez vos formations assignées, gérez les modules, publiez vos chapitres et suivez vos étudiants.</p>{% endblock %}
+{% block page_actions %}
+<a class="sa-btn sa-btn--secondary" href="{% url 'formateur_etudiants' %}"><i class="bi bi-people" aria-hidden="true"></i>Mes étudiants</a>
+{% endblock %}
+
+{% block content %}
+{# Graphiques : étudiants de la vague en cours dans mes formations #}
+{% if vague_courante %}
+<div class="row g-3 mb-3">
+  <div class="col-lg-6">
+    {% include "partials/app/graphique.html" with titre="Progression moyenne par formation" sous_titre=vague_courante.nom|add:" · modules terminés" type="barres" points=graph_progression unite="%" vide="Aucun étudiant inscrit dans vos formations pour cette vague." %}
+  </div>
+  <div class="col-lg-6">
+    {% include "partials/app/graphique.html" with titre="Étudiants inscrits par formation" sous_titre=vague_courante.nom type="barres" points=graph_effectifs vide="Aucun étudiant inscrit dans vos formations pour cette vague." %}
+  </div>
+</div>
+{% endif %}
+<div class="row g-3">
+  <div class="col-xl-8 sa-stack-sm">
+    <div class="sa-card__head">
+      <h2 class="sa-card__title">Mes formations et modules</h2>
+      <a class="sa-btn sa-btn--ghost" href="{% url 'formateur_formations' %}">Toutes mes formations <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+    </div>
+    {% if formations %}
+    <div class="sa-table-wrap">
+      <table class="sa-table">
+        <thead>
+          <tr>
+            <th scope="col">Formation</th>
+            <th scope="col">Modules</th>
+            <th scope="col">Statut</th>
+            <th scope="col" class="sa-num"><span class="sa-visually-hidden">Action</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for f in formations %}
+          <tr>
+            <td>
+              <span class="sa-list__title">{{ f.nom }}</span>
+              <span class="sa-caption d-block">{{ f.duree }} mois · {{ f.prix|floatformat:"0g" }} FCFA</span>
+            </td>
+            <td>{{ f.modules.count }} module{{ f.modules.count|pluralize }}</td>
+            <td>{% include "partials/app/badge_formation.html" with formation=f %}</td>
+            <td class="sa-num">
+              <a class="sa-btn sa-btn--secondary sa-btn--sm" href="{% url 'formateur_formation_detail' f.pk %}">Gérer le cours<span class="sa-visually-hidden"> {{ f.nom }}</span></a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="sa-card">
+      <div class="sa-empty">
+        <span class="sa-empty__icon" aria-hidden="true"><i class="bi bi-mortarboard"></i></span>
+        <p class="sa-empty__title">Aucune formation assignée</p>
+        <p class="sa-empty__text">Aucune formation ne vous est assignée pour le moment. Contactez l’administration si vous en attendez une.</p>
       </div>
     </div>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="{% static 'js/espace.js' %}" defer></script>
-  </body>
-</html>
+    {% endif %}
+  </div>
+
+  <aside class="col-xl-4 sa-stack" aria-label="Résumé et raccourcis">
+    <div class="sa-stat">
+      <span class="sa-stat__label">Formation{{ nb_formations|pluralize }} assignée{{ nb_formations|pluralize }}</span>
+      <span class="sa-stat__value">{{ nb_formations }}</span>
+      <span class="sa-stat__meta">{{ formateur.email }}{% if formateur.telephone %} · {{ formateur.telephone }}{% endif %}</span>
+    </div>
+    <section class="sa-card" aria-labelledby="titre-raccourcis">
+      <h2 class="sa-card__title" id="titre-raccourcis">Raccourcis</h2>
+      <ul class="sa-list sa-list--links">
+        <li class="sa-list__item"><a class="sa-list__link" href="{% url 'formateur_formations' %}"><i class="bi bi-mortarboard" aria-hidden="true"></i>Gérer mes formations<i class="bi bi-arrow-right" aria-hidden="true"></i></a></li>
+        <li class="sa-list__item"><a class="sa-list__link" href="{% url 'formateur_etudiants' %}"><i class="bi bi-people" aria-hidden="true"></i>Suivre mes étudiants<i class="bi bi-arrow-right" aria-hidden="true"></i></a></li>
+      </ul>
+    </section>
+  </aside>
+</div>
+{% endblock %}

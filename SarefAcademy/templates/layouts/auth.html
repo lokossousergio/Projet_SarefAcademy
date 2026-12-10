@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% load static %}
+{% comment %}
+  Layout des pages d'authentification : panneau de marque + formulaire.
+  Utilisé par : Espace_etudiants/connexion.html, inscription.html.
+
+  Blocs : ceux de base.html, plus
+    auth_overline   petit titre du panneau de marque
+    auth_title      grand titre du panneau
+    auth_lead       phrase sous le titre
+    auth_points     <li> d'arguments (affichés sur grand écran) — défaut : promesse de la charte
+    panel_class     classe en plus sur le panneau (ex. sa-auth__panel--wide)
+    content         formulaire et liens (colonne de droite)
+{% endcomment %}
+
+{% block layout_styles %}
+  <link rel="stylesheet" href="{% static 'ds/layouts/auth.css' %}" />
+{% endblock %}
+
+{% block body_class %}sa-auth-page{% endblock %}
+
+{% block body %}
+  <div class="sa-auth">
+    <aside class="sa-auth__brand" aria-label="SAREF Academy">
+      <div class="sa-auth__top">
+        <a class="sa-logo sa-logo--sm" href="{% url 'index' %}">
+          <img src="{% static 'brand/saref-academy-logo-negatif.svg' %}" alt="SAREF Academy, retour à l'accueil" width="111" height="40" />
+        </a>
+        <a class="sa-auth__back" href="{% url 'index' %}">
+          <i class="bi bi-arrow-left" aria-hidden="true"></i>
+          Retour au site
+        </a>
+      </div>
+
+      <div class="sa-auth__pitch">
+        <p class="sa-overline sa-overline--inverse">{% block auth_overline %}Espace étudiant{% endblock %}</p>
+        <h1 class="sa-auth__title">{% block auth_title %}{% endblock %}</h1>
+        <p class="sa-auth__lead">{% block auth_lead %}{% endblock %}</p>
+      </div>
+
+      <ul class="sa-auth__points">
+        {% block auth_points %}
+          <li>
+            <i class="bi bi-laptop" aria-hidden="true"></i>
+            <span><strong>100 % en ligne</strong>Vos cours, vos supports et votre progression, depuis votre téléphone ou votre ordinateur.</span>
+          </li>
+          <li>
+            <i class="bi bi-tools" aria-hidden="true"></i>
+            <span><strong>90 % de pratique</strong>Des projets concrets et un portfolio à la sortie.</span>
+          </li>
+          <li>
+            <i class="bi bi-people" aria-hidden="true"></i>
+            <span><strong>Un accompagnement</strong>Un mentorat pour transformer vos compétences en emploi ou en clients.</span>
+          </li>
+        {% endblock %}
+      </ul>
+
+      <p class="sa-auth__signature">Formez-vous 100 % en ligne.</p>
+    </aside>
+
+    <main class="sa-auth__main" id="contenu" tabindex="-1">
+      <div class="sa-auth__panel {% block panel_class %}{% endblock %}">
+        {% block content %}{% endblock %}
+      </div>
+    </main>
+  </div>
+{% endblock %}

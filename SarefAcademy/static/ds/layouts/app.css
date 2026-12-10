@@ -1,0 +1,258 @@
+/* ==========================================================================
+   SAREF Academy — layout des espaces connectés (templates/layouts/app.html)
+   Esprit Linear / shadcn/ui : menu latéral sur fond gris très clair, contenu
+   dans un panneau blanc encadré d'un filet (variante « inset »), barre du
+   haut fine, densité du mode .sa-app.
+   Sous 992 px : le menu devient un panneau coulissant (offcanvas Bootstrap).
+   ========================================================================== */
+
+.sa-shell {
+  --sa-sidebar-w: 16rem;
+  --sa-topbar-h: 3.5rem;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--sa-bg);
+}
+
+/* 1. MENU LATÉRAL ========================================================= */
+.sa-sidebar {
+  --bs-offcanvas-width: 17.5rem;
+  --bs-offcanvas-bg: var(--sa-bg);
+  --bs-offcanvas-border-color: var(--sa-border);
+}
+
+.sa-sidebar__inner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sa-space-1);
+  height: 100%;
+  padding: var(--sa-space-4) var(--sa-space-3);
+  overflow-y: auto;
+}
+
+.sa-sidebar__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--sa-control-h);
+  padding-inline: var(--sa-space-2);
+}
+.sa-sidebar__head .sa-logo { min-height: var(--sa-control-h); }
+.sa-sidebar__head .sa-logo img { height: 2rem; }
+
+.sa-sidebar__espace {
+  margin: 0 0 var(--sa-space-4);
+  padding-inline: var(--sa-space-2);
+  font-size: var(--sa-text-xs);
+  color: var(--sa-text-muted);
+}
+
+.sa-sidebar__nav { display: grid; gap: var(--sa-space-1); }
+
+.sa-sidebar__foot {
+  margin-top: auto;
+  padding-top: var(--sa-space-3);
+  border-top: var(--sa-border-width) solid var(--sa-border);
+}
+
+/* Liens du menu */
+.sa-nav {
+  display: grid;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sa-nav__caption {
+  margin: var(--sa-space-4) 0 var(--sa-space-1);
+  padding-inline: var(--sa-space-2);
+  font-size: var(--sa-text-xs);
+  font-weight: var(--sa-weight-medium);
+  color: var(--sa-text-muted);
+}
+.sa-nav__caption:first-child { margin-top: 0; }
+
+.sa-nav__item {
+  display: flex;
+  align-items: center;
+  gap: var(--sa-space-3);
+  min-height: var(--sa-control-h);
+  padding: 0 var(--sa-space-2);
+  border-radius: var(--sa-radius-sm);
+  font-size: var(--sa-text-sm);
+  font-weight: var(--sa-weight-medium);
+  color: var(--sa-text-secondary);
+  text-decoration: none;
+  transition: background-color var(--sa-duration-fast) var(--sa-ease),
+              color var(--sa-duration-fast) var(--sa-ease);
+}
+.sa-nav__item .bi {
+  font-size: 1rem;
+  line-height: 1;
+  color: var(--sa-text-muted);
+}
+.sa-nav__item:hover {
+  background: var(--sa-gray-100);
+  color: var(--sa-text);
+}
+.sa-nav__item[aria-current="page"] {
+  background: var(--sa-surface);
+  color: var(--sa-text);
+  box-shadow: var(--sa-shadow-xs), 0 0 0 var(--sa-border-width) var(--sa-border);
+}
+.sa-nav__item[aria-current="page"] .bi { color: var(--sa-primary); }
+
+/* Profil en bas du menu */
+.sa-profile {
+  display: flex;
+  align-items: center;
+  gap: var(--sa-space-3);
+  padding-left: var(--sa-space-2);
+}
+.sa-profile__text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.3;
+}
+.sa-profile__name,
+.sa-profile__role {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.sa-profile__name {
+  font-size: var(--sa-text-sm);
+  font-weight: var(--sa-weight-medium);
+  color: var(--sa-text);
+}
+.sa-profile__role {
+  font-size: var(--sa-text-xs);
+  color: var(--sa-text-muted);
+}
+.sa-profile form { margin: 0; }
+
+/* 2. ZONE PRINCIPALE ====================================================== */
+.sa-shell__main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--sa-surface);
+}
+
+.sa-topbar {
+  position: sticky;
+  top: 0;
+  z-index: var(--sa-z-sticky);
+  display: flex;
+  align-items: center;
+  gap: var(--sa-space-2);
+  min-height: var(--sa-topbar-h);
+  padding: 0 var(--sa-space-4);
+  border-bottom: var(--sa-border-width) solid var(--sa-border);
+  background: color-mix(in srgb, var(--sa-surface) 88%, transparent);
+  backdrop-filter: saturate(1.8) blur(12px);
+  -webkit-backdrop-filter: saturate(1.8) blur(12px);
+}
+.sa-topbar__symbol { display: block; width: auto; height: 1.75rem; }
+.sa-topbar__crumbs { min-width: 0; }
+.sa-topbar__crumbs ol { flex-wrap: nowrap; }
+.sa-topbar__crumbs li {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.sa-topbar__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sa-space-2);
+  margin-left: auto;
+}
+.sa-topbar__avatar { text-decoration: none; }
+.sa-topbar__avatar:hover { color: var(--sa-white); box-shadow: var(--sa-ring); }
+
+.sa-shell__content { flex: 1; outline: none; }
+
+.sa-page {
+  width: 100%;
+  max-width: var(--sa-container);
+  margin-inline: auto;
+  padding: var(--sa-space-6) var(--sa-space-4) var(--sa-space-12);
+}
+
+/* En-tête de page : titre, chapô, actions */
+.sa-page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--sa-space-4);
+  margin-bottom: var(--sa-space-6);
+}
+.sa-page-header__text { min-width: 0; }
+.sa-page-header__text .sa-overline { margin-bottom: var(--sa-space-2); }
+.sa-page-header__title {
+  margin: 0;
+  font-size: var(--sa-text-xl);
+  letter-spacing: var(--sa-tracking-tight);
+  line-height: 1.2;
+}
+.sa-page-header__text p:not(.sa-overline) {
+  max-width: 40rem;
+  margin: var(--sa-space-1) 0 0;
+  font-size: var(--sa-text-sm);
+  color: var(--sa-text-secondary);
+}
+.sa-page-header__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sa-space-2);
+}
+.sa-page-header__actions:empty { display: none; }
+
+/* Sur mobile, le symbole tient lieu de repère : le fil d'Ariane est réduit
+   à son dernier niveau. */
+@media (max-width: 575.98px) {
+  .sa-topbar__crumbs li:not(:last-child) { display: none; }
+  .sa-topbar__crumbs li::before { display: none; }
+}
+
+/* 3. DESKTOP (≥ 992 px) : menu fixe + panneau « inset » ==================== */
+@media (min-width: 992px) {
+  .sa-shell {
+    display: grid;
+    grid-template-columns: var(--sa-sidebar-w) minmax(0, 1fr);
+  }
+
+  .sa-sidebar {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100dvh;
+  }
+  .sa-sidebar__close,
+  .sa-topbar__menu,
+  .sa-topbar__symbol { display: none; }
+
+  .sa-shell__main {
+    min-height: calc(100dvh - var(--sa-space-2) * 2);
+    margin: var(--sa-space-2) var(--sa-space-2) var(--sa-space-2) 0;
+    border: var(--sa-border-width) solid var(--sa-border);
+    border-radius: var(--sa-radius-lg);
+    box-shadow: var(--sa-shadow-xs);
+    overflow: clip;
+  }
+
+  .sa-topbar { padding-inline: var(--sa-space-6); }
+  .sa-page { padding: var(--sa-space-8) var(--sa-space-8) var(--sa-space-16); }
+}
+
+/* 4. LECTEUR VIDÉO (partials/video_player.html) =========================== */
+.sa-shell .video-player {
+  overflow: hidden;
+  border-radius: var(--sa-radius-md);
+  background: var(--sa-navy-950);
+}

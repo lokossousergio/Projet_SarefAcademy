@@ -55,6 +55,7 @@ from django.utils import timezone
 from django.utils.crypto import constant_time_compare, salted_hmac
 from django.utils.http import url_has_allowed_host_and_scheme
 
+from . import graphiques
 from .emails import EnvoiEmailErreur, envoyer_email
 from .phone_numbers import normaliser_telephone
 from .models import (
@@ -1428,7 +1429,20 @@ def verifier_code_etudiant(request):
 def formateur_dashboard(request):
     formateur = request.formateur
     formations = formateur.formations.prefetch_related("modules")
+    # Graphiques (lecture seule) : étudiants de la vague en cours dans ses formations.
+    vague_courante = _vague_courante()
+    inscriptions = []
+    if vague_courante:
+        inscriptions = _calculer_progressions(
+            Candidats.objects.filter(
+                configVague=vague_courante, statut="accepte",
+                formation__in=formateur.formations.all(), etudiant__supprime_le__isnull=True,
+            ).select_related("formation")
+        )
     return render(request, "formateur/dashboard.html", {
+        "vague_courante": vague_courante,
+        "graph_progression": graphiques.progression_par_formation(inscriptions),
+        "graph_effectifs": graphiques.effectifs_par_formation(inscriptions),
         "formateur": formateur,
         "formations": formations,
         "nb_formations": formations.count(),
@@ -2138,7 +2152,14 @@ def admin_dashboard(request):
         nb_etudiants = len(set(candidatures.values_list("etudiant_id", flat=True)))
         candidatures_recentes = candidatures.select_related("etudiant", "formation").order_by("-date_candidature")[:5]
 
+    # Graphiques (lecture seule) : la vague en cours, ou toutes les vagues s'il n'y en a pas.
+    toutes = _sans_attentes_supprimees(Candidats.objects.all())
+    perimetre = candidatures if vague_courante else toutes
+
     return render(request, "administration/dashboard.html", {
+        "graph_mois": graphiques.par_mois(toutes, "date_candidature"),
+        "graph_statuts": graphiques.statuts_candidatures(perimetre),
+        "graph_formations": graphiques.par_formation(perimetre),
         "vague_courante": vague_courante,
         "nb_candidatures": nb_candidatures,
         # Inclut les candidatures en attente des vagues en suivi, encore à traiter.
@@ -2886,7 +2907,20 @@ def admin_finance(request):
     liste = _recherche_dans(liste, q)
     page_obj = Paginator(liste, 20).get_page(request.GET.get("page"))
 
+    # Graphiques (lecture seule) : situation des inscriptions, encaissements de la vague.
+    paiements_vague = Paiement.objects.filter(configVague=vague) if vague else Paiement.objects.none()
+    graph_situation = [
+        {"libelle": "Soldées", "valeur": stats["solde"], "ton": "success"},
+        {"libelle": "Paiement partiel", "valeur": stats["partiel"], "ton": "warning"},
+        {"libelle": "Aucun paiement", "valeur": stats["aucun"], "ton": "neutral"},
+    ]
+
     return render(request, "administration/finance.html", {
+        "graph_situation": graph_situation,
+        "graph_encaisse_mois": graphiques.par_mois(
+            paiements_vague.filter(annule_le__isnull=True), "date", champ_somme="montant"
+        ),
+        "graph_modes": graphiques.paiements_par_mode(paiements_vague, Paiement.MODE_CHOICES),
         "vague": vague,
         "est_archivee": bool(vague) and _est_archivee(vague),
         "inscriptions": page_obj,
@@ -3047,6 +3081,13 @@ def admin_resultats(request):
     page_obj = Paginator(liste, 20).get_page(request.GET.get("page"))
 
     return render(request, "administration/resultats.html", {
+        # Graphique (lecture seule) : répartition des résultats de la vague.
+        "graph_resultats": [
+            {"libelle": "Admis", "valeur": stats["admis"], "ton": "success"},
+            {"libelle": "Non admis", "valeur": stats["non_admis"], "ton": "danger"},
+            {"libelle": "Abandon", "valeur": stats["abandon"], "ton": "neutral"},
+            {"libelle": "À saisir", "valeur": stats["attente"], "ton": "warning"},
+        ],
         "vague": vague,
         "est_archivee": est_archivee,
         "inscriptions": page_obj,

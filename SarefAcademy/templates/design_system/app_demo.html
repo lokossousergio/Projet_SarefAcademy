@@ -1,0 +1,48 @@
+{% extends "layouts/app_etudiant.html" %}
+{% comment %}
+  Vue : design_system.design_system_app · URL : /design-system/app/ (name="design_system_app")
+  Démonstration du layout des espaces connectés (layouts/app_etudiant.html),
+  avec des données d'exemple. Visible en DEBUG ou pour un administrateur.
+  Contexte : etudiant (objet d'exemple : prenom, nom, photo vide).
+{% endcomment %}
+{% block title %}Exemple d'espace connecté{% endblock %}
+{% block meta %}<meta name="robots" content="noindex, nofollow" />{% endblock %}
+
+{% block breadcrumb %}<li aria-current="page">Tableau de bord</li>{% endblock %}
+
+{% block page_overline %}<p class="sa-overline">Exemple · données fictives</p>{% endblock %}
+{% block page_title %}Bonjour {{ etudiant.prenom }}{% endblock %}
+{% block page_lead %}<p>Votre parcours en un coup d'œil : cours, candidatures et paiements.</p>{% endblock %}
+{% block page_actions %}
+<a class="sa-btn sa-btn--secondary" href="{% url 'design_system' %}">Design system</a>
+<a class="sa-btn" href="#formations">Reprendre le cours</a>
+{% endblock %}
+
+{% block content %}
+<div class="sa-stack">
+  <div class="sa-grid">
+    <div class="sa-stat"><span class="sa-stat__label">Chapitres terminés</span><span class="sa-stat__value">12<span class="sa-stat__unit"> / 20</span></span><span class="sa-stat__meta">Développement web</span></div>
+    <div class="sa-stat"><span class="sa-stat__label">Déjà payé</span><span class="sa-stat__value">450 000 <span class="sa-stat__unit">FCFA</span></span><span class="sa-stat__meta">sur 750 000 FCFA</span></div>
+    <div class="sa-stat"><span class="sa-stat__label">Candidatures</span><span class="sa-stat__value">2</span><span class="sa-stat__meta">dont 1 en attente</span></div>
+  </div>
+
+  <section class="sa-card" id="formations" aria-labelledby="titre-formations">
+    <h2 class="sa-card__title" id="titre-formations">Mes formations</h2>
+    <div class="sa-progress-label"><span>Développement web</span><span>60 %</span></div>
+    <div class="sa-progress" role="progressbar" aria-label="Progression Développement web" aria-valuenow="60" aria-valuemin="0" aria-valuemax="100" style="--value: 60%"></div>
+  </section>
+
+  <section class="sa-stack" aria-labelledby="titre-candidatures">
+    <h2 class="sa-card__title" id="titre-candidatures">Mes candidatures</h2>
+    <div class="sa-table-wrap">
+      <table class="sa-table">
+        <thead><tr><th scope="col">Formation</th><th scope="col">Vague</th><th scope="col">Statut</th><th scope="col" class="sa-num">Montant</th></tr></thead>
+        <tbody>
+          <tr><td>Développement web</td><td>Vague 3</td><td><span class="sa-badge sa-badge--success sa-badge--dot">Acceptée</span></td><td class="sa-num">750 000 FCFA</td></tr>
+          <tr><td>Marketing digital</td><td>Vague 3</td><td><span class="sa-badge sa-badge--warning sa-badge--dot">En attente</span></td><td class="sa-num">—</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}
