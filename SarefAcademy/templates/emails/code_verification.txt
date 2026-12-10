@@ -1,0 +1,17 @@
+{% autoescape off %}Bonjour{% if prenom %} {{ prenom }}{% endif %},
+
+Vous avez demandé la réinitialisation du mot de passe de votre espace étudiant Saref Academy.
+
+----------------------------------------
+VOTRE CODE DE VÉRIFICATION : {{ code }}
+(Ce code expire dans {{ duree }} minutes)
+----------------------------------------
+
+Vous n'êtes pas à l'origine de cette demande ?
+Ignorez simplement ce message : votre compte reste sécurisé et votre mot de passe n'a pas été modifié.
+Ne partagez jamais ce code.
+
+Besoin d'aide ? Vous pouvez contacter le support à : {{ support_email|default:"sarefacademy@gmail.com" }}
+
+— L'équipe Saref Academy
+{% endautoescape %}

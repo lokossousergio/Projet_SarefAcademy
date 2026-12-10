@@ -1,0 +1,247 @@
+{% load static %}
+{% comment %}
+  Vue : admin_dashboard — /administration/
+  Variables envoyées par la vue :
+    vague_courante          : la vague en cours (ou None)
+    nb_candidatures         : candidatures de la vague en cours
+    nb_candidatures_attente : candidatures encore à traiter (toutes vagues en suivi)
+    nb_etudiants            : étudiants différents ayant postulé dans la vague
+    candidatures_recentes   : les 5 dernières candidatures
+    nb_formations, nb_formations_actives, nb_formateurs_actifs : compteurs
+{% endcomment %}
+<!doctype html>
+<html lang="fr">
+  <head>
+    <link rel="icon" type="image/x-icon" href="{% static 'images/favicon.ico' %}" />
+    <link rel="icon" type="image/png" sizes="48x48" href="{% static 'images/favicon-48x48.png' %}" />
+    <link rel="icon" type="image/png" sizes="192x192" href="{% static 'images/favicon-192x192.png' %}" />
+    <link rel="apple-touch-icon" sizes="180x180" href="{% static 'images/apple-touch-icon.png' %}" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tableau de bord | SAREF Academy</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="{% static 'css/espace.css' %}" />
+  </head>
+  <body class="espace espace-admin">
+    {% include "partials/feedback_modal.html" %}
+    <div class="app">
+      {% include 'partials/sidebar_admin.html' %}
+      <div class="app-col">
+        {% include 'partials/admin_topbar.html' %}
+        <main class="app-main">
+          <section class="hero mb-4">
+            <div class="row align-items-center g-3">
+              <div class="col-lg-8">
+                <span
+                  class="badge mb-2 px-3 py-2 text-white"
+                  style="background: rgba(255, 255, 255, 0.18)"
+                >
+                  <i class="bi bi-shield-check me-1"></i>
+                  Pilotage SAREF Academy
+                </span>
+                <h1 class="fs-2 fw-bold text-white">Tableau de bord</h1>
+                <p class="text-white-50 mb-0">
+                  Vue d’ensemble des candidatures, des étudiants, des formations
+                  et des formateurs.
+                </p>
+              </div>
+              <div class="col-lg-4 d-flex justify-content-lg-end">
+                <div
+                  class="text-center text-white p-3 rounded-4"
+                  style="
+                    background: rgba(255, 255, 255, 0.12);
+                    min-width: 190px;
+                  "
+                >
+                  <div class="fs-5 fw-bold">
+                    {% if vague_courante %}{{ vague_courante.nom }}{% else %}Aucune vague active{% endif %}
+                  </div>
+                  <small class="text-white-50">Vague courante</small>
+                  <div class="small mt-2">
+                    {% if vague_courante %}
+                      {{ vague_courante.annee_academique }}<br />
+                      {{ vague_courante.date_debut|date:"d/m/Y" }} – {{ vague_courante.date_fin|date:"d/m/Y" }}
+                    {% else %}
+                      <a class="text-white" href="{% url 'admin_configuration_vague' %}">Créer une vague active</a>
+                    {% endif %}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+          <div class="row g-3 mb-4">
+            <div class="col-sm-6 col-xl-3">
+              <div class="s-card stat">
+                <div class="stat-top">
+                  <span class="stat-label">Candidatures</span>
+                  <span class="stat-icon">
+                    <i class="bi bi-clipboard-check"></i>
+                  </span>
+                </div>
+                <div class="stat-value">{{ nb_candidatures }}</div>
+                <div class="stat-sub">
+                  En attente : {{ nb_candidatures_attente }}
+                </div>
+              </div>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+              <div class="s-card stat">
+                <div class="stat-top">
+                  <span class="stat-label">Étudiants</span>
+                  <span class="stat-icon green">
+                    <i class="bi bi-people"></i>
+                  </span>
+                </div>
+                <div class="stat-value">{{ nb_etudiants }}</div>
+                <div class="stat-sub">Profils enregistrés</div>
+              </div>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+              <div class="s-card stat">
+                <div class="stat-top">
+                  <span class="stat-label">Formations actives</span>
+                  <span class="stat-icon amber">
+                    <i class="bi bi-mortarboard"></i>
+                  </span>
+                </div>
+                <div class="stat-value">
+                  {{ nb_formations_actives }}
+                </div>
+                <div class="stat-sub">
+                  Sur {{ nb_formations }} formation(s)
+                </div>
+              </div>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+              <div class="s-card stat">
+                <div class="stat-top">
+                  <span class="stat-label">Formateurs actifs</span>
+                  <span class="stat-icon">
+                    <i class="bi bi-person-video3"></i>
+                  </span>
+                </div>
+                <div class="stat-value">
+                  {{ nb_formateurs_actifs }}
+                </div>
+                <div class="stat-sub">Comptes actifs</div>
+              </div>
+            </div>
+          </div>
+          <div class="row g-4">
+            <div class="col-lg-4">
+              <section class="s-card s-card-pad h-100">
+                <h2 class="s-card-title mb-3">
+                  <i class="bi bi-lightning-charge text-warning me-2"></i>
+                  Accès rapides
+                </h2>
+                <div class="d-grid gap-2">
+                  <a
+                    class="btn-s btn-soft-s justify-content-between"
+                    href="{% url 'admin_candidatures' %}"
+                  >
+                    Candidatures
+                    <i class="bi bi-arrow-right"></i>
+                  </a>
+                  <a
+                    class="btn-s btn-soft-s justify-content-between"
+                    href="{% url 'admin_formations' %}"
+                  >
+                    Formations et chapitres
+                    <i class="bi bi-arrow-right"></i>
+                  </a>
+                  <a
+                    class="btn-s btn-soft-s justify-content-between"
+                    href="{% url 'admin_formateurs' %}"
+                  >
+                    Comptes formateurs
+                    <i class="bi bi-arrow-right"></i>
+                  </a>
+                  <a
+                    class="btn-s btn-soft-s justify-content-between"
+                    href="{% url 'admin_vagues' %}"
+                  >
+                    Vagues et années
+                    <i class="bi bi-arrow-right"></i>
+                  </a>
+                  <a
+                    class="btn-s btn-soft-s justify-content-between"
+                    href="{% url 'admin_finance' %}"
+                  >
+                    Paiements
+                    <i class="bi bi-arrow-right"></i>
+                  </a>
+                </div>
+              </section>
+            </div>
+            <div class="col-lg-8">
+              <section class="s-card overflow-hidden h-100">
+                <div
+                  class="s-card-head px-4 py-3 border-bottom d-flex justify-content-between"
+                >
+                  <h2 class="s-card-title mb-0">Candidatures récentes</h2>
+                  <a class="link-s" href="{% url 'admin_candidatures' %}">
+                    Tout voir →
+                  </a>
+                </div>
+                <div class="table-responsive">
+                  <table class="s-table">
+                    <thead>
+                      <tr>
+                        <th>Candidat</th>
+                        <th>Formation</th>
+                        <th>Statut</th>
+                        <th></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {% for candidat in candidatures_recentes %}
+                      <tr>
+                        <td>
+                          <b>
+                            {{ candidat.etudiant.prenom }} {{ candidat.etudiant.nom }}
+                          </b>
+                          <small>{{ candidat.etudiant.email }}</small>
+                        </td>
+                        <td>{{ candidat.formation.nom }}</td>
+                        <td>{{ candidat.get_statut_display }}</td>
+                        <td class="text-end">
+                          <a
+                            class="btn-s btn-soft-s btn-sm-s"
+                            href="{% url 'admin_candidature_detail' candidat.pk %}"
+                          >
+                            Ouvrir
+                          </a>
+                        </td>
+                      </tr>
+                      {% empty %}
+                      <tr>
+                        <td colspan="4" class="text-center py-5 text-secondary">
+                          Aucune candidature pour le moment.
+                        </td>
+                      </tr>
+                      {% endfor %}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{% static 'js/espace.js' %}" defer></script>
+  </body>
+</html>

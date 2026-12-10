@@ -1,0 +1,217 @@
+{% load static %}
+{% comment %}
+  Vue : etudiant_module_detail — /etudiant/modules/<pk>/?chapitre=<id>
+  Variables envoyées par la vue :
+    etudiant, candidat : l'étudiant et son inscription
+    module             : le module lu
+    chapitre           : le chapitre affiché (chapitre.video = lecteur prêt)
+    chapitres          : les chapitres publiés du module
+    chapitres_termines : identifiants des chapitres déjà terminés
+  Formulaire (POST) : action=terminer.
+{% endcomment %}
+<!doctype html>
+<html lang="fr">
+  <head>
+    <link rel="icon" type="image/x-icon" href="{% static 'images/favicon.ico' %}" />
+    <link rel="icon" type="image/png" sizes="48x48" href="{% static 'images/favicon-48x48.png' %}" />
+    <link rel="icon" type="image/png" sizes="192x192" href="{% static 'images/favicon-192x192.png' %}" />
+    <link rel="apple-touch-icon" sizes="180x180" href="{% static 'images/apple-touch-icon.png' %}" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>
+      {% if chapitre %}{{ chapitre.nom }}{% else %}Chapitre de formation{% endif %} | SAREF Academy
+    </title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="{% static 'css/espace.css' %}" />
+  </head>
+  <body class="espace espace-etudiant">
+    <div class="app">
+      {% include 'partials/sidebar_apprenant.html' %}
+      <div class="app-col">
+        {% include 'partials/apprenant_topbar.html' %}
+        <main class="app-main">
+          {% if chapitre %}
+          <nav class="crumb">
+            <a href="{% url 'etudiant_formations' %}">Mes formations</a>
+            / {{ chapitre.modules.formation.nom }} / {{ chapitre.modules.titre }}
+          </nav>
+          <section class="hero mb-4">
+            <div
+              class="d-flex flex-wrap justify-content-between align-items-center gap-3"
+            >
+              <div>
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                  <span class="hero-chip light">
+                    <i class="bi bi-check-circle-fill"></i>
+                    Chapitre disponible
+                  </span>
+                  <span class="hero-chip">
+                    <i class="bi bi-journals"></i>
+                    {{ chapitre.modules.titre }}
+                  </span>
+                  <span class="hero-chip">
+                    <i class="bi bi-clock"></i>
+                    {{ chapitre.duree }} min
+                  </span>
+                </div>
+                <h1 class="h2 fw-bold mb-2">{{ chapitre.nom }}</h1>
+                <p class="mb-0">
+                  {{ chapitre.description|default:"Consultez la vidéo, les supports et les informations de ce chapitre." }}
+                </p>
+              </div>
+              <a
+                class="btn-s btn-light-s"
+                href="{% url 'etudiant_formation_detail' candidat.pk %}#programme"
+              >
+                <i class="bi bi-arrow-left me-1"></i>
+                Retour aux modules
+              </a>
+            </div>
+          </section>
+          <div class="row g-4">
+            <div class="col-xl-8">
+              {% if chapitre.support_video_url %}
+              <section class="s-card s-card-pad mb-4">
+                <div
+                  class="d-flex justify-content-between align-items-center gap-2 mb-3"
+                >
+                  <h2 class="s-card-title mb-0">
+                    <i class="bi bi-play-circle text-primary me-2"></i>
+                    Vidéo du chapitre
+                  </h2>
+                  <span class="s-badge b-actif">Disponible</span>
+                </div>
+                {% include "partials/video_player.html" with video=chapitre.video titre=chapitre.nom %}
+              </section>
+              {% endif %} {% if chapitre.support_pdf %}
+              <section class="s-card s-card-pad mb-4">
+                <span class="eyebrow-s">Ressource pédagogique</span>
+                <h2 class="s-card-title mt-1 mb-3">Support PDF</h2>
+                <div class="file-row">
+                  <span class="file-row-icon">
+                    <i class="bi bi-file-earmark-pdf"></i>
+                  </span>
+                  <span class="file-row-name">
+                    {{ chapitre.support_pdf.name|cut:"documents/" }}
+                  </span>
+                  <a
+                    class="btn-s btn-line-s btn-sm-s"
+                    href="{{ chapitre.support_pdf.url }}"
+                    download
+                  >
+                    <i class="bi bi-download me-1"></i>
+                    Télécharger
+                  </a>
+                </div>
+              </section>
+              {% endif %} {% if not chapitre.support_video_url and not chapitre.support_pdf %}
+              <section class="s-card s-card-pad">
+                <i class="bi bi-hourglass-split fs-2 text-primary"></i>
+                <h2 class="h5 mt-3">Ressources en préparation</h2>
+                <p class="text-secondary mb-0">
+                  Ce chapitre est publié. Les ressources seront ajoutées
+                  prochainement.
+                </p>
+              </section>
+              {% endif %}
+              <section class="s-card s-card-pad">
+                <span class="eyebrow-s">À propos du chapitre</span>
+                <h2 class="s-card-title mt-1">Informations pédagogiques</h2>
+                <p class="text-secondary mb-0">
+                  {{ chapitre.description|default:"Suivez les ressources dans l’ordre et revenez aux modules pour continuer votre formation." }}
+                </p>
+              </section>
+              <section class="s-card s-card-pad mt-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                  {% if chapitre.pk in chapitres_termines %}
+                  <h2 class="s-card-title mb-0">Votre avancement</h2>
+                  <span class="s-badge b-actif">
+                    <i class="bi bi-check-circle-fill"></i>
+                    Chapitre terminé
+                  </span>
+                  {% else %}
+                  <h2 class="s-card-title mb-0">Avez-vous terminé ce chapitre ?</h2>
+                  <form method="post" action="{% url 'etudiant_module_detail' module.pk %}?chapitre={{ chapitre.pk }}">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="terminer" />
+                    <button class="btn-s btn-primary-s" type="submit">
+                      <i class="bi bi-check2 me-1"></i>
+                      Marquer comme terminé
+                    </button>
+                  </form>
+                  {% endif %}
+                </div>
+              </section>
+            </div>
+            <aside class="col-xl-4">
+              <section class="s-card s-card-pad mb-4">
+                <span class="eyebrow-s">Fiche du chapitre</span>
+                <h2 class="s-card-title mt-1 mb-3">{{ chapitre.nom }}</h2>
+                <div class="info-row">
+                  <span>Formation</span>
+                  <b>{{ chapitre.modules.formation.nom }}</b>
+                </div>
+                <div class="info-row">
+                  <span>Module</span>
+                  <b>{{ chapitre.modules.titre }}</b>
+                </div>
+                <div class="info-row">
+                  <span>Numéro</span>
+                  <b>Chapitre {{ chapitre.ordre }}</b>
+                </div>
+                <div class="info-row">
+                  <span>Durée estimée</span>
+                  <b>{{ chapitre.duree }} minutes</b>
+                </div>
+                <div class="info-row">
+                  <span>Statut</span>
+                  <span class="s-badge b-actif">Disponible</span>
+                </div>
+              </section>
+              <section class="s-card s-card-pad">
+                <span class="eyebrow-s">Règles d’accès</span>
+                <p class="small text-secondary mb-0">
+                  Les ressources affichées sont celles publiées par
+                  l’administration ou par votre formateur. Vous pouvez les consulter et
+                  télécharger les supports disponibles.
+                </p>
+              </section>
+            </aside>
+          </div>
+          {% else %}
+          <section class="s-card s-card-pad text-center py-5">
+            <span class="stat-icon mx-auto mb-3">
+              <i class="bi bi-journals"></i>
+            </span>
+            <h1 class="h4">Chapitre indisponible</h1>
+            <p class="text-secondary">
+              Ce chapitre n’est pas rattaché à une formation accessible.
+            </p>
+            <a
+              class="btn-s btn-primary-s"
+              href="{% url 'etudiant_formations' %}"
+            >
+              Retour à mes formations
+            </a>
+          </section>
+          {% endif %}
+        </main>
+      </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{% static 'js/espace.js' %}" defer></script>
+      {% include "partials/form_validation_scripts.html" %}
+</body>
+</html>

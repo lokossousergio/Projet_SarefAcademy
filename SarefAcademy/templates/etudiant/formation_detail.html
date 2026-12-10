@@ -1,0 +1,329 @@
+{% load static %}
+{% comment %}
+  Vue : etudiant_formation_detail — /etudiant/formations/<pk>/
+  Variables envoyées par la vue :
+    etudiant  : l'étudiant connecté
+    candidat  : son inscription, avec .progression, .modules_termines, .modules_total, .a_acces
+    formation : la formation
+    modules   : modules à afficher (vide si accès bloqué ou formation terminée)
+    resultat  : résultat valable (None tant qu'il reste un impayé)
+{% endcomment %}
+<!doctype html>
+<html lang="fr">
+  <head>
+    <link rel="icon" type="image/x-icon" href="{% static 'images/favicon.ico' %}" />
+    <link rel="icon" type="image/png" sizes="48x48" href="{% static 'images/favicon-48x48.png' %}" />
+    <link rel="icon" type="image/png" sizes="192x192" href="{% static 'images/favicon-192x192.png' %}" />
+    <link rel="apple-touch-icon" sizes="180x180" href="{% static 'images/apple-touch-icon.png' %}" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>
+      {% if formation %}{{ formation.nom }}{% else %}Formation{% endif %} |
+      SAREF Academy
+    </title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Baloo+2:wght@700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="{% static 'css/espace.css' %}" />
+  </head>
+  <body class="espace espace-etudiant">
+    <div class="app">
+      {% include 'partials/sidebar_apprenant.html' %}
+      <div class="app-col">
+        {% include 'partials/apprenant_topbar.html' %}
+        <main class="app-main">
+          <nav class="crumb">
+            <a href="{% url 'etudiant_formations' %}">Mes formations</a>
+            / {{ formation.nom }}
+          </nav>
+          <section class="hero mb-4 position-relative overflow-hidden"{% if formation.photo %} style="background-image: linear-gradient(to right, rgba(0, 0, 0, 0.75) 0%, rgba(0, 0, 0, 0.3) 100%), url('{{ formation.photo.url }}'); background-size: cover; background-position: center;"{% endif %}>
+            <div class="row align-items-center g-4">
+              <div class="col-lg-8">
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                  <span
+                    class="hero-chip {% if candidat.statut == 'accepte' %}light{% endif %}"
+                  >
+                    <i
+                      class="bi {% if resultat %}bi-award-fill{% elif candidat.statut == 'accepte' %}bi-check-circle-fill{% else %}bi-hourglass-split{% endif %}"
+                    ></i>
+                    {% if resultat %}{{ resultat.get_decision_display }}{% elif candidat.statut == 'accepte' %}Formation en cours{% else %}{{ candidat.get_statut_display }}{% endif %}
+                  </span>
+                  <span class="hero-chip">
+                    <i class="bi bi-calendar3"></i>
+                    {{ candidat.configVague.nom }}
+                  </span>
+                  <span class="hero-chip">
+                    <i class="bi bi-clock"></i>
+                    {{ formation.duree }} mois
+                  </span>
+                </div>
+                <h1 class="h2 fw-bold">{{ formation.nom }}</h1>
+                <p>
+                  {{ formation.description|default:"Votre programme de formation SAREF Academy." }}
+                </p>
+                {% if candidat.est_bloque %}
+                <span class="small">
+                  <i class="bi bi-slash-circle me-1"></i>
+                  Votre accès à cette formation a été bloqué par l’administration.
+                </span>
+                {% elif candidat.statut == 'accepte' %}
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                  <a class="btn-s btn-light-s" href="#programme">
+                    <i class="bi bi-play-fill me-1"></i>
+                    Accéder aux modules
+                  </a>
+                  {% if formation.lien_whatsapp %}
+                  <a class="btn-s btn-whatsapp-s" href="{{ formation.lien_whatsapp }}" target="_blank" rel="noopener noreferrer">
+                    <i class="bi bi-whatsapp"></i>
+                    Rejoindre le groupe WhatsApp
+                  </a>
+                  {% else %}
+                  <span class="small">
+                    <i class="bi bi-whatsapp me-1"></i>
+                    Le lien du groupe WhatsApp n’est pas encore disponible. Il apparaîtra ici dès son ajout.
+                  </span>
+                  {% endif %}
+                </div>
+                {% elif candidat.statut == 'refuse' %}
+                <span class="small">
+                  <i class="bi bi-x-circle me-1"></i>
+                  Cette candidature a été refusée. Un refus n’empêche pas de postuler à nouveau à cette formation.
+                </span>
+                {% else %}
+                <span class="small">
+                  <i class="bi bi-lock me-1"></i>
+                  Les cours seront ouverts après acceptation de la candidature.
+                </span>
+                {% endif %}
+              </div>
+              <div class="col-lg-4">
+                <div class="bg-white bg-opacity-10 p-3 rounded-4">
+                  <div class="small">Progression pédagogique</div>
+                  <div class="fs-2 fw-bold">{{ candidat.progression }}%</div>
+                  <div class="progress">
+                    <div
+                      class="progress-bar"
+                      style="width:{{ candidat.progression }}%"
+                    ></div>
+                  </div>
+                  <small>
+                    {{ candidat.modules_termines }} sur {{ candidat.modules_total }}
+                    module{{ candidat.modules_total|pluralize }} terminé{{ candidat.modules_termines|pluralize }}
+                  </small>
+                </div>
+              </div>
+            </div>
+          </section>
+          {% if candidat.statut == 'accepte' and not resultat and candidat.reste_a_payer %}
+          <!-- Rappel de la règle de paiement (ne révèle pas le résultat) -->
+          <div class="banner warn mb-4">
+            <i class="bi bi-wallet2"></i>
+            <span>
+              Il vous reste <b>{{ candidat.reste_a_payer|floatformat:"0g" }} FCFA</b> à payer.
+              L’admission et l’attestation sont possibles seulement après le paiement complet de la formation.
+            </span>
+          </div>
+          {% endif %}
+          {% if resultat %}
+          <!-- Résultat final, style « certificat » : médaille, décision au centre, attestation.
+               La couleur suit resultat.decision (admis | non_admis | abandon). -->
+          <section class="certificat certificat-{{ resultat.decision }} mb-4" aria-label="Résultat final de la formation">
+            <div class="certificat-medaille" aria-hidden="true">
+              {% if resultat.decision == 'admis' %}<i class="bi bi-award-fill"></i>
+              {% elif resultat.decision == 'non_admis' %}<i class="bi bi-x-lg"></i>
+              {% else %}<i class="bi bi-pause-fill"></i>{% endif %}
+            </div>
+            <div class="certificat-petit">Résultat final</div>
+            <h2 class="certificat-titre">{{ resultat.get_decision_display }}{% if resultat.decision != 'abandon' %}(e){% endif %}</h2>
+            <p class="certificat-texte">
+              {% if resultat.decision == 'admis' %}
+                Félicitations ! Vous avez validé la formation <b>{{ candidat.formation.nom }}</b>.
+                {% if resultat.attestation %}Votre attestation est disponible.{% else %}Votre attestation sera bientôt déposée.{% endif %}
+              {% elif resultat.decision == 'non_admis' %}
+                Vous n’avez pas validé la formation <b>{{ candidat.formation.nom }}</b> cette fois-ci.
+                Vous pourrez postuler à nouveau lors d’une prochaine vague.
+              {% else %}
+                Votre formation <b>{{ candidat.formation.nom }}</b> a été interrompue.
+                Contactez l’équipe Saref Academy pour reprendre votre parcours.
+              {% endif %}
+            </p>
+            {% if resultat.attestation %}
+            <a class="btn-s btn-primary-s certificat-bouton" href="{{ resultat.attestation.url }}" target="_blank" rel="noopener">
+              <i class="bi bi-download"></i>
+              Télécharger mon attestation
+            </a>
+            {% endif %}
+          </section>
+          {% endif %}
+          <div class="row g-4">
+            <div class="col-xl-8" id="programme">
+              <div class="d-flex justify-content-between align-items-end mb-3">
+                <div>
+                  <span class="eyebrow-s">Contenu de la formation</span>
+                  <h2 class="s-card-title mb-0">Modules et chapitres</h2>
+                </div>
+                <span class="small text-secondary">
+                  {{ modules|length }} module(s){% if candidat.a_acces %} en ligne{% endif %}
+                </span>
+              </div>
+              {% for module in modules %}
+              <article
+                class="acc-item {% if candidat.a_acces and module.est_active %}done{% else %}locked{% endif %} reveal"
+              >
+                <button
+                  class="acc-head"
+                  type="button"
+                  data-bs-toggle="collapse"
+                  data-bs-target="#student-module-{{ module.pk }}"
+                  aria-expanded="false"
+                  aria-controls="student-module-{{ module.pk }}"
+                >
+                  <span class="acc-num">{{ module.ordre }}</span>
+                  <span class="acc-title">
+                    <b>{{ module.titre }}</b>
+                    <small>
+                      {{ module.chapitres.count }} chapitre(s){% if module.description %} · {{ module.description|truncatewords:12 }}{% endif %}
+                    </small>
+                  </span>
+                  <span
+                    class="s-badge {% if candidat.a_acces and module.est_active %}b-active{% else %}b-brouillon{% endif %}"
+                  >
+                    {% if candidat.statut == 'refuse' %}
+                    <i class="bi bi-x-circle me-1"></i>
+                    Candidature refusée{% elif candidat.statut != 'accepte' %}
+                    <i class="bi bi-lock-fill me-1"></i>
+                    Candidature en attente{% elif module.est_active %}
+                    <i class="bi bi-unlock me-1"></i>
+                    Disponible{% else %}
+                    <i class="bi bi-lock-fill me-1"></i>
+                    Verrouillé{% endif %}
+                  </span>
+                  <i class="bi bi-chevron-down acc-chevron"></i>
+                </button>
+                <div
+                  id="student-module-{{ module.pk }}"
+                  class="collapse acc-body"
+                >
+                  {% for chapitre in module.chapitres.all %}
+                  <div class="chap">
+                    <i
+                      class="bi {% if chapitre.est_active and module.est_active and candidat.a_acces %}bi-play-circle t-blue{% else %}bi-lock text-secondary{% endif %} ci"
+                    ></i>
+                    <span>Ch. {{ chapitre.ordre }} : {{ chapitre.nom }}</span>
+                    <span
+                      class="ms-auto d-flex flex-wrap align-items-center gap-2"
+                    >
+                      <span class="small text-secondary">
+                        {% if chapitre.support_video_url %}
+                        <i class="bi bi-camera-video me-1"></i>
+                        Vidéo{% endif %}{% if chapitre.support_pdf %} ·
+                        <i class="bi bi-file-earmark-pdf me-1"></i>
+                        PDF{% endif %}{% if chapitre.duree %} · {{ chapitre.duree }} min{% endif %}
+                      </span>
+                      {% if candidat.a_acces and module.est_active and chapitre.est_active %}
+                      <a
+                        class="btn-s btn-primary-s btn-sm-s"
+                        href="{% url 'etudiant_module_detail' module.pk %}?chapitre={{ chapitre.pk }}"
+                      >
+                        <i class="bi bi-play-fill"></i>
+                        Ouvrir le cours
+                      </a>
+                      {% else %}
+                      <span class="s-badge b-brouillon">
+                        {% if not candidat.a_acces or not module.est_active %}Verrouillé{% else %}Contenu non publié{% endif %}
+                      </span>
+                      {% endif %}
+                    </span>
+                  </div>
+                  {% empty %}
+                  <div class="chap text-secondary">
+                    <i class="bi bi-info-circle ci"></i>
+                    <span>Les chapitres de ce module sont en préparation.</span>
+                  </div>
+                  {% endfor %}
+                </div>
+              </article>
+              {% empty %}
+              <section class="s-card s-card-pad text-center py-5">
+                {% if candidat.est_bloque %}
+                <i class="bi bi-slash-circle fs-2 text-danger"></i>
+                <h3 class="h5 mt-3">Accès bloqué</h3>
+                <p class="text-secondary mb-0">
+                  Votre accès à cette formation a été bloqué par l’administration.
+                  Contactez l’équipe SAREF Academy pour plus d’informations.
+                </p>
+                {% else %}
+                <i class="bi bi-journals fs-2 text-primary"></i>
+                <h3 class="h5 mt-3">Les premiers modules arrivent bientôt</h3>
+                <p class="text-secondary mb-0">
+                  Ils seront ajoutés au fur et à mesure de la formation.
+                </p>
+                {% endif %}
+              </section>
+              {% endfor %}
+            </div>
+            <aside class="col-xl-4">
+              <section class="s-card s-card-pad mb-4">
+                <span class="eyebrow-s">Détails de la formation</span>
+                <div class="info-row">
+                  <span>Durée</span>
+                  <b>{{ formation.duree }} mois</b>
+                </div>
+                <div class="info-row">
+                  <span>Frais de formation</span>
+                  <b>{{ candidat.prix }} FCFA</b>
+                </div>
+                <div class="info-row">
+                  <span>Modules</span>
+                  <b>{{ modules|length }}</b>
+                </div>
+                <div class="info-row">
+                  <span>Candidature</span>
+                  <b>{{ candidat.get_statut_display }}</b>
+                </div>
+              </section>
+              <section class="s-card s-card-pad mb-4">
+                <span class="eyebrow-s">Équipe pédagogique</span>
+                <h2 class="s-card-title mt-1">Formateur(s)</h2>
+                {% for formateur in formation.formateurs.all %}
+                <div class="d-flex align-items-center gap-3 border-top py-3">
+                  <span class="avatar avatar-md">
+                    {{ formateur.prenom|first|upper }}{{ formateur.nom|first|upper }}
+                  </span>
+                  <div>
+                    <b>{{ formateur.prenom }} {{ formateur.nom }}</b>
+                    <small class="d-block text-secondary">Formateur</small>
+                  </div>
+                </div>
+                {% empty %}
+                <p class="small text-secondary mb-0">
+                  Vos formateurs seront affichés ici prochainement.
+                </p>
+                {% endfor %}
+              </section>
+              <a
+                class="btn-s btn-line-s w-100"
+                href="{% url 'etudiant_paiements' %}"
+              >
+                <i class="bi bi-credit-card me-1"></i>
+                Consulter mes paiements
+              </a>
+            </aside>
+          </div>
+        </main>
+      </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{% static 'js/espace.js' %}" defer></script>
+  </body>
+</html>

@@ -1,0 +1,27 @@
+<link
+  rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/css/intlTelInput.css"
+  />
+<style>
+  .iti {
+    width: 100%;
+    --iti-country-selector-bg: #fff;
+    --iti-border-color: #cbd5e1;
+    --iti-hover-color: #f1f5f9;
+  }
+  .iti input[type="tel"] { width: 100%; }
+  .iti__country-selector { background-color: #fff !important; }
+  .iti__dropdown-content,
+  .iti__country-list,
+  .iti__search-input {
+    background-color: #fff !important;
+    opacity: 1 !important;
+  }
+  .iti__dropdown-content { z-index: 1100 !important; }
+  .iti--container { z-index: 1100 !important; }
+  .iti__country { color: #1f2937; }
+  .iti__country:hover,
+  .iti__country.iti__highlight { background-color: #f1f5f9; }
+  [data-phone-error] { display: block; color: #dc3545; font-size: 0.875rem; margin-top: 0.35rem; }
+  [data-phone-error][hidden] { display: none; }
+</style>

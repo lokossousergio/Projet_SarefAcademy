@@ -1,0 +1,82 @@
+{% load static %}
+{% comment %}
+  Vue : menu de gauche de l'espace formateur
+  Utilise : formateur (nom, prénom) et request.resolver_match.url_name (lien actif).
+{% endcomment %}
+<aside
+  class="sidebar sidebar-formateur offcanvas-lg offcanvas-start"
+  id="sidebar"
+  tabindex="-1"
+  aria-label="Navigation formateur"
+>
+  <div class="d-flex justify-content-end d-lg-none p-3 pb-0">
+    <button
+      type="button"
+      class="btn-close btn-close-white"
+      data-bs-dismiss="offcanvas"
+      data-bs-target="#sidebar"
+      aria-label="Fermer le menu"
+    ></button>
+  </div>
+  <div class="offcanvas-body sidebar-inner">
+    <a class="brand" href="{% url 'formateur_dashboard' %}">
+      <span class="brand-mark">
+        <img
+          src="{% static 'images/saref-mark.png' %}"
+          alt="Symbole SAREF Academy"
+        />
+      </span>
+      <div>
+        <b>SAREF Academy</b>
+        <small>ESPACE FORMATEUR</small>
+      </div>
+    </a>
+    <nav class="d-grid gap-1" aria-label="Menu principal">
+      <div class="nav-cap">MON ESPACE</div>
+      <a
+        class="navitem {% if request.resolver_match.url_name == 'formateur_dashboard' %}active{% endif %}"
+        href="{% url 'formateur_dashboard' %}"
+      >
+        <i class="bi bi-grid-1x2"></i>
+        Tableau de bord
+      </a>
+      <a
+        class="navitem {% if request.resolver_match.url_name in 'formateur_formations formateur_formation_detail formateur_chapitre_detail' %}active{% endif %}"
+        href="{% url 'formateur_formations' %}"
+      >
+        <i class="bi bi-mortarboard"></i>
+        Mes formations &amp; cours
+      </a>
+      <a
+        class="navitem {% if request.resolver_match.url_name == 'formateur_etudiants' %}active{% endif %}"
+        href="{% url 'formateur_etudiants' %}"
+      >
+        <i class="bi bi-people"></i>
+        Mes étudiants
+      </a>
+    </nav>
+    <div class="sidebar-user">
+      <span class="avatar avatar-md">
+        {{ formateur.prenom|first|upper|default:"F" }}
+      </span>
+      <div class="who">
+        <b>
+          {{ formateur.prenom|default:"Formateur" }} {{ formateur.nom }}
+        </b>
+        <small>Formateur</small>
+      </div>
+      <form method="post" action="{% url 'deconnexion-formateur' %}">
+        {% csrf_token %}
+        <button
+          class="logout"
+          type="submit"
+          aria-label="Se déconnecter"
+          title="Se déconnecter"
+        >
+          <i class="bi bi-box-arrow-right"></i>
+        </button>
+      </form>
+    </div>
+  </div>
+</aside>
+{% include "partials/form_validation_scripts.html" %}
