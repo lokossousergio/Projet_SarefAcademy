@@ -1,152 +1,137 @@
+/* =============================================================================
+   Candidature en étapes (templates/bourse_postule/candidature.html)
+   - Une étape [data-etape] visible à la fois ; la liste .sa-steps suit
+     (aria-current="step" pour l'étape en cours, .is-done pour les précédentes).
+   - Avant de passer à l'étape suivante, ses champs sont vérifiés par
+     form_validation.js (window.validerChamp) : le message précis s'affiche sous
+     le champ (#{id}-error). Le choix de la formation (boutons radio) est
+     vérifié ici, avec son message #formation-error.
+   - Le récapitulatif [data-recap] est rempli à partir de la saisie.
+   - « Afficher le mot de passe » : géré par static/ds/ds.js (data-toggle-password).
+   ============================================================================= */
 document.addEventListener("DOMContentLoaded", () => {
-  const form = document.querySelector(".application-form");
+  const form = document.querySelector("[data-candidature]");
   // Pas de formulaire en étapes (ex. toutes les formations déjà choisies) : rien à faire.
-  if (!form || !form.querySelector("[data-next]")) return;
+  if (!form || !form.querySelector("[data-suivant]")) return;
 
-  const steps = [...form.querySelectorAll(".form-step")];
-  const indicators = [...document.querySelectorAll("[data-step-indicator]")];
-  const previous = form.querySelector("[data-previous]");
-  const next = form.querySelector("[data-next]");
-  const finish = form.querySelector("[data-finish]");
-  const currentStepLabel = document.querySelector(".stepper-current-label");
-  let currentStep = 0;
+  const etapes = [...form.querySelectorAll("[data-etape]")];
+  const reperes = [...document.querySelectorAll("[data-candidature-etapes] > li")];
+  const libelleEtape = document.querySelector("[data-candidature-etape]");
+  const precedent = form.querySelector("[data-precedent]");
+  const suivant = form.querySelector("[data-suivant]");
+  const envoyer = form.querySelector("[data-envoyer]");
+  let courante = 0;
 
-  const setStep = (index) => {
-    currentStep = index;
-    steps.forEach((step, stepIndex) => {
-      step.hidden = stepIndex !== currentStep;
+  const afficher = (index, focaliser) => {
+    courante = index;
+    etapes.forEach((etape, i) => { etape.hidden = i !== courante; });
+    reperes.forEach((repere, i) => {
+      repere.classList.toggle("is-done", i < courante);
+      if (i === courante) repere.setAttribute("aria-current", "step");
+      else repere.removeAttribute("aria-current");
     });
-    indicators.forEach((indicator, stepIndex) => {
-      indicator.classList.toggle("is-current", stepIndex === currentStep);
-      indicator.classList.toggle("is-complete", stepIndex < currentStep);
-      if (stepIndex === currentStep)
-        indicator.setAttribute("aria-current", "step");
-      else indicator.removeAttribute("aria-current");
-    });
-    if (currentStepLabel) {
-      const label = indicators[index]?.querySelector("b")?.textContent.trim() || "";
-      currentStepLabel.textContent = `Étape ${index + 1} sur ${steps.length} : ${label}`;
+    if (libelleEtape) {
+      const nom = reperes[index]?.textContent.trim() || "";
+      libelleEtape.textContent = `Étape ${index + 1} sur ${etapes.length} : ${nom}`;
     }
-    previous.hidden = currentStep === 0;
-    next.hidden = currentStep === steps.length - 1;
-    finish.hidden = currentStep !== steps.length - 1;
+    precedent.hidden = courante === 0;
+    suivant.hidden = courante === etapes.length - 1;
+    envoyer.hidden = courante !== etapes.length - 1;
+    // Changement d'étape demandé par l'utilisateur : le titre de l'étape prend le focus
+    if (focaliser) {
+      const titre = etapes[courante].querySelector("h3");
+      if (titre) { titre.setAttribute("tabindex", "-1"); titre.focus(); }
+    }
   };
 
-  // Téléphone (intl-tel-input) : vérifié ici, car il est dans une étape et
-  // qu'à l'envoi final son message serait caché dans une étape masquée.
-  const telephoneValide = (field) => {
-    const valeur = field.value.trim();
-    const instance = field._intlPhoneInstance;
-    const utils = window.intlTelInput && window.intlTelInput.utils;
-    const valide = valeur ? !(instance && utils) || instance.isValidNumber() : !field.required;
-    if (!valide) field.dispatchEvent(new Event("blur")); // phone_input.js affiche le message
+  // Formation : un bouton radio doit être coché.
+  const formationValide = () => {
+    const choix = form.querySelectorAll('input[name="formation"]:not(:disabled)');
+    if (!choix.length) return true;
+    const valide = [...choix].some((radio) => radio.checked);
+    const erreur = document.getElementById("formation-error");
+    if (erreur) {
+      erreur.textContent = valide ? "" : "Choisissez une formation pour continuer.";
+      erreur.hidden = valide;
+    }
+    if (!valide) choix[0].focus();
     return valide;
   };
 
-  // Vérifie les champs d'une étape. Les règles (format, CV en PDF de 2 Mo
-  // maximum, confirmation du mot de passe...) sont celles de form_validation.js :
-  // le message précis s'affiche sous le champ, et il disparaît dès que la
-  // saisie est corrigée (ex. un nouveau CV plus léger).
-  const validateStep = (index) => {
-    for (const field of steps[index].querySelectorAll("input, textarea, select")) {
-      const valide = field.matches("[data-intl-phone]")
-        ? telephoneValide(field)
-        : window.validerChamp ? window.validerChamp(field) : field.checkValidity();
+  // Téléphone (intl-tel-input) : vérifié ici, car à l'envoi final son message
+  // serait caché dans une étape masquée.
+  const telephoneValide = (champ) => {
+    const valeur = champ.value.trim();
+    const instance = champ._intlPhoneInstance;
+    const utils = window.intlTelInput && window.intlTelInput.utils;
+    const valide = valeur ? !(instance && utils) || instance.isValidNumber() : !champ.required;
+    if (!valide) champ.dispatchEvent(new Event("blur")); // phone_input.js affiche le message
+    return valide;
+  };
+
+  const etapeValide = (index) => {
+    const etape = etapes[index];
+    if (etape.querySelector('input[name="formation"]') && !formationValide()) {
+      afficher(index);
+      return false;
+    }
+    for (const champ of etape.querySelectorAll("input, textarea, select")) {
+      if (champ.type === "radio" || champ.type === "hidden") continue;
+      const valide = champ.matches("[data-intl-phone]")
+        ? telephoneValide(champ)
+        : window.validerChamp ? window.validerChamp(champ) : champ.checkValidity();
       if (!valide) {
-        setStep(index);
-        field.focus();
+        afficher(index);
+        champ.focus();
         return false;
       }
     }
     return true;
   };
 
-  const updateSummary = () => {
-    const selected = form.querySelector('input[name="formation"]:checked');
-    const label = selected
-      ?.closest(".course-option")
-      ?.querySelector(".course-label")
-      ?.textContent.trim();
-    document.querySelector("#review-formation").textContent =
-      label || "Choisissez une formation";
-    const sideFormation = document.querySelector("#side-formation");
-    if (sideFormation) {
-      sideFormation.textContent = label || "Aucune formation sélectionnée";
-    }
-    const fullName = form.elements.nom_prenom?.value ||
-      [form.elements.prenom?.value, form.elements.nom?.value].filter(Boolean).join(" ");
-    document.querySelector("#review-name").textContent = fullName || "—";
-    document.querySelector("#review-email").textContent = form.elements.email?.value || "—";
-    document.querySelector("#review-phone").textContent = form.elements.telephone?.value || "—";
-    const niveauSelect = document.getElementById("candidate-niveau") || form.elements.niveau_etudes;
-    const reviewNiveau = document.querySelector("#review-niveau");
-    if (reviewNiveau && niveauSelect) {
-      if (niveauSelect.value) {
-        const selectedOption = niveauSelect.options[niveauSelect.selectedIndex];
-        reviewNiveau.textContent = selectedOption ? selectedOption.text.trim() : niveauSelect.value;
-      }
-    }
-    const selectedCv = form.elements.cv.files[0];
-    const cvLabel = document.querySelector("#candidate-cv-selection");
-    if (cvLabel) {
-      cvLabel.textContent = selectedCv?.name || "Choisir un fichier";
-      cvLabel.title = selectedCv?.name || "";
-    }
-    const reviewCv = document.querySelector("#review-cv");
-    if (reviewCv) reviewCv.textContent = selectedCv?.name || "À joindre";
+  const ecrire = (cle, texte) => {
+    const zone = form.querySelector(`[data-recap="${cle}"]`);
+    if (zone) zone.textContent = texte;
   };
 
-  form.addEventListener("input", updateSummary);
+  const majRecapitulatif = () => {
+    const choisie = form.querySelector('input[name="formation"]:checked');
+    ecrire("formation", choisie?.closest(".sa-choice")?.querySelector("[data-choix-nom]")?.textContent.trim() || "Choisissez une formation");
+    const nom = form.elements.nom_prenom?.value
+      || [form.elements.prenom?.value, form.elements.nom?.value].filter(Boolean).join(" ");
+    ecrire("nom", nom || "—");
+    ecrire("email", form.elements.email?.value || "—");
+    ecrire("telephone", form.elements.telephone?.value || "—");
+    const niveau = form.elements.niveau_etudes;
+    if (niveau) ecrire("niveau", niveau.value ? niveau.options[niveau.selectedIndex].text.trim() : "—");
+    ecrire("cv", form.elements.cv?.files[0]?.name || "À joindre");
+  };
+
+  form.addEventListener("input", majRecapitulatif);
   form.addEventListener("change", (event) => {
-    if (event.target.name === "formation") {
-      form.querySelectorAll(".course-option").forEach((option) => {
-        option.classList.toggle("is-selected", option.contains(event.target));
-      });
-    }
-    updateSummary();
+    if (event.target.name === "formation") formationValide();
+    majRecapitulatif();
   });
-  const niveauEl = document.getElementById("candidate-niveau");
-  if (niveauEl) {
-    niveauEl.addEventListener("change", updateSummary);
-  }
-  form.querySelectorAll("[data-toggle-password]").forEach((button) => {
-    button.addEventListener("click", () => {
-      const passwordField = form.querySelector(button.dataset.togglePassword);
-      if (!passwordField) return;
-      const showPassword = passwordField.type === "password";
-      passwordField.type = showPassword ? "text" : "password";
-      button.querySelector("i").className = showPassword
-        ? "bi bi-eye-slash"
-        : "bi bi-eye";
-      button.setAttribute(
-        "aria-label",
-        showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe",
-      );
-    });
-  });
-  next.addEventListener("click", () => {
-    if (validateStep(currentStep)) {
-      updateSummary();
-      setStep(Math.min(currentStep + 1, steps.length - 1));
+
+  suivant.addEventListener("click", () => {
+    if (etapeValide(courante)) {
+      majRecapitulatif();
+      afficher(Math.min(courante + 1, etapes.length - 1), true);
     }
   });
-  previous.addEventListener("click", () =>
-    setStep(Math.max(currentStep - 1, 0)),
-  );
-  finish.addEventListener("click", () => {
-    for (let index = 0; index < steps.length; index += 1) {
-      if (!validateStep(index)) {
-        setStep(index);
-        return;
-      }
+  precedent.addEventListener("click", () => afficher(Math.max(courante - 1, 0), true));
+  envoyer.addEventListener("click", () => {
+    for (let i = 0; i < etapes.length; i += 1) {
+      if (!etapeValide(i)) return;
     }
-    // Envoie le formulaire à Django après validation de chaque étape.
+    envoyer.setAttribute("aria-busy", "true");
+    // Toutes les étapes sont bonnes : envoi à Django.
     form.requestSubmit();
   });
 
   // Motivation : les espaces et retours à la ligne en trop ne comptent pas
-  // (le serveur les réduit à un seul espace). Le compteur et la règle des
-  // 40 à 150 caractères utilisent donc le texte nettoyé.
+  // (le serveur les réduit à un seul espace). Compteur et règle des 40 à 150
+  // caractères sur le texte nettoyé.
   const motivation = form.elements.motivation;
   const compteur = form.querySelector("[data-motivation-compteur]");
   if (motivation) {
@@ -156,15 +141,13 @@ document.addEventListener("DOMContentLoaded", () => {
       motivation.setCustomValidity(
         longueur && longueur < 40
           ? `Encore ${40 - longueur} caractère(s) : 40 minimum.`
-          : longueur > 150
-            ? "150 caractères maximum."
-            : "",
+          : longueur > 150 ? "150 caractères maximum." : "",
       );
     };
     motivation.addEventListener("input", majMotivation);
     majMotivation();
   }
 
-  updateSummary();
-  setStep(currentStep);
+  majRecapitulatif();
+  afficher(courante);
 });

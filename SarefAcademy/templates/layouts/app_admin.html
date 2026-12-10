@@ -1,0 +1,19 @@
+{% extends "layouts/app.html" %}
+{% comment %}
+  Administration. Les pages de templates/administration/ étendent ce layout.
+  Contexte : request.user (superuser, vues @admin_requis).
+{% endcomment %}
+{% block app_home %}{% url 'admin_dashboard' %}{% endblock %}
+{% block app_espace %}Administration{% endblock %}
+{% block app_espace_label %}Menu de l'administration{% endblock %}
+{% block app_espace_crumb %}Administration{% endblock %}
+{% block app_nav %}{% include "partials/app/nav_admin.html" %}{% endblock %}
+
+{% block app_user %}
+{% url 'deconnexion-admin' as url_deconnexion %}
+{% include "partials/app/profil.html" with nom=request.user.get_full_name|default:"Administration" role="Administrateur" initiale=request.user.first_name|first|upper|default:"A" %}
+{% endblock %}
+
+{% block app_avatar %}
+<a class="sa-avatar sa-avatar--sm sa-topbar__avatar" href="{% url 'admin_mon_compte' %}" aria-label="Mon compte">{{ request.user.first_name|first|upper|default:"A" }}</a>
+{% endblock %}

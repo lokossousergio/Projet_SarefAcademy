@@ -1,78 +1,56 @@
 {% load static %}
 {% comment %}
-  Vue : pied de page du site public
-  Aucune variable.
+  Pied de page du site public (inclus par layouts/public.html). Aucune variable.
+  Styles : static/ds/layouts/site.css (section 2).
+  Retirés à la migration : l'inscription à la newsletter (aucun envoi côté serveur :
+  le bouton ne faisait rien), le lien « Avis étudiants » (section désactivée) et les
+  icônes de réseaux sociaux (liens vides « # »). À rétablir avec de vraies adresses.
 {% endcomment %}
-{% comment %}
-  Pied de page unique du site public (même rendu que la page d'accueil).
-  Autonome : nécessite seulement css/site_footer.css et bootstrap-icons dans le <head>.
-{% endcomment %}
-<footer class="sfoot">
-  <!-- Haut : présentation + newsletter -->
-  <div class="sfoot-wrap sfoot-main">
-    <div class="sfoot-about">
-      <a class="sfoot-brand" href="{% url 'index' %}" aria-label="Saref Academy, accueil">
-        <img src="{% static 'images/saref-mark.png' %}" alt="" width="36" height="36" />
-        <span class="sfoot-wordmark">Saref <span>Academy</span></span>
-      </a>
-      <p>
-        Saref Academy forme aux métiers du digital, 100 % en ligne,
-        avec des parcours pratiques et certifiants pour propulser votre
-        carrière professionnelle.
-      </p>
-      <p class="sfoot-contact" style="display:grid;gap:.35rem;margin-top:.75rem">
-        <a href="tel:+2290154150530" style="color:#cbd5e1">+229 01 54 15 05 30</a>
-        <a href="mailto:sarefacademy@gmail.com" style="color:#cbd5e1">sarefacademy@gmail.com</a>
-      </p>
-    </div>
-
-    <div class="sfoot-news">
-      <h2>Abonnez-vous à notre newsletter</h2>
-      <p>Recevez les actualités de Saref Academy et nos nouvelles formations directement par email.</p>
-      <div class="sfoot-news-form">
-        <label class="sfoot-sr" for="sfootEmail">Votre adresse email</label>
-        <input id="sfootEmail" type="email" name="email" placeholder="Email" autocomplete="email" required />
-        <button type="button">S’abonner</button>
+<footer class="sa-site-foot">
+  <div class="sa-container">
+    <div class="sa-site-foot__main">
+      <div class="sa-site-foot__about">
+        <a class="sa-site-foot__brand" href="{% url 'index' %}">
+          <img src="{% static 'brand/saref-academy-logo-negatif.svg' %}" alt="SAREF Academy, accueil" width="111" height="40" />
+        </a>
+        <p>Formations pratiques et certifiantes aux métiers du digital, suivies entièrement en ligne.</p>
       </div>
-      <label class="sfoot-consent">
-        <input type="checkbox" required />
-        <span>J’accepte de recevoir des emails d’information et d’actualité.</span>
-      </label>
-    </div>
-  </div>
 
-  <!-- Milieu : liens, réseaux sociaux, retour en haut -->
-  <div class="sfoot-utility">
-    <div class="sfoot-wrap sfoot-bar">
-      <nav class="sfoot-links" aria-label="Navigation de pied de page">
-        <a href="{% url 'index' %}#pourquoi">Pourquoi Saref Academy ?</a>
-        <a href="{% url 'index' %}#modules">Formations</a>
-        <a href="{% url 'index' %}#approche-pedagogique">Notre pédagogie</a>
-        <a href="{% url 'index' %}#temoignages">Avis étudiants</a>
-        <a href="{% url 'index' %}#faq">FAQ</a>
-        <a href="{% url 'index' %}#contacts">Contact</a>
-      </nav>
-      <div class="sfoot-social-wrap">
-        <span>Suivez Saref Academy</span>
-        <div class="sfoot-social" aria-label="Réseaux sociaux">
-          <a href="#" aria-label="Facebook"><i class="bi bi-facebook" aria-hidden="true"></i></a>
-          <a href="#" aria-label="Instagram"><i class="bi bi-instagram" aria-hidden="true"></i></a>
-          <a href="#" aria-label="LinkedIn"><i class="bi bi-linkedin" aria-hidden="true"></i></a>
-          <a href="#" aria-label="YouTube"><i class="bi bi-youtube" aria-hidden="true"></i></a>
-        </div>
+      <div class="sa-site-foot__col">
+        <h2>Formations</h2>
+        <ul>
+          <li><a href="{% url 'Developpement-web' %}">Développement web</a></li>
+          <li><a href="{% url 'Marketing-digital' %}">Marketing digital et e-commerce</a></li>
+          <li><a href="{% url 'Design-graphique' %}">Design graphique</a></li>
+          <li><a href="{% url 'Montage-video' %}">Montage vidéo</a></li>
+          <li><a href="{% url 'Archivage-numerique' %}">Archivage numérique</a></li>
+          <li><a href="{% url 'Journalisme-web' %}">Journalisme web</a></li>
+        </ul>
       </div>
-      <a class="sfoot-top" href="#" aria-label="Retour en haut de page"
-         onclick="window.scrollTo({ top: 0, behavior: 'smooth' }); return false;">
-        <i class="bi bi-arrow-up" aria-hidden="true"></i>
-      </a>
-    </div>
-  </div>
 
-  <!-- Bas : mentions -->
-  <div class="sfoot-legal">
-    <div class="sfoot-wrap">
-      <p>© {% now "Y" %} Saref Academy. Tous droits réservés.</p>
+      <div class="sa-site-foot__col">
+        <h2>Accès</h2>
+        <ul>
+          <li><a href="{% url 'candidature-formation' %}">Déposer une candidature</a></li>
+          <li><a href="{% url 'connexion-etudiant' %}">Espace étudiant</a></li>
+          <li><a href="{% url 'connexion-formateur' %}">Espace formateur</a></li>
+          <li><a href="{% url 'index' %}#faq">Questions fréquentes</a></li>
+        </ul>
+      </div>
+
+      <div class="sa-site-foot__col">
+        <h2>Contact</h2>
+        <ul>
+          <li><a href="tel:+2290154150530">+229 01 54 15 05 30</a></li>
+          <li><a href="mailto:sarefacademy@gmail.com">sarefacademy@gmail.com</a></li>
+          <li><a href="{% url 'index' %}#contacts">Écrire à l’équipe</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="sa-site-foot__legal">
+      <p>© {% now "Y" %} SAREF Academy. Tous droits réservés.</p>
+      <p><a href="#contenu">Haut de page</a></p>
     </div>
   </div>
 </footer>
-{% include "partials/form_validation_scripts.html" %}

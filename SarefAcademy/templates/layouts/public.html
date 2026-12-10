@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load static %}
+{% comment %}
+  Layout du site public : barre de navigation + contenu + pied de page.
+
+  Blocs : ceux de base.html, plus
+    content      contenu principal de la page (dans <main id="contenu">)
+
+  Variable de contexte optionnelle (envoyée par la vue) :
+    nav_active   lien de navigation à marquer (formations, parcours,
+                 pedagogie, faq, contacts)
+  Styles communs (navigation, pied de page, blocs du site) : static/ds/layouts/site.css
+
+  Exemple :
+    {% extends "layouts/public.html" %}
+    {% block title %}Développement web{% endblock %}
+    {% block content %}<section class="sa-section">...</section>{% endblock %}
+{% endcomment %}
+
+{% block layout_styles %}
+  <link rel="stylesheet" href="{% static 'ds/layouts/site.css' %}" />
+{% endblock %}
+
+{% block body %}
+  {% include "partials/site_navbar.html" %}
+  <main id="contenu" tabindex="-1">
+    {% block content %}{% endblock %}
+  </main>
+  {% include "partials/site_footer.html" %}
+{% endblock %}

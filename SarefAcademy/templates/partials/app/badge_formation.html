@@ -1,0 +1,12 @@
+{% comment %}
+  Badge du statut d'une formation (active, brouillon, archivée).
+  Usage : {% include "partials/app/badge_formation.html" with formation=f %}
+  Bleu = publiée ; gris = brouillon ou archivée (le vert est réservé à « atteint / validé »).
+{% endcomment %}
+{% if formation.statut == 'active' %}
+<span class="sa-badge sa-badge--brand sa-badge--dot">{{ formation.get_statut_display }}</span>
+{% elif formation.statut == 'brouillon' %}
+<span class="sa-badge"><i class="bi bi-pencil" aria-hidden="true"></i>{{ formation.get_statut_display }}</span>
+{% else %}
+<span class="sa-badge"><i class="bi bi-archive" aria-hidden="true"></i>{{ formation.get_statut_display }}</span>
+{% endif %}

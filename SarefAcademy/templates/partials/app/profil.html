@@ -1,0 +1,22 @@
+{% comment %}
+  Profil et déconnexion en bas du menu des espaces connectés.
+  Paramètres (include … with) :
+    nom      nom affiché          role     « Étudiant », « Formateur »…
+    initiale lettre de l'avatar   photo    URL d'une photo (facultatif)
+    url_deconnexion  URL de la vue de déconnexion (POST, accepte aussi GET)
+{% endcomment %}
+<div class="sa-profile">
+  <span class="sa-avatar sa-avatar--sm" aria-hidden="true">
+    {% if photo %}<img src="{{ photo }}" alt="" />{% else %}{{ initiale }}{% endif %}
+  </span>
+  <span class="sa-profile__text">
+    <span class="sa-profile__name">{{ nom }}</span>
+    <span class="sa-profile__role">{{ role }}</span>
+  </span>
+  <form method="post" action="{{ url_deconnexion }}">
+    {% csrf_token %}
+    <button class="sa-btn sa-btn--ghost sa-btn--icon" type="submit" aria-label="Se déconnecter" title="Se déconnecter">
+      <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+    </button>
+  </form>
+</div>

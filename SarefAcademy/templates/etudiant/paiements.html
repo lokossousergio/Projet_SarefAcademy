@@ -1,199 +1,107 @@
-{% load static %}
+{% extends "layouts/app_etudiant.html" %}
 {% comment %}
-  Vue : etudiant_paiements — /etudiant/paiements/
-  Variables envoyées par la vue :
-    etudiant : l'étudiant connecté
-    candidatures_acceptees : ses inscriptions, chacune avec .finances et .nb_paiements
-    paiements : tout l'historique (les annulés sont signalés)
+  Vue : views.etudiant_paiements · URL : /etudiant/paiements/ (name="etudiant_paiements") · @etudiant_requis
+  Contexte :
+    etudiant               l'étudiant connecté
+    candidatures_acceptees ses inscriptions, chacune avec .finances (prix, total_paye, reste) et .nb_paiements
+    paiements              tout l'historique (les annulés sont signalés)
     montant_du, total_paye, reste_a_payer : totaux
+  POST : aucun.
 {% endcomment %}
-<!doctype html>
-<html lang="fr">
-  <head>
-    <link rel="icon" type="image/x-icon" href="{% static 'images/favicon.ico' %}" />
-    <link rel="icon" type="image/png" sizes="48x48" href="{% static 'images/favicon-48x48.png' %}" />
-    <link rel="icon" type="image/png" sizes="192x192" href="{% static 'images/favicon-192x192.png' %}" />
-    <link rel="apple-touch-icon" sizes="180x180" href="{% static 'images/apple-touch-icon.png' %}" />
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Mes paiements | SAREF Academy</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
-    <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-      rel="stylesheet"
-    />
-    <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
-      rel="stylesheet"
-    />
-    <link rel="stylesheet" href="{% static 'css/espace.css' %}" />
-  </head>
-  <body class="espace espace-etudiant">
-    <div class="app">
-      {% include 'partials/sidebar_apprenant.html' %}
-      <div class="app-col">
-        {% include 'partials/apprenant_topbar.html' %}
-        <main class="app-main">
-          <div class="page-head">
-            <div>
-              <span class="eyebrow-s">Suivi financier</span>
-              <h1 class="page-title">Mes paiements</h1>
-              <p class="page-sub">
-                Consultez les montants enregistrés par l’administration pour vos
-                formations acceptées.
-              </p>
-            </div>
-            <a class="btn-s btn-line-s" href="{% url 'etudiant_formations' %}">
-              Mes formations
-            </a>
-          </div>
-          <div class="row g-3 mb-4">
-            <div class="col-md-4">
-              <div class="s-card stat h-100">
-                <div class="stat-top">
-                  <span class="stat-label">Total à régler</span>
-                  <span class="stat-icon"><i class="bi bi-wallet2"></i></span>
-                </div>
-                <div class="stat-value" style="font-size: 1.5rem">
-                  {{ montant_du }}
-                  <small class="fs-6">FCFA</small>
-                </div>
-                <div class="stat-sub">formations acceptées</div>
-              </div>
-            </div>
-            <div class="col-md-4">
-              <div class="s-card stat h-100">
-                <div class="stat-top">
-                  <span class="stat-label">Déjà payé</span>
-                  <span class="stat-icon green">
-                    <i class="bi bi-check2-circle"></i>
-                  </span>
-                </div>
-                <div class="stat-value" style="font-size: 1.5rem">
-                  {{ total_paye }}
-                  <small class="fs-6">FCFA</small>
-                </div>
-                <div class="stat-sub">paiements validés</div>
-              </div>
-            </div>
-            <div class="col-md-4">
-              <div class="s-card stat h-100">
-                <div class="stat-top">
-                  <span class="stat-label">Reste à payer</span>
-                  <span class="stat-icon amber">
-                    <i class="bi bi-hourglass-split"></i>
-                  </span>
-                </div>
-                <div class="stat-value" style="font-size: 1.5rem">
-                  {{ reste_a_payer }}
-                  <small class="fs-6">FCFA</small>
-                </div>
-                <div class="stat-sub">
-                  solde estimé des formations acceptées
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="row g-4">
-            <div class="col-xl-8">
-              <section class="s-card overflow-hidden">
-                <div class="s-card-head px-4 pt-4">
-                  <h2 class="s-card-title">Historique des paiements</h2>
-                  <p class="small text-secondary mb-0">
-                    Les données sont mises à jour après validation
-                    administrative.
-                  </p>
-                </div>
-                <div class="table-responsive">
-                  <table class="s-table">
-                    <thead>
-                      <tr>
-                        <th>Date</th>
-                        <th>Formation</th>
-                        <th>Montant</th>
-                        <th>Mode</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {% for paiement in paiements %}
-                      <tr>
-                        <td>{{ paiement.date|date:"d/m/Y" }}</td>
-                        <td>
-                          {{ paiement.formation.nom }}
-                          {% if paiement.annule_le %}
-                          <small class="d-block text-danger">Paiement annulé, non compté</small>
-                          {% elif paiement.candidats.statut != 'accepte' %}
-                          <small class="d-block text-secondary">Non compté dans les totaux (candidature non acceptée)</small>
-                          {% endif %}
-                        </td>
-                        <td class="fw-semibold {% if paiement.annule_le %}text-decoration-line-through text-secondary{% endif %}">{{ paiement.montant }} FCFA</td>
-                        <td>{{ paiement.get_mode_display }}</td>
-                      </tr>
-                      {% empty %}
-                      <tr>
-                        <td colspan="4" class="text-center py-5">
-                          <i
-                            class="bi bi-receipt fs-2 text-primary d-block mb-2"
-                          ></i>
-                          <b>Aucun paiement enregistré</b>
-                          <small class="d-block text-secondary mt-1">
-                            Vos versements apparaîtront ici après validation.
-                          </small>
-                        </td>
-                      </tr>
-                      {% endfor %}
-                    </tbody>
-                  </table>
-                </div>
-              </section>
-            </div>
-            <aside class="col-xl-4">
-              <section class="s-card s-card-pad mb-4">
-                <span class="eyebrow-s">Paiements par formation</span>
-                <h2 class="s-card-title mt-1">Mes inscriptions</h2>
-                {% for candidat in candidatures_acceptees %}
-                <div class="border-top py-3">
-                  <div class="d-flex justify-content-between gap-2">
-                    <b>{{ candidat.formation.nom }}</b>
-                    <span class="small text-secondary">
-                      {{ candidat.finances.prix }} FCFA
-                    </span>
-                  </div>
-                  <div class="small text-secondary mt-1">
-                    {{ candidat.nb_paiements }} paiement(s) enregistré(s)
-                  </div>
-                  <div class="info-row pb-0">
-                    <span>Payé</span>
-                    <b>{{ candidat.finances.total_paye }} FCFA</b>
-                  </div>
-                  <div class="info-row pb-0">
-                    <span>Reste à payer</span>
-                    <b>{{ candidat.finances.reste }} FCFA</b>
-                  </div>
-                </div>
-                {% empty %}
-                <p class="small text-secondary mb-0">
-                  Aucune formation acceptée pour le moment. Elle apparaîtra ici dès que votre candidature sera acceptée.
-                </p>
-                {% endfor %}
-              </section>
-              <div class="banner info">
-                <i class="bi bi-info-circle"></i>
-                <span>
-                  Vous avez effectué un paiement ? Transmettez votre justificatif
-                  à l’administration pour qu’il soit enregistré.
-                </span>
-              </div>
-            </aside>
-          </div>
-        </main>
+{% block title %}Mes paiements{% endblock %}
+{% block meta %}<meta name="robots" content="noindex, nofollow" />{% endblock %}
+
+{% block breadcrumb %}<li aria-current="page">Paiements</li>{% endblock %}
+
+{% block page_overline %}<p class="sa-overline">Suivi financier</p>{% endblock %}
+{% block page_title %}Mes paiements{% endblock %}
+{% block page_lead %}<p>Consultez les montants enregistrés par l’administration pour vos formations acceptées.</p>{% endblock %}
+{% block page_actions %}
+<a class="sa-btn sa-btn--secondary" href="{% url 'etudiant_formations' %}">Mes formations</a>
+{% endblock %}
+
+{% block content %}
+<div class="sa-stack">
+  <div class="sa-grid">
+    <div class="sa-stat"><span class="sa-stat__label">Total à régler</span><span class="sa-stat__value">{{ montant_du }} <span class="sa-stat__unit">FCFA</span></span><span class="sa-stat__meta">formations acceptées</span></div>
+    <div class="sa-stat"><span class="sa-stat__label">Déjà payé</span><span class="sa-stat__value">{{ total_paye }} <span class="sa-stat__unit">FCFA</span></span><span class="sa-stat__meta">paiements validés</span></div>
+    <div class="sa-stat"><span class="sa-stat__label">Reste à payer</span><span class="sa-stat__value">{{ reste_a_payer }} <span class="sa-stat__unit">FCFA</span></span><span class="sa-stat__meta">solde estimé des formations acceptées</span></div>
+  </div>
+
+  <div class="row g-3">
+    {# Historique ----------------------------------------------------------- #}
+    <section class="col-xl-8 sa-stack-sm" aria-labelledby="titre-historique">
+      <div>
+        <h2 class="sa-card__title" id="titre-historique">Historique des paiements</h2>
+        <p class="sa-caption">Les données sont mises à jour après validation administrative.</p>
       </div>
-    </div>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="{% static 'js/espace.js' %}" defer></script>
-  </body>
-</html>
+      {% if paiements %}
+      <div class="sa-table-wrap">
+        <table class="sa-table">
+          <thead>
+            <tr>
+              <th scope="col">Date</th>
+              <th scope="col">Formation</th>
+              <th scope="col" class="sa-num">Montant</th>
+              <th scope="col">Mode</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for paiement in paiements %}
+            <tr>
+              <td>{{ paiement.date|date:"d/m/Y" }}</td>
+              <td>
+                {{ paiement.formation.nom }}
+                {% if paiement.annule_le %}
+                <span class="sa-badge sa-badge--danger">Paiement annulé, non compté</span>
+                {% elif paiement.candidats.statut != 'accepte' %}
+                <span class="sa-caption d-block">Non compté dans les totaux (candidature non acceptée)</span>
+                {% endif %}
+              </td>
+              <td class="sa-num">{% if paiement.annule_le %}<del class="sa-text-muted">{{ paiement.montant }} FCFA</del>{% else %}<b>{{ paiement.montant }} FCFA</b>{% endif %}</td>
+              <td>{{ paiement.get_mode_display }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="sa-card">
+        <div class="sa-empty">
+          <span class="sa-empty__icon" aria-hidden="true"><i class="bi bi-receipt"></i></span>
+          <p class="sa-empty__title">Aucun paiement enregistré</p>
+          <p class="sa-empty__text">Vos versements apparaîtront ici après validation.</p>
+        </div>
+      </div>
+      {% endif %}
+    </section>
+
+    <aside class="col-xl-4 sa-stack" aria-label="Paiements par formation">
+      <section class="sa-card" aria-labelledby="titre-inscriptions">
+        <h2 class="sa-card__title" id="titre-inscriptions">Paiements par formation</h2>
+        {% for candidat in candidatures_acceptees %}
+        <div class="sa-stack-sm">
+          <div class="sa-card__head">
+            <span class="sa-list__title">{{ candidat.formation.nom }}</span>
+            <span class="sa-caption">{{ candidat.finances.prix }} FCFA</span>
+          </div>
+          <p class="sa-caption">{{ candidat.nb_paiements }} paiement(s) enregistré(s)</p>
+          <dl class="sa-details">
+            <div><dt>Payé</dt><dd>{{ candidat.finances.total_paye }} FCFA</dd></div>
+            <div><dt>Reste à payer</dt><dd>{{ candidat.finances.reste }} FCFA</dd></div>
+          </dl>
+        </div>
+        {% if not forloop.last %}<hr />{% endif %}
+        {% empty %}
+        <p class="sa-caption">Aucune formation acceptée pour le moment. Elle apparaîtra ici dès que votre candidature sera acceptée.</p>
+        {% endfor %}
+      </section>
+
+      <div class="sa-alert" role="note">
+        <i class="bi bi-info-circle" aria-hidden="true"></i>
+        <p>Vous avez effectué un paiement ? Transmettez votre justificatif à l’administration pour qu’il soit enregistré.</p>
+      </div>
+    </aside>
+  </div>
+</div>
+{% endblock %}

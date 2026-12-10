@@ -1,0 +1,25 @@
+{% comment %}
+  Menu de l'administration (layouts/app_admin.html).
+{% endcomment %}
+{% with page=request.resolver_match.url_name %}
+<p class="sa-nav__caption">Pilotage</p>
+<ul class="sa-nav">
+  <li><a class="sa-nav__item" href="{% url 'admin_dashboard' %}" {% if page == 'admin_dashboard' %}aria-current="page"{% endif %}><i class="bi bi-grid-1x2" aria-hidden="true"></i>Tableau de bord</a></li>
+  <li><a class="sa-nav__item" href="{% url 'admin_candidatures' %}" {% if page == 'admin_candidatures' or page == 'admin_candidature_detail' %}aria-current="page"{% endif %}><i class="bi bi-clipboard-check" aria-hidden="true"></i>Candidatures</a></li>
+  <li><a class="sa-nav__item" href="{% url 'admin_etudiants' %}" {% if page == 'admin_etudiants' or page == 'admin_etudiant_detail' %}aria-current="page"{% endif %}><i class="bi bi-people" aria-hidden="true"></i>Étudiants</a></li>
+  <li><a class="sa-nav__item" href="{% url 'admin_resultats' %}" {% if page == 'admin_resultats' %}aria-current="page"{% endif %}><i class="bi bi-award" aria-hidden="true"></i>Résultats et attestations</a></li>
+</ul>
+<p class="sa-nav__caption">Pédagogie</p>
+<ul class="sa-nav">
+  <li><a class="sa-nav__item" href="{% url 'admin_formations' %}" {% if page == 'admin_formations' or page == 'admin_formation_detail' or page == 'admin_chapitre_detail' %}aria-current="page"{% endif %}><i class="bi bi-mortarboard" aria-hidden="true"></i>Formations et modules</a></li>
+  <li><a class="sa-nav__item" href="{% url 'admin_formateurs' %}" {% if page == 'admin_formateurs' or page == 'admin_formateur_detail' %}aria-current="page"{% endif %}><i class="bi bi-person-video3" aria-hidden="true"></i>Formateurs</a></li>
+  <li><a class="sa-nav__item" href="{% url 'admin_organisation' %}" {% if page == 'admin_organisation' %}aria-current="page"{% endif %}><i class="bi bi-diagram-3" aria-hidden="true"></i>Organisation</a></li>
+</ul>
+<p class="sa-nav__caption">Administration</p>
+<ul class="sa-nav">
+  <li><a class="sa-nav__item" href="{% url 'admin_finance' %}" {% if page == 'admin_finance' %}aria-current="page"{% endif %}><i class="bi bi-cash-coin" aria-hidden="true"></i>Finance</a></li>
+  <li><a class="sa-nav__item" href="{% url 'admin_vagues' %}" {% if page == 'admin_vagues' or page == 'admin_vague_archive' or page == 'admin_vague_inscription' %}aria-current="page"{% endif %}><i class="bi bi-folder2" aria-hidden="true"></i>Vagues et années</a></li>
+  <li><a class="sa-nav__item" href="{% url 'admin_configuration_vague' %}" {% if page == 'admin_configuration_vague' or page == 'admin_configuration_initiale' %}aria-current="page"{% endif %}><i class="bi bi-calendar2-plus" aria-hidden="true"></i>Configurer une vague</a></li>
+  <li><a class="sa-nav__item" href="{% url 'admin_mon_compte' %}" {% if page == 'admin_mon_compte' %}aria-current="page"{% endif %}><i class="bi bi-person-gear" aria-hidden="true"></i>Mon compte</a></li>
+</ul>
+{% endwith %}

@@ -15,6 +15,10 @@
  * Les numéros de téléphone (data-intl-phone) sont contrôlés par phone_input.js.
  */
 (function () {
+  // Le fichier peut être inclus deux fois (page + pied de page) : une seule initialisation.
+  if (window.__sarefFormValidation) return;
+  window.__sarefFormValidation = true;
+
   const MESSAGE = "Champ invalide.";
   // Message du 2e champ mot de passe quand il ne recopie pas le premier.
   const MESSAGE_CONFIRMATION = "Les deux mots de passe ne correspondent pas.";
