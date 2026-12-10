@@ -1,0 +1,40 @@
+{% comment %}
+  Vue : barre du haut de l'espace formateur
+  Utilise : formateur (nom, prénom, formations) et request.resolver_match.url_name (titre).
+{% endcomment %}
+<header class="topbar topbar-app topbar-formateur">
+  <button
+    class="btn-icon-s d-lg-none"
+    type="button"
+    data-bs-toggle="offcanvas"
+    data-bs-target="#sidebar"
+    aria-label="Ouvrir le menu"
+  >
+    <i class="bi bi-list fs-5"></i>
+  </button>
+  <div class="topbar-title">
+    <small>SAREF ACADEMY · ESPACE FORMATEUR</small>
+    <strong>
+      {% if request.resolver_match.url_name == 'formateur_dashboard' %}Tableau de bord
+      {% elif request.resolver_match.url_name == 'formateur_formations' %}Mes formations
+      {% elif request.resolver_match.url_name == 'formateur_formation_detail' %}Programme de formation
+      {% elif request.resolver_match.url_name in 'formateur_etudiants' %}Mes étudiants
+      {% elif request.resolver_match.url_name == 'formateur_chapitre_detail' %}Gestion du chapitre
+      {% else %}Espace pédagogique{% endif %}
+    </strong>
+  </div>
+  <span class="tb-spacer"></span>
+  <span class="topbar-state">
+    <i class="bi bi-mortarboard"></i>
+    <span>
+      {% if formateur %}{{ formateur.formations.count }} formation{{ formateur.formations.count|pluralize }}{% else %}Espace pédagogique{% endif %}
+    </span>
+  </span>
+  <div class="tb-user">
+    <span class="avatar">{{ formateur.prenom|first|upper|default:"F" }}</span>
+    <span class="d-none d-md-block">
+      <b>{{ formateur.prenom|default:"Formateur" }} {{ formateur.nom }}</b>
+      <small>Compte formateur</small>
+    </span>
+  </div>
+</header>

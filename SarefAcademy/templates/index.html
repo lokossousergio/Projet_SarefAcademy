@@ -1,0 +1,791 @@
+{% load static %}
+{% comment %}
+  Vue : index — /
+  Page publique sans variable : le contenu est écrit directement dans ce fichier.
+{% endcomment %}
+<!DOCTYPE html>
+<html lang="fr">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <script>document.documentElement.classList.add("page-loading");</script>
+        <title>Saref Academy - Formations et avenir professionnel</title>
+
+        <!-- Favicon et icônes conformes aux directives Google Search Central (carrés multiples de 48px) -->
+        <link rel="icon" type="image/x-icon" href="{% static 'images/favicon.ico' %}">
+        <link rel="icon" type="image/png" sizes="48x48" href="{% static 'images/favicon-48x48.png' %}">
+        <link rel="icon" type="image/png" sizes="96x96" href="{% static 'images/favicon-96x96.png' %}">
+        <link rel="icon" type="image/png" sizes="192x192" href="{% static 'images/favicon-192x192.png' %}">
+        <link rel="apple-touch-icon" sizes="180x180" href="{% static 'images/apple-touch-icon.png' %}">
+        <link rel="shortcut icon" href="{% static 'images/favicon.ico' %}">
+        {% include "partials/phone_input_styles.html" %}
+
+        <!-- SEO et Indexation Google -->
+        <meta name="description" content="Saref Academy - Formations pratiques et certifiantes aux métiers du digital, 100 % en ligne : Développement Web, Marketing Digital, Design Graphique, Montage Vidéo et Archivage Numérique." />
+        <meta name="keywords" content="Saref Academy, formation en ligne, formation à distance, formation digitale, cours en ligne, développement web, marketing digital, design graphique, montage vidéo, archivage numérique, Bénin, Afrique" />
+        <meta name="author" content="Saref Academy" />
+        <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+        <link rel="canonical" href="{{ request.build_absolute_uri }}" />
+
+        <!-- Open Graph / WhatsApp / Facebook / LinkedIn (aperçu réseau social) -->
+        <meta property="og:locale" content="fr_FR" />
+        <meta property="og:type" content="website" />
+        <meta property="og:site_name" content="Saref Academy" />
+        <meta property="og:title" content="Saref Academy — Formations en ligne et avenir professionnel" />
+        <meta property="og:description" content="Formez-vous aux métiers d'avenir du digital avec un apprentissage flexible, 100 % en ligne : projets réels et certifications reconnues." />
+        <meta property="og:url" content="{{ request.build_absolute_uri }}" />
+        <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'images/logo-saref-512x512.png' %}" />
+        <meta property="og:image:secure_url" content="{{ request.scheme }}://{{ request.get_host }}{% static 'images/logo-saref-512x512.png' %}" />
+        <meta property="og:image:width" content="512" />
+        <meta property="og:image:height" content="512" />
+        <meta property="og:image:type" content="image/png" />
+        <meta property="og:image:alt" content="Logo Saref Academy" />
+
+        <!-- Twitter / X Cards -->
+        <meta name="twitter:card" content="summary" />
+        <meta name="twitter:title" content="Saref Academy — Formations en ligne et avenir professionnel" />
+        <meta name="twitter:description" content="Formez-vous aux métiers d'avenir du digital avec un apprentissage flexible, 100 % en ligne : projets réels et certifications reconnues." />
+        <meta name="twitter:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'images/logo-saref-512x512.png' %}" />
+
+        <!-- Données structurées Schema.org pour Google (Logo entreprise & Rich Snippets - min 112x112px requis par Google) -->
+        <script type="application/ld+json">
+        {
+          "@context": "https://schema.org",
+          "@type": ["Organization", "EducationalOrganization"],
+          "name": "Saref Academy",
+          "url": "{{ request.scheme }}://{{ request.get_host }}/",
+          "logo": "{{ request.scheme }}://{{ request.get_host }}{% static 'images/logo-saref-512x512.png' %}",
+          "image": "{{ request.scheme }}://{{ request.get_host }}{% static 'images/logo-saref-512x512.png' %}",
+          "description": "Formations pratiques et certifiantes aux métiers du digital, 100 % en ligne.",
+          "email": "sarefacademy@gmail.com",
+          "telephone": "+2290154150530",
+          "sameAs": []
+        }
+        </script>
+
+        <!-- Bootstrap + Icons -->
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+              rel="stylesheet" />
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css"
+              rel="stylesheet" />
+        <!-- Polices -->
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+              rel="stylesheet" />
+        <!-- CSS du site -->
+        <link rel="stylesheet" href="{% static 'css/index.css' %}" />
+        <link rel="stylesheet" href="{% static 'css/footer.css' %}" />
+        <!-- Système de design de la page d'accueil (couleurs du logo) -->
+        <link rel="stylesheet" href="{% static 'css/home.css' %}" />
+        <script>document.documentElement.classList.add("sa-js");</script>
+    <!-- Barre de navigation + pied de page communs du site -->
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="{% static 'css/site_navbar.css' %}" />
+    <link rel="stylesheet" href="{% static 'css/site_footer.css' %}" />
+  </head>
+    <body id="top">
+        <!-- Messages du serveur (message de contact envoyé, erreurs) -->
+        {% include "partials/feedback_modal.html" %}
+        <!-- ================= LOADER ================= -->
+        <div class="page-loader"
+             role="status"
+             aria-live="polite"
+             aria-label="Chargement de Saref Academy">
+            <div class="page-loader-content d-flex flex-column align-items-center justify-content-center gap-0">
+                <span class="navbar-brand-mark" style="width: 400px">
+                    <img src="{% static 'images/WhatsApp_Image_2026-08-20_at_13.16.27-removebg-preview.png' %}"
+                         alt=""
+                         width="380"
+                         height="150" />
+                </span>
+                <div class="page-loader-name">Saref <span>Academy</span></div>
+            </div>
+        </div>
+        <!-- ================= NAVBAR (commune au site) ================= -->
+        {% include "partials/site_navbar.html" %}
+        <!-- ================= HERO ================= -->
+        <!-- Système de design Saref : bleu #335CEC + vert #22C55E (couleurs du logo) -->
+        <section class="hero-top hero-modern">
+            <div class="container">
+                <div class="hm-grid">
+                    <!-- Colonne texte -->
+                    <div class="hm-text">
+                        <span class="hm-eyebrow">
+                            <span class="hm-pulse" aria-hidden="true"></span>
+                            Formations en ligne · Pratiques · Certifiantes
+                        </span>
+                        <h1 class="hm-title">
+                            Développez vos compétences et
+                            <span class="hm-accent">construisez votre <span class="hm-underline">avenir.<svg viewBox="0 0 300 20" preserveAspectRatio="none" aria-hidden="true"><path d="M3 14 C 70 3, 150 3, 200 10 S 270 17, 297 6" /></svg></span></span>
+                        </h1>
+                        <p class="hm-lead">
+                            Saref Academy propose des formations 100 % en ligne dans
+                            les métiers du digital, adaptées aux besoins du marché.
+                        </p>
+                        <div class="hm-actions">
+                            <a href="#modules" class="sa-btn sa-btn--primary">
+                                Découvrir les formations <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                            </a>
+                            <a href="#contacts" class="sa-btn sa-btn--outline">
+                                Nous contacter
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Colonne visuelle : losange bleu + point vert, comme le logo -->
+                    <div class="hm-visual">
+                        <span class="hm-diamond" aria-hidden="true"></span>
+                        <span class="hm-diamond hm-diamond--outline" aria-hidden="true"></span>
+                        <span class="hm-dot" aria-hidden="true"></span>
+                        <img class="hm-photo"
+                             src="{% static 'images/WhatsApp_Image_2026-09-28_at_12.55.05-removebg-preview.png' %}"
+                             alt="Deux étudiants souriants regardant un ordinateur portable"
+                             width="612"
+                             height="408" />
+                        <!-- Cartes posées autour du losange -->
+                        <div class="hm-card hm-card--top">
+                            <span class="hm-card-icon hm-card-icon--green"><i class="bi bi-award-fill" aria-hidden="true"></i></span>
+                            <span><strong>Diplôme reconnu</strong><small>à la fin du parcours</small></span>
+                        </div>
+                        <div class="hm-card hm-card--bottom">
+                            <span class="hm-card-icon"><i class="bi bi-people-fill" aria-hidden="true"></i></span>
+                            <span><strong>500+ étudiants</strong><small>déjà formés</small></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= FORMATIONS ================= -->
+        <section id="modules" class="sa-section">
+            <div class="container">
+                <div class="sa-head sa-reveal">
+                    <span class="sa-eyebrow">6 formations certifiantes</span>
+                    <h2 class="sa-title">Choisissez le métier <span class="sa-accent">qui vous ressemble</span></h2>
+                    <p class="sa-lead">
+                        Des parcours pratiques et certifiants, dans les métiers du
+                        digital les plus recherchés.
+                    </p>
+                </div>
+
+                <div class="sa-courses">
+                    <a class="sa-course sa-reveal" href="{% url 'Marketing-digital' %}">
+                        <div class="sa-course-media">
+                            <img src="https://i.postimg.cc/C5667G2M/business-woman-working-office.jpg" alt="" loading="lazy" />
+                            <span class="sa-course-num">01</span>
+                        </div>
+                        <div class="sa-course-body">
+                            <div class="sa-tags"><span>Certifiant</span></div>
+                            <h3>Marketing digital &amp; E-commerce</h3>
+                            <p>Réseaux sociaux, publicité en ligne et vente sur internet pour faire grandir une marque.</p>
+                            <span class="sa-course-link">Découvrir la formation <i class="bi bi-arrow-right" aria-hidden="true"></i></span>
+                        </div>
+                    </a>
+                    <a class="sa-course sa-reveal" href="{% url 'Design-graphique' %}">
+                        <div class="sa-course-media">
+                            <img src="https://i.postimg.cc/XN8WFt72/freelance-graphic-designer-editing-photos-modern-computer-setup.jpg" alt="" loading="lazy" />
+                            <span class="sa-course-num">02</span>
+                        </div>
+                        <div class="sa-course-body">
+                            <div class="sa-tags"><span>Certifiant</span></div>
+                            <h3>Design graphique</h3>
+                            <p>Logos, affiches et visuels pour les réseaux : donnez une identité forte aux projets.</p>
+                            <span class="sa-course-link">Découvrir la formation <i class="bi bi-arrow-right" aria-hidden="true"></i></span>
+                        </div>
+                    </a>
+                    <a class="sa-course sa-reveal" href="{% url 'Developpement-web' %}">
+                        <div class="sa-course-media">
+                            <img src="https://i.postimg.cc/Vsj6h7sd/christopher-gower-m-HRf-Lhg-ABo-unsplash.jpg" alt="" loading="lazy" />
+                            <span class="sa-course-num">03</span>
+                        </div>
+                        <div class="sa-course-body">
+                            <div class="sa-tags"><span>Certifiant</span></div>
+                            <h3>Développement web</h3>
+                            <p>Du premier code au site en ligne : concevez des sites et des applications web.</p>
+                            <span class="sa-course-link">Découvrir la formation <i class="bi bi-arrow-right" aria-hidden="true"></i></span>
+                        </div>
+                    </a>
+                    <a class="sa-course sa-reveal" href="{% url 'Archivage-numerique' %}">
+                        <div class="sa-course-media">
+                            <img src="https://i.postimg.cc/Ss08gMDR/man-woman-investigators-brainstorming-discussing-crime-investigation.jpg" alt="" loading="lazy" />
+                            <span class="sa-course-num">04</span>
+                        </div>
+                        <div class="sa-course-body">
+                            <div class="sa-tags"><span>Certifiant</span></div>
+                            <h3>Archivage numérique</h3>
+                            <p>Classer, numériser et protéger les documents pour préserver la mémoire des organisations.</p>
+                            <span class="sa-course-link">Découvrir la formation <i class="bi bi-arrow-right" aria-hidden="true"></i></span>
+                        </div>
+                    </a>
+                    <a class="sa-course sa-reveal" href="{% url 'Montage-video' %}">
+                        <div class="sa-course-media">
+                            <img src="https://i.postimg.cc/ryQ6zWQf/young-filmmaker-working-media-post-production-from-agency-office.jpg" alt="" loading="lazy" />
+                            <span class="sa-course-num">05</span>
+                        </div>
+                        <div class="sa-course-body">
+                            <div class="sa-tags"><span>Certifiant</span></div>
+                            <h3>Montage vidéo</h3>
+                            <p>Tournage, montage et effets pour raconter des histoires qui captent l'attention.</p>
+                            <span class="sa-course-link">Découvrir la formation <i class="bi bi-arrow-right" aria-hidden="true"></i></span>
+                        </div>
+                    </a>
+                    <a class="sa-course sa-reveal" href="{% url 'Journalisme-web' %}">
+                        <div class="sa-course-media">
+                            <img src="https://i.postimg.cc/MTkP1XBt/smiley-man-holding-photo.jpg" alt="" loading="lazy" />
+                            <span class="sa-course-num">06</span>
+                        </div>
+                        <div class="sa-course-body">
+                            <div class="sa-tags"><span>Certifiant</span></div>
+                            <h3>Journalisme web</h3>
+                            <p>Enquêter, écrire et publier pour informer son public sur tous les écrans.</p>
+                            <span class="sa-course-link">Découvrir la formation <i class="bi bi-arrow-right" aria-hidden="true"></i></span>
+                        </div>
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= FORMATION 100 % EN LIGNE ================= -->
+        <section class="sa-section sa-section--soft" id="formats">
+            <div class="container">
+                <div class="sa-head sa-reveal">
+                    <span class="sa-eyebrow">100 % en ligne</span>
+                    <h2 class="sa-title">Apprenez <span class="sa-accent">où que vous soyez</span></h2>
+                    <p class="sa-lead">Candidature, cours et résultats : tout se suit en ligne, depuis votre téléphone ou votre ordinateur.</p>
+                </div>
+                <div class="sa-formats">
+                    <article class="sa-format sa-reveal">
+                        <span class="sa-format-icon"><i class="bi bi-play-circle" aria-hidden="true"></i></span>
+                        <h3>Vos cours en ligne</h3>
+                        <p>Retrouvez votre formation dans votre espace étudiant et avancez chapitre par chapitre.</p>
+                        <ul class="sa-list">
+                            <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Vidéos et supports PDF selon les chapitres</li>
+                            <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Modules publiés au fil de la formation</li>
+                            <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Progression visible dans votre espace</li>
+                        </ul>
+                    </article>
+                    <article class="sa-format sa-format--featured sa-reveal">
+                        <span class="sa-format-icon"><i class="bi bi-people" aria-hidden="true"></i></span>
+                        <h3>Votre suivi à distance</h3>
+                        <p>Gardez le contact et suivez votre parcours, du dépôt de la candidature au résultat final.</p>
+                        <ul class="sa-list">
+                            <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Groupe WhatsApp de la formation, quand il est proposé</li>
+                            <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Candidature, paiements et résultat dans votre espace</li>
+                            <li><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Attestation disponible en ligne après l'admission</li>
+                        </ul>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= APPROCHE PÉDAGOGIQUE ================= -->
+        <section class="sa-section" id="approche-pedagogique">
+            <div class="container">
+                <div class="sa-split">
+                    <div class="sa-split-text sa-reveal">
+                        <span class="sa-eyebrow">Méthode Saref Academy</span>
+                        <h2 class="sa-title">Une pédagogie qui transforme vos connaissances <span class="sa-accent">en résultats</span></h2>
+                        <p class="sa-lead">
+                            Notre méthode combine apprentissage pratique, mentorat expert et
+                            certification reconnue pour accélérer votre progression.
+                        </p>
+                        <ol class="sa-pillars">
+                            <li>
+                                <span class="sa-pillar-icon"><i class="bi bi-briefcase-fill" aria-hidden="true"></i></span>
+                                <div>
+                                    <h3>Apprentissage pratique</h3>
+                                    <p>Projets concrets, études de cas réelles et exercices immédiatement applicables.</p>
+                                </div>
+                            </li>
+                            <li>
+                                <span class="sa-pillar-icon"><i class="bi bi-people-fill" aria-hidden="true"></i></span>
+                                <div>
+                                    <h3>Mentorat expert</h3>
+                                    <p>Un accompagnement personnalisé par des professionnels du terrain.</p>
+                                </div>
+                            </li>
+                            <li>
+                                <span class="sa-pillar-icon sa-pillar-icon--green"><i class="bi bi-award-fill" aria-hidden="true"></i></span>
+                                <div>
+                                    <h3>Certification reconnue</h3>
+                                    <p>Une validation officielle de vos compétences, valorisée sur le marché.</p>
+                                </div>
+                            </li>
+                        </ol>
+                    </div>
+                    <div class="sa-collage sa-reveal" aria-hidden="true">
+                        <span class="sa-collage-diamond"></span>
+                        <span class="sa-collage-dot"></span>
+                        <img class="sa-collage-a" src="https://images.pexels.com/photos/5922398/pexels-photo-5922398.jpeg?auto=compress&cs=tinysrgb&w=900&h=600&dpr=1" alt="" loading="lazy" />
+                        <img class="sa-collage-b" src="https://images.pexels.com/photos/6281922/pexels-photo-6281922.jpeg?auto=compress&cs=tinysrgb&w=900&h=600&dpr=1" alt="" loading="lazy" />
+                        <img class="sa-collage-c" src="https://images.pexels.com/photos/7713221/pexels-photo-7713221.jpeg?auto=compress&cs=tinysrgb&w=900&h=600&dpr=1" alt="" loading="lazy" />
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= PARCOURS CERTIFIANT ================= -->
+        <section id="certifications" class="sa-section sa-section--dark">
+            <div class="hm-bg hm-bg--dark" aria-hidden="true"></div>
+            <div class="container">
+                <div class="sa-head sa-reveal">
+                    <span class="sa-eyebrow sa-eyebrow--dark">Diplômes de niveau</span>
+                    <h2 class="sa-title">Votre parcours certifiant <span class="sa-accent sa-accent--light">en 4 étapes</span></h2>
+                    <p class="sa-lead">Apprenez, pratiquez, validez et obtenez votre certification pour valoriser votre CV.</p>
+                </div>
+                <ol class="sa-steps sa-reveal">
+                    <li class="sa-step">
+                        <span class="sa-step-num"><span>1</span></span>
+                        <h3>Suivre les cours</h3>
+                        <p>Modules vidéo, ressources et supports de cours.</p>
+                    </li>
+                    <li class="sa-step">
+                        <span class="sa-step-num"><span>2</span></span>
+                        <h3>Faire les exercices</h3>
+                        <p>Exercices et cas concrets pour pratiquer.</p>
+                    </li>
+                    <li class="sa-step">
+                        <span class="sa-step-num"><span>3</span></span>
+                        <h3>Passer les tests</h3>
+                        <p>Évaluations et contrôles de connaissances.</p>
+                    </li>
+                    <li class="sa-step sa-step--final">
+                        <span class="sa-step-num"><span><i class="bi bi-award-fill" aria-hidden="true"></i></span></span>
+                        <h3>Obtenir la certification</h3>
+                        <p>Votre diplôme, prêt à valoriser votre CV.</p>
+                    </li>
+                </ol>
+            </div>
+        </section>
+
+        <!-- ================= POURQUOI SAREF ACADEMY ================= -->
+        <section class="sa-section" id="pourquoi">
+            <div class="container">
+                <div class="sa-head sa-reveal">
+                    <span class="sa-eyebrow">Nos atouts</span>
+                    <h2 class="sa-title">Pourquoi choisir <span class="sa-accent">Saref Academy ?</span></h2>
+                </div>
+                <div class="sa-features">
+                    <div class="sa-feature sa-reveal">
+                        <span class="sa-feature-icon"><i class="bi bi-clock-history" aria-hidden="true"></i></span>
+                        <h3>À votre rythme</h3>
+                        <p>Vos cours sont disponibles 24 h/24 et 7 j/7, sur l'appareil de votre choix.</p>
+                    </div>
+                    <div class="sa-feature sa-reveal">
+                        <span class="sa-feature-icon sa-feature-icon--green"><i class="bi bi-folder-fill" aria-hidden="true"></i></span>
+                        <h3>Projets pratiques réels</h3>
+                        <p>Chaque bloc de compétences se valide sur des cas tirés d'entreprises partenaires.</p>
+                    </div>
+                    <div class="sa-feature sa-reveal">
+                        <span class="sa-feature-icon"><i class="bi bi-person-video3" aria-hidden="true"></i></span>
+                        <h3>Mentorat personnalisé</h3>
+                        <p>Une heure de coaching en visio par semaine avec un mentor expert.</p>
+                    </div>
+                    <div class="sa-feature sa-reveal">
+                        <span class="sa-feature-icon sa-feature-icon--green"><i class="bi bi-patch-check-fill" aria-hidden="true"></i></span>
+                        <h3>Certifications reconnues</h3>
+                        <p>Un vrai atout pour votre employabilité auprès des recruteurs du digital.</p>
+                    </div>
+                    <div class="sa-feature sa-reveal">
+                        <span class="sa-feature-icon"><i class="bi bi-chat-dots-fill" aria-hidden="true"></i></span>
+                        <h3>Communauté dynamique</h3>
+                        <p>Échangez, collaborez et développez votre réseau avec les autres étudiants.</p>
+                    </div>
+                    <div class="sa-feature sa-reveal">
+                        <span class="sa-feature-icon sa-feature-icon--green"><i class="bi bi-arrow-repeat" aria-hidden="true"></i></span>
+                        <h3>Contenus mis à jour</h3>
+                        <p>Le digital évolue vite : nos cours sont actualisés chaque trimestre, sans surcoût.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= APPEL À L'ACTION (nouveau) ================= -->
+        <section class="sa-cta-section">
+            <div class="container">
+                <div class="sa-cta sa-reveal">
+                    <span class="sa-cta-diamond" aria-hidden="true"></span>
+                    <span class="sa-cta-dot" aria-hidden="true"></span>
+                    <div class="sa-cta-text">
+                        <span class="sa-eyebrow sa-eyebrow--dark">Prêt à vous lancer ?</span>
+                        <h2>Votre nouveau métier dans le digital commence ici.</h2>
+                        <p>Choisissez votre formation ou échangez avec notre équipe pour trouver le parcours qui vous correspond.</p>
+                    </div>
+                    <div class="sa-cta-actions">
+                        <a href="#modules" class="sa-btn sa-btn--white">Voir les formations <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                        <a href="#contacts" class="sa-btn sa-btn--ghost-light">Nous contacter</a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= TÉMOIGNAGES ================= -->
+        <section id="temoignages" class="sa-section sa-section--soft">
+            <div class="container">
+                <div class="sa-head sa-head--row sa-reveal">
+                    <div>
+                        <span class="sa-eyebrow">Ils ont réussi avec Saref Academy</span>
+                        <h2 class="sa-title">Ce qu'en disent <span class="sa-accent">nos étudiants</span></h2>
+                    </div>
+                    <div class="sa-arrows">
+                        <button type="button" class="sa-arrow" data-slide="-1" aria-label="Témoignage précédent"><i class="bi bi-arrow-left" aria-hidden="true"></i></button>
+                        <button type="button" class="sa-arrow" data-slide="1" aria-label="Témoignage suivant"><i class="bi bi-arrow-right" aria-hidden="true"></i></button>
+                    </div>
+                </div>
+                <div class="sa-quotes sa-reveal" data-slider tabindex="0" aria-label="Témoignages des étudiants">
+                    <figure class="sa-quote">
+                        <div class="sa-stars" aria-label="5 étoiles sur 5"><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i></div>
+                        <blockquote>« Grâce à Saref Academy, j'ai complètement réorienté ma carrière. Le mentorat hebdomadaire m'a donné confiance pour passer mes entretiens avec sérénité. »</blockquote>
+                        <figcaption><span class="sa-avatar">TL</span><span><strong>Thomas Laroche</strong><small>Responsable SEO chez Decathlon</small></span></figcaption>
+                    </figure>
+                    <figure class="sa-quote">
+                        <div class="sa-stars" aria-label="5 étoiles sur 5"><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i></div>
+                        <blockquote>« Le parcours m'a permis de doubler mon tarif journalier en six mois. Les contenus sont réellement appliqués et utiles. »</blockquote>
+                        <figcaption><span class="sa-avatar sa-avatar--green">CB</span><span><strong>Clara Bonnet</strong><small>Freelance Social Ads</small></span></figcaption>
+                    </figure>
+                    <figure class="sa-quote">
+                        <div class="sa-stars" aria-label="5 étoiles sur 5"><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i></div>
+                        <blockquote>« Le plus fort, c'est la pratique. Les exercices et cas réels m'ont aidé à mieux piloter les campagnes et à gagner du temps dans les décisions. »</blockquote>
+                        <figcaption><span class="sa-avatar">MA</span><span><strong>Mehdi Alami</strong><small>Traffic Manager chez BlaBlaCar</small></span></figcaption>
+                    </figure>
+                    <figure class="sa-quote">
+                        <div class="sa-stars" aria-label="5 étoiles sur 5"><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i></div>
+                        <blockquote>« J'ai trouvé une vraie méthode claire, progressive et orientée résultats. Aujourd'hui, je gère mes projets de manière beaucoup plus professionnelle. »</blockquote>
+                        <figcaption><span class="sa-avatar sa-avatar--green">SB</span><span><strong>Samir Benali</strong><small>Community Manager freelance</small></span></figcaption>
+                    </figure>
+                    <figure class="sa-quote">
+                        <div class="sa-stars" aria-label="5 étoiles sur 5"><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i></div>
+                        <blockquote>« Très bonne pédagogie, très bons exercices et un encadrement qui pousse à aller plus loin. J'ai réussi à lancer ma propre activité digitale. »</blockquote>
+                        <figcaption><span class="sa-avatar">NK</span><span><strong>Nadia Kassi</strong><small>Fondatrice d'agence digitale</small></span></figcaption>
+                    </figure>
+                    <figure class="sa-quote">
+                        <div class="sa-stars" aria-label="5 étoiles sur 5"><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i></div>
+                        <blockquote>« Les modules sont bien structurés et les échanges avec le formateur ont vraiment accéléré mon apprentissage. Je me sens bien plus confiante au quotidien. »</blockquote>
+                        <figcaption><span class="sa-avatar sa-avatar--green">YD</span><span><strong>Yassine Diallo</strong><small>Analyste marketing junior</small></span></figcaption>
+                    </figure>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= FAQ ================= -->
+        <section id="faq" class="sa-section">
+            <div class="container">
+                <div class="sa-faq">
+                    <div class="sa-faq-intro sa-reveal">
+                        <span class="sa-eyebrow">Foire aux questions</span>
+                        <h2 class="sa-title">Vos questions, <span class="sa-accent">nos réponses</span></h2>
+                        <p class="sa-lead">Les informations essentielles pour choisir votre formation. Une autre question ? Écrivez-nous.</p>
+                        <a href="#contacts" class="sa-btn sa-btn--outline">Nous contacter</a>
+                    </div>
+                    <div class="sa-faq-list sa-reveal">
+                        <details open>
+                            <summary>Comment suivre une formation à mon rythme ?</summary>
+                            <p>Les cours sont accessibles en ligne 24 h/24 et 7 j/7. Vous avancez selon votre emploi du temps, depuis l'appareil de votre choix.</p>
+                        </details>
+                        <details>
+                            <summary>Les formations comprennent-elles de la pratique ?</summary>
+                            <p>Oui. Les parcours s'appuient sur des exercices et des projets pratiques inspirés de situations professionnelles.</p>
+                        </details>
+                        <details>
+                            <summary>Puis-je être accompagné pendant mon parcours ?</summary>
+                            <p>Un mentorat personnalisé est proposé, avec un rendez-vous en visioconférence chaque semaine.</p>
+                        </details>
+                        <details>
+                            <summary>Les formations préparent-elles à une certification ?</summary>
+                            <p>Oui, chaque parcours mène à une certification. Les modalités sont détaillées sur la page de chaque formation.</p>
+                        </details>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= CONTACT ================= -->
+        <section id="contacts" class="sa-section sa-section--soft">
+            <div class="container">
+                <div class="sa-contact">
+                    <div class="sa-contact-intro sa-reveal">
+                        <span class="sa-eyebrow">Nous sommes là pour vous aider</span>
+                        <h2 class="sa-title">Parlons de <span class="sa-accent">votre projet</span></h2>
+                        <p class="sa-lead">Besoin d'un conseil pour choisir votre formation ? Écrivez-nous ou appelez notre équipe.</p>
+                        <div class="sa-contact-links">
+                            <a href="mailto:sarefacademy@gmail.com">
+                                <span class="sa-contact-icon"><i class="bi bi-envelope-fill" aria-hidden="true"></i></span>
+                                <span><small>Écrivez-nous</small><strong>sarefacademy@gmail.com</strong></span>
+                                <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
+                            </a>
+                            <a href="tel:+2290154150530">
+                                <span class="sa-contact-icon sa-contact-icon--green"><i class="bi bi-telephone-fill" aria-hidden="true"></i></span>
+                                <span><small>Appelez-nous</small><strong>+229 01 54 15 05 30</strong></span>
+                                <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
+                            </a>
+                        </div>
+                    </div>
+                    <!-- Message de contact : envoyé à la vue « contact », qui l'envoie par e-mail à l'équipe -->
+                    <form class="sa-form sa-reveal" action="{% url 'contact' %}" method="post">
+                        {% csrf_token %}
+                        <h3>Envoyez-nous un message</h3>
+                        <div class="sa-field">
+                            <label for="c-nom">Nom complet</label>
+                            <input id="c-nom" name="nom" data-regle="personne" type="text" placeholder="Votre nom complet" autocomplete="name" required />
+                        </div>
+                        <div class="sa-field-row">
+                            <div class="sa-field">
+                                <label for="c-email">Email</label>
+                                <input id="c-email" name="email" type="email" placeholder="votre@email.com" autocomplete="email" required />
+                            </div>
+                            <div class="sa-field">
+                                <label for="c-tel">Téléphone</label>
+                                <input id="c-tel" name="telephone" type="tel" placeholder="Votre numéro de téléphone" autocomplete="tel" data-intl-phone />
+                                <input type="hidden" name="telephone_region" value="BJ" />
+                                <div class="invalid-feedback" data-phone-error hidden></div>
+                            </div>
+                        </div>
+                        <div class="sa-field">
+                            <label for="c-sujet">Sujet</label>
+                            <select id="c-sujet" name="sujet" required>
+                                <option value="" selected disabled>Sélectionnez un sujet</option>
+                                <option>Renseignement sur une formation</option>
+                                <option>Question administrative</option>
+                                <option>Partenariat</option>
+                                <option>Autre</option>
+                            </select>
+                        </div>
+                        <div class="sa-field">
+                            <label for="c-message">Message</label>
+                            <textarea id="c-message" name="message" rows="4" placeholder="Décrivez votre demande ou votre projet..." required></textarea>
+                        </div>
+                        <button type="submit" class="sa-btn sa-btn--primary sa-btn--block">Envoyer le message <i class="bi bi-send-fill" aria-hidden="true"></i></button>
+                        <p class="sa-form-note">Nous vous répondons généralement sous 24 à 48 heures ouvrées.</p>
+                    </form>
+                </div>
+            </div>
+        </section>
+            <!-- ================= FOOTER (commun au site) ================= -->
+            {% include "partials/site_footer.html" %}
+            <!-- ================= SCRIPTS ================= -->
+            <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+            {% include "partials/phone_input_scripts.html" %}
+            <script>
+      (() => {
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          return;
+        }
+
+        const track = document.querySelector(".testimonial-track");
+        const group = track?.querySelector(".testimonial-group");
+        if (!track || !group) return;
+
+        const duplicate = group.cloneNode(true);
+        duplicate.setAttribute("aria-hidden", "true");
+        duplicate.classList.add("testimonial-group-copy");
+        duplicate.querySelectorAll(".testimonial-card").forEach((card) => {
+          card.dataset.revealIgnore = "true";
+        });
+        track.append(duplicate);
+        track.classList.add("is-ready");
+        track.parentElement.classList.add("is-animated");
+      })();
+            </script>
+            <script>
+      const motionPreference = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      );
+
+      if (!motionPreference.matches && "IntersectionObserver" in window) {
+        const revealTargets = document.querySelectorAll(
+          [
+            "section h1",
+            "section h2",
+            "section .section-badge",
+            "section .section-subtitle",
+            ".hero-top .btn",
+            ".hero-top .pill-badge",
+            ".hero-visual img",
+            ".card-module",
+            ".card-approach",
+            ".step-card",
+            ".feature-item",
+            ".stats-banner .stat-number",
+            ".stats-banner .text-white-50",
+            '.testimonial-card:not([data-reveal-ignore])',
+            ".form-card",
+            ".cta-banner",
+          ].join(", "),
+        );
+        const heroTargets = document.querySelectorAll(
+          ".hero-top .section-badge, .hero-top h1, .hero-top .section-subtitle, .hero-top .btn, .hero-top .pill-badge, .hero-visual img",
+        );
+
+        heroTargets.forEach((target, index) => {
+          target.style.setProperty("--reveal-delay", `${index * 65}ms`);
+        });
+
+        const numberFormatter = new Intl.NumberFormat("fr-FR", {
+          maximumFractionDigits: 0,
+        });
+        const counters = document.querySelectorAll(
+          ".stat-number[data-count-to]",
+        );
+
+        const animateCounter = (counter) => {
+          if (counter.dataset.countStarted === "true") return;
+          counter.dataset.countStarted = "true";
+
+          const targetValue = Number(counter.dataset.countTo);
+          const suffix = counter.dataset.countSuffix || "";
+          const duration = 1500;
+          const startTime = performance.now();
+
+          const updateCounter = (currentTime) => {
+            const progress = Math.min((currentTime - startTime) / duration, 1);
+            const easedProgress = 1 - Math.pow(1 - progress, 4);
+            const currentValue = Math.round(targetValue * easedProgress);
+            counter.textContent = `${numberFormatter.format(currentValue)}${suffix}`;
+
+            if (progress < 1) {
+              requestAnimationFrame(updateCounter);
+            } else {
+              counter.textContent = `${numberFormatter.format(targetValue)}${suffix}`;
+            }
+          };
+
+          counter.textContent = `0${suffix}`;
+          requestAnimationFrame(updateCounter);
+        };
+
+        counters.forEach((counter) => {
+          counter.textContent = `0${counter.dataset.countSuffix || ""}`;
+        });
+
+        revealTargets.forEach((target) => {
+          target.classList.add("reveal-item");
+          if (target.closest(".hero-top")) return;
+
+          const column = target.closest('.row > [class*="col-"]');
+          if (column) {
+            const columnIndex = Array.from(
+              column.parentElement.children,
+            ).indexOf(column);
+            target.style.setProperty(
+              "--reveal-delay",
+              `${(columnIndex % 3) * 85}ms`,
+            );
+          }
+        });
+
+        const revealObserver = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              entry.target.classList.toggle("is-visible", entry.isIntersecting);
+              if (
+                entry.isIntersecting &&
+                entry.target.matches(".stat-number[data-count-to]")
+              ) {
+                animateCounter(entry.target);
+              }
+            });
+          },
+          { threshold: 0.12, rootMargin: "0px 0px -40px 0px" },
+        );
+
+        document.documentElement.classList.add("motion-ready");
+        revealTargets.forEach((target) => revealObserver.observe(target));
+      }
+            </script>
+            <script>
+      (() => {
+        const root = document.documentElement;
+        const loader = document.querySelector(".page-loader");
+        if (!loader || !root.classList.contains("page-loading")) return;
+
+        const reduceMotion = window.matchMedia(
+          "(prefers-reduced-motion: reduce)",
+        ).matches;
+        const minimumDisplayTime = reduceMotion ? 450 : 1350;
+        const fadeDuration = reduceMotion ? 0 : 450;
+        const startedAt = performance.now();
+        let isClosing = false;
+
+        const closeLoader = () => {
+          if (isClosing) return;
+          isClosing = true;
+          root.classList.add("home-entering");
+
+          const remainingTime = Math.max(
+            0,
+            minimumDisplayTime - (performance.now() - startedAt),
+          );
+          window.setTimeout(() => {
+            loader.classList.add("is-leaving");
+            window.setTimeout(() => {
+              loader.hidden = true;
+              root.classList.remove("page-loading");
+            }, fadeDuration);
+          }, remainingTime);
+        };
+
+        window.addEventListener("load", closeLoader, { once: true });
+        window.setTimeout(closeLoader, 2400);
+      })();
+            </script>
+            <script>
+      // ----- Système de design Saref : apparitions, compteurs, carrousel, FAQ -----
+      (() => {
+        const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const fmt = new Intl.NumberFormat("fr-FR");
+
+        // Compteur animé des chiffres clés
+        const runCount = (el) => {
+          const to = Number(el.dataset.to);
+          const suffix = el.dataset.suffix || "";
+          const start = performance.now();
+          const tick = (now) => {
+            const p = Math.min((now - start) / 1400, 1);
+            el.textContent = fmt.format(Math.round(to * (1 - Math.pow(1 - p, 4)))) + suffix;
+            if (p < 1) requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        };
+
+        // Apparition des blocs au défilement (en cascade dans une grille)
+        const items = document.querySelectorAll(".sa-reveal");
+        if (reduce || !("IntersectionObserver" in window)) {
+          items.forEach((el) => el.classList.add("is-in"));
+        } else {
+          document.querySelectorAll(".sa-count").forEach((c) => (c.textContent = "0" + (c.dataset.suffix || "")));
+          const io = new IntersectionObserver((entries) => {
+            entries.forEach((entry) => {
+              if (!entry.isIntersecting) return;
+              entry.target.classList.add("is-in");
+              entry.target.querySelectorAll(".sa-count").forEach(runCount);
+              io.unobserve(entry.target);
+            });
+          }, { threshold: 0.15, rootMargin: "0px 0px -40px 0px" });
+          items.forEach((el) => {
+            const siblings = [...el.parentElement.children].filter((c) => c.classList.contains("sa-reveal"));
+            el.style.setProperty("--sa-delay", `${(siblings.indexOf(el) % 3) * 100}ms`);
+            io.observe(el);
+          });
+        }
+
+        // Carrousel des témoignages : flèches
+        const slider = document.querySelector("[data-slider]");
+        document.querySelectorAll("[data-slide]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const card = slider.querySelector(".sa-quote");
+            const step = card ? card.getBoundingClientRect().width + 24 : 320;
+            slider.scrollBy({ left: step * Number(btn.dataset.slide), behavior: reduce ? "auto" : "smooth" });
+          });
+        });
+
+        // FAQ : une seule question ouverte à la fois
+        const faq = document.querySelectorAll(".sa-faq-list details");
+        faq.forEach((d) => d.addEventListener("toggle", () => {
+          if (d.open) faq.forEach((o) => o !== d && (o.open = false));
+        }));
+      })();
+            </script>
+            {% include "partials/form_validation_scripts.html" %}
+</body>
+    </html>

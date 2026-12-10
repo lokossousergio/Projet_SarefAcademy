@@ -1,0 +1,489 @@
+{% load static %}
+{% comment %}
+  Vue : admin_formateur_detail — /administration/formateurs/<pk>/
+  Variables envoyées par la vue :
+    formateur       : le formateur (Formateurs) et ses .formations
+    formations      : toutes les formations (cases à cocher)
+    form_data       : saisie précédente remise après une erreur (ou None)
+    access_to_share : {password, whatsapp_url} affiché une seule fois après un nouveau mot de passe
+  Formulaire (POST) : prenom, nom, email, telephone, formations (plusieurs), actif,
+                      password_provisoire ; ou action=delete_formateur.
+{% endcomment %}
+<!doctype html>
+<html lang="fr">
+  <head>
+    <link rel="icon" type="image/x-icon" href="{% static 'images/favicon.ico' %}" />
+    <link rel="icon" type="image/png" sizes="48x48" href="{% static 'images/favicon-48x48.png' %}" />
+    <link rel="icon" type="image/png" sizes="192x192" href="{% static 'images/favicon-192x192.png' %}" />
+    <link rel="apple-touch-icon" sizes="180x180" href="{% static 'images/apple-touch-icon.png' %}" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#335cec" />
+    <title>Fiche formateur | SAREF Academy</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="{% static 'css/espace.css' %}" />
+    {% include "partials/phone_input_styles.html" %}
+    <style>
+      .trainer-avatar-lg {
+        width: 72px;
+        height: 72px;
+        display: grid;
+        place-items: center;
+        flex: 0 0 auto;
+        border: 1px solid var(--blue-100);
+        border-radius: 22px;
+        background: linear-gradient(145deg, #f3f6ff, #dce6ff);
+        color: var(--blue-700);
+        font-size: 1.6rem;
+        font-weight: 700;
+        box-shadow: 0 8px 20px rgb(51 92 236 / 0.1);
+      }
+      .detail-section-title {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .detail-section-title > i {
+        display: grid;
+        place-items: center;
+        width: 36px;
+        height: 36px;
+        border-radius: 12px;
+        background: var(--blue-50);
+        color: var(--brand-blue);
+      }
+      .preview-note {
+        padding: 12px 14px;
+        border: 1px solid var(--blue-100);
+        border-radius: 12px;
+        background: var(--blue-25);
+        color: var(--blue-800);
+        font-size: 0.8rem;
+      }
+      .message-preview {
+        min-height: 96px;
+        padding: 13px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: #f8fafc;
+        white-space: pre-wrap;
+        font-size: 0.86rem;
+      }
+    </style>
+  </head>
+  <body class="espace espace-admin">
+    {% include "partials/feedback_modal.html" %}
+    <div class="app">
+      {% include 'partials/sidebar_admin.html' %}
+      <div class="app-col">
+        {% include 'partials/admin_topbar.html' %}
+        <main class="app-main">
+          <nav class="crumb">
+            <a href="{% url 'admin_formateurs' %}">Formateurs</a>
+            / Fiche formateur
+          </nav>
+          {% if access_to_share %}
+          <section class="s-card s-card-pad mb-4 border-success">
+            <div
+              class="d-flex flex-wrap justify-content-between align-items-center gap-3"
+            >
+              <div>
+                <span class="eyebrow-s text-success">
+                  Nouvel accès enregistré
+                </span>
+                <h2 class="h5 fw-bold mb-1">
+                  Identifiant : {{ formateur.email }}
+                </h2>
+                <p class="small text-secondary mb-0">
+                  Mot de passe :
+                  <strong>{{ access_to_share.password }}</strong>
+                </p>
+              </div>
+              {% if access_to_share.whatsapp_url %}
+              <a
+                class="btn-s btn-primary-s"
+                href="{{ access_to_share.whatsapp_url }}"
+                target="_blank"
+                rel="noopener"
+              >
+                <i class="bi bi-whatsapp me-1"></i>
+                Partager sur WhatsApp
+              </a>
+              {% else %}
+              <span class="small text-secondary">
+                Ajoutez un numéro avec indicatif pays pour utiliser WhatsApp.
+              </span>
+              {% endif %}
+            </div>
+          </section>
+          {% endif %}
+          <div class="page-head">
+            <div>
+              <span class="eyebrow-s">Équipe pédagogique</span>
+              <h1 class="page-title">Fiche formateur</h1>
+              <p class="page-sub">
+                Consultez et préparez les informations de profil, les formations
+                et les accès.
+              </p>
+            </div>
+            <a class="btn-s btn-line-s" href="{% url 'admin_formateurs' %}">
+              <i class="bi bi-arrow-left me-1"></i>
+              Retour aux formateurs
+            </a>
+          </div>
+          <div class="row g-4">
+            <div class="col-xl-8">
+              <form method="post" action="{% url 'admin_formateur_detail' formateur.pk %}" id="formateurProfileForm" novalidate>
+                {% csrf_token %}
+                <section class="s-card s-card-pad mb-4">
+                  <div class="d-flex align-items-center gap-3">
+                    <span class="trainer-avatar-lg" aria-hidden="true">
+                      <i class="bi bi-person-video3"></i>
+                    </span>
+                    <div class="flex-grow-1 min-w-0">
+                      <div class="eyebrow-s">Profil pédagogique</div>
+                      <h2 class="h5 fw-bold mb-1">
+                        {{ formateur.prenom }} {{ formateur.nom }}
+                      </h2>
+                      <span
+                        class="s-badge {% if formateur.actif %}b-actif{% else %}b-en_cours{% endif %}"
+                      >
+                        {% if formateur.actif %}Compte actif{% else %}Compte suspendu{% endif %}
+                      </span>
+                    </div>
+                    <i class="bi bi-person-vcard fs-3 text-primary"></i>
+                  </div>
+                </section>
+                <section class="s-card s-card-pad mb-4">
+                  <h2 class="s-card-title detail-section-title mb-3">
+                    <i class="bi bi-person-lines-fill"></i>
+                    Informations personnelles
+                  </h2>
+                  <div class="row g-3">
+                    <div class="col-md-6">
+                      <label class="s-label" for="prenom">Prénom</label>
+                      <input
+                        class="s-input"
+                        id="prenom"
+                        name="prenom"
+                        value="{% if form_data %}{{ form_data.prenom }}{% else %}{{ formateur.prenom }}{% endif %}"
+                        placeholder="Ex. Aïcha"
+                        minlength="2"
+                        required
+                      />
+                    </div>
+                    <div class="col-md-6">
+                      <label class="s-label" for="nom">Nom</label>
+                      <input
+                        class="s-input"
+                        id="nom"
+                        name="nom"
+                        data-regle="personne"
+                        value="{% if form_data %}{{ form_data.nom }}{% else %}{{ formateur.nom }}{% endif %}"
+                        placeholder="Ex. Hounkpe"
+                        minlength="2"
+                        required
+                      />
+                    </div>
+                    <div class="col-md-6">
+                      <label class="s-label" for="email">
+                        Adresse email / identifiant
+                      </label>
+                      <input
+                        class="s-input"
+                        id="email"
+                        name="email"
+                        type="email"
+                        value="{% if form_data %}{{ form_data.email }}{% else %}{{ formateur.email }}{% endif %}"
+                        placeholder="nom@exemple.com"
+                        required
+                      />
+                    </div>
+                    <div class="col-md-6">
+                      <label class="s-label" for="telephone">
+                        Téléphone WhatsApp
+                      </label>
+                      <input
+                        class="s-input"
+                        id="telephone"
+                        name="telephone"
+                        type="tel"
+                        data-intl-phone
+                        data-phone-region-field="telephone_region"
+                        value="{% if form_data %}{{ form_data.telephone }}{% else %}{{ formateur.telephone }}{% endif %}"
+                        placeholder="Numéro WhatsApp du formateur"
+                        required
+                      />
+                      <input type="hidden" name="telephone_region" value="{% if form_data %}{{ form_data.telephone_region|default:'BJ' }}{% else %}BJ{% endif %}" />
+                      <div class="invalid-feedback" data-phone-error hidden></div>
+                    </div>
+                  </div>
+                </section>
+                <section class="s-card s-card-pad mb-4">
+                  <div
+                    class="d-flex justify-content-between align-items-start gap-3 mb-3"
+                  >
+                    <div>
+                      <h2 class="s-card-title mb-1">Formations assignées</h2>
+                      <p class="small text-secondary mb-0">
+                        Aperçu des formations à associer au profil.
+                      </p>
+                    </div>
+                    <i class="bi bi-mortarboard fs-4 text-primary"></i>
+                  </div>
+                  <label class="s-label">
+                    Sélectionner les formations
+                  </label>
+                  <p class="small text-secondary mb-2">
+                    Les formations déjà attribuées restent cochées. Cochez-en
+                    d’autres, puis enregistrez le profil.
+                  </p>
+                  <div class="row g-2">
+                    {% for formation in formations %}
+                    <div class="col-md-6">
+                      <label
+                        class="d-flex align-items-center gap-2 border rounded-3 p-3 h-100"
+                        for="formation-{{ formation.pk }}"
+                      >
+                        <input
+                          class="form-check-input mt-0"
+                          id="formation-{{ formation.pk }}"
+                          type="checkbox"
+                          name="formations"
+                          value="{{ formation.pk }}"
+                          {% if form_data %}{% if formation.pk|stringformat:'s' in form_data.formations %}checked{% endif %}{% elif formation in formateur.formations.all %}checked{% endif %}
+                        />
+                        <span>{{ formation.nom }}</span>
+                      </label>
+                    </div>
+                    {% empty %}
+                    <div class="col-12 small text-secondary">
+                      Aucune formation n’est encore enregistrée.
+                    </div>
+                    {% endfor %}
+                  </div>
+                </section>
+                <section class="s-card s-card-pad mb-4">
+                  <div
+                    class="d-flex justify-content-between align-items-center gap-3"
+                  >
+                    <div>
+                      <h2 class="s-card-title mb-1">Accès au compte</h2>
+                      <p class="small text-secondary mb-0">
+                        Désactivez temporairement l’accès sans supprimer le
+                        profil.
+                      </p>
+                    </div>
+                    <div class="form-check form-switch">
+                      <input
+                        class="form-check-input"
+                        type="checkbox"
+                        role="switch"
+                        id="actif"
+                        name="actif"
+                        value="1"
+                        {% if form_data %}{% if form_data.actif %}checked{% endif %}{% elif formateur.actif %}checked{% endif %}
+                      />
+                      <label class="visually-hidden" for="actif">
+                        Compte actif
+                      </label>
+                    </div>
+                  </div>
+                </section>
+                <section class="s-card s-card-pad mb-4" id="access">
+                  <h2 class="s-card-title detail-section-title mb-2">
+                    <i class="bi bi-shield-lock"></i>
+                    Accès au compte
+                  </h2>
+                  <p class="preview-note mb-3">
+                    Le mot de passe actuel n’est pas consultable. Laissez ce
+                    champ vide pour le conserver ; le nouveau mot de passe
+                    s’affichera une seule fois après l’enregistrement.
+                  </p>
+                  <label class="s-label" for="password_provisoire">
+                    Nouveau mot de passe
+                  </label>
+                  <div class="d-flex gap-2">
+                    <input
+                      class="s-input"
+                      id="password_provisoire"
+                      name="password_provisoire"
+                      type="text"
+                      autocomplete="new-password"
+                      minlength="8"
+                      placeholder="Saisir ou générer un mot de passe"
+                    />
+                    <button
+                      class="btn-s btn-line-s"
+                      type="button"
+                      data-gen-pass="#password_provisoire"
+                    >
+                      <i class="bi bi-shuffle me-1"></i>
+                      Générer
+                    </button>
+                  </div>
+                  <div class="mt-3">
+                    <label class="s-label" for="whatsappMessage">
+                      Aperçu du message WhatsApp
+                    </label>
+                    <div
+                      class="message-preview"
+                      id="whatsappMessage"
+                      aria-live="polite"
+                    ></div>
+                    <small class="form-text">
+                      Le message ci-dessous est un aperçu visuel.
+                    </small>
+                  </div>
+                  <button class="btn-s btn-soft-s mt-3" type="submit">
+                    <i class="bi bi-whatsapp me-1"></i>
+                    Enregistrer et préparer le partage WhatsApp
+                  </button>
+                </section>
+                <div class="d-flex flex-wrap justify-content-end gap-2">
+                  <a
+                    class="btn-s btn-line-s"
+                    href="{% url 'admin_formateurs' %}"
+                  >
+                    Annuler
+                  </a>
+                  <button class="btn-s btn-primary-s" type="submit">
+                    <i class="bi bi-save me-1"></i>
+                    Enregistrer les modifications
+                  </button>
+                </div>
+              </form>
+            </div>
+            <aside class="col-xl-4">
+              <div style="position: sticky; top: 84px">
+                <section class="s-card s-card-pad mb-4">
+                  <p class="eyebrow-s">Résumé du compte</p>
+                  <div class="info-row">
+                    <span>Email</span>
+                    <b>{{ formateur.email|default:'—' }}</b>
+                  </div>
+                  <div class="info-row">
+                    <span>Téléphone</span>
+                    <b>{{ formateur.telephone|default:'—' }}</b>
+                  </div>
+                  <div class="info-row">
+                    <span>Formations</span>
+                    <b>{{ formateur.formations.count|default:'—' }}</b>
+                  </div>
+                  <div class="info-row">
+                    <span>Compte lié</span>
+                    <b>{% if formateur.user_id %}Oui{% else %}—{% endif %}</b>
+                  </div>
+                </section>
+                <section class="s-card s-card-pad border-danger-subtle">
+                  <h2 class="s-card-title text-danger mb-2">
+                    Supprimer le compte
+                  </h2>
+                  <p class="small text-secondary">
+                    La suppression retire le profil et son accès formateur.
+                  </p>
+                  <button
+                    class="btn-s btn-outline-danger-s w-100"
+                    type="button"
+                    data-bs-toggle="modal"
+                    data-bs-target="#deleteTrainerModal"
+                  >
+                    <i class="bi bi-trash3 me-1"></i>
+                    Supprimer le compte
+                  </button>
+                </section>
+              </div>
+            </aside>
+          </div>
+          <div
+            class="modal fade"
+            id="deleteTrainerModal"
+            tabindex="-1"
+            aria-labelledby="deleteTrainerTitle"
+            aria-hidden="true"
+          >
+            <div class="modal-dialog modal-dialog-centered">
+              <div class="modal-content border-0 rounded-4">
+                <div class="modal-header border-0">
+                  <h2
+                    class="modal-title fs-5 fw-bold text-danger"
+                    id="deleteTrainerTitle"
+                  >
+                    Suppression du compte
+                  </h2>
+                  <button
+                    type="button"
+                    class="btn-close"
+                    data-bs-dismiss="modal"
+                    aria-label="Fermer"
+                  ></button>
+                </div>
+                <div class="modal-body">
+                  Voulez-vous vraiment supprimer le profil de
+                  <strong>{{ formateur.prenom }} {{ formateur.nom }}</strong> ?
+                  Cette action est définitive.
+                </div>
+                <div class="modal-footer border-0">
+                  <button
+                    type="button"
+                    class="btn-s btn-line-s"
+                    data-bs-dismiss="modal"
+                  >
+                    Fermer
+                  </button>
+                  <form method="post" action="{% url 'admin_formateur_detail' formateur.pk %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="delete_formateur" />
+                    <button type="submit" class="btn-s btn-danger-s">
+                      <i class="bi bi-trash3 me-1"></i>
+                      Supprimer définitivement
+                    </button>
+                  </form>
+                </div>
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{% static 'js/espace.js' %}" defer></script>
+    {% include "partials/phone_input_scripts.html" %}
+    <script>
+      const passField = document.getElementById("password_provisoire"),
+        phoneField = document.getElementById("telephone"),
+        emailField = document.getElementById("email"),
+        firstName = document.getElementById("prenom"),
+        lastName = document.getElementById("nom"),
+        profileForm = document.getElementById("formateurProfileForm");
+
+      function updateWhatsApp() {
+        const pass = passField.value.trim(),
+          name = (firstName.value + " " + lastName.value).trim();
+        const message = pass
+          ? `Bonjour ${name}, voici vos nouveaux accès à l’espace formateur SAREF Academy. Lien : ${location.origin}/connexion-formateur/ Identifiant : ${emailField.value}. Mot de passe : ${pass}.`
+          : "Saisissez ou générez un mot de passe pour préparer le message.";
+        document.getElementById("whatsappMessage").textContent = message;
+      }
+
+      [passField, phoneField, emailField, firstName, lastName].forEach(
+        function (field) {
+          field.addEventListener("input", updateWhatsApp);
+        },
+      );
+    </script>
+      {% include "partials/form_validation_scripts.html" %}
+</body>
+</html>

@@ -1,0 +1,371 @@
+{% load static %}
+{% comment %}
+  Vue : inscription_etudiant — /espace-etudiant/inscription/
+  Variables envoyées par la vue :
+    next : page où revenir après l'inscription (vérifiée par la vue)
+  Formulaire (POST) : nom, prenom, email, telephone, niveau_etudes, password.
+{% endcomment %}
+<!doctype html>
+<html lang="fr">
+  <head>
+    <link rel="icon" type="image/x-icon" href="{% static 'images/favicon.ico' %}" />
+    <link rel="icon" type="image/png" sizes="48x48" href="{% static 'images/favicon-48x48.png' %}" />
+    <link rel="icon" type="image/png" sizes="192x192" href="{% static 'images/favicon-192x192.png' %}" />
+    <link rel="apple-touch-icon" sizes="180x180" href="{% static 'images/apple-touch-icon.png' %}" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Inscription | Saref Academy</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+      rel="stylesheet"
+    />
+    {% include "partials/phone_input_styles.html" %}
+
+    <link href="{% static 'css/formation.css' %}" rel="stylesheet" />
+    <style>
+      /* ===== VARIABLES SAREF ACADEMY ===== */
+      :root {
+        --brand-blue: #335cec;
+        --brand-blue-dark: #2b4ec9;
+        --blue-25: #f5f7fe;
+        --blue-50: #ebeffd;
+        --blue-100: #d6defb;
+        --blue-200: #adbef7;
+        --blue-800: #1c3382;
+        --blue-900: #14255e;
+        --logo-green: #22c55e;
+        --dark-900: #0f172a;
+        --slate-600: #475569;
+        --slate-500: #64748b;
+        --bg-soft: #f8fafc;
+
+        /* Surcharge des variables Bootstrap */
+        --bs-primary: var(--brand-blue);
+        --bs-primary-rgb: 51, 92, 236;
+        --bs-link-color: var(--brand-blue-dark);
+        --bs-link-hover-color: var(--blue-800);
+        --bs-body-font-family: "Outfit", system-ui, sans-serif;
+        --bs-body-color: var(--dark-900);
+        --bs-body-bg: var(--bg-soft);
+        --bs-border-color: var(--blue-100);
+        --bs-border-radius: 0.75rem;
+      }
+      .btn-primary {
+        --bs-btn-bg: var(--brand-blue);
+        --bs-btn-border-color: var(--brand-blue);
+        --bs-btn-hover-bg: var(--brand-blue-dark);
+        --bs-btn-hover-border-color: var(--brand-blue-dark);
+        --bs-btn-active-bg: var(--blue-800);
+        --bs-btn-active-border-color: var(--blue-800);
+        --bs-btn-focus-shadow-rgb: 51, 92, 236;
+        font-weight: 600;
+      }
+      .btn-outline-primary {
+        --bs-btn-color: var(--brand-blue-dark);
+        --bs-btn-border-color: var(--blue-200);
+        --bs-btn-hover-bg: var(--blue-50);
+        --bs-btn-hover-color: var(--brand-blue-dark);
+        --bs-btn-hover-border-color: var(--blue-200);
+        --bs-btn-active-bg: var(--blue-100);
+        --bs-btn-active-color: var(--blue-800);
+        font-weight: 600;
+      }
+      .form-control,
+      .form-select {
+        background-color: var(--blue-25);
+        min-height: 3.25rem;
+      }
+      .form-control:focus,
+      .form-select:focus {
+        border-color: var(--brand-blue);
+        box-shadow: 0 0 0 0.25rem rgba(51, 92, 236, 0.2);
+      }
+      .form-check-input:checked {
+        background-color: var(--brand-blue);
+        border-color: var(--brand-blue);
+      }
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.75rem;
+        font-weight: 700;
+        font-size: 1.5rem;
+        text-decoration: none;
+      }
+      .eyebrow {
+        font-weight: 600;
+        font-size: 0.875rem;
+        color: var(--brand-blue-dark);
+      }
+      /* ===== PAGES D'AUTHENTIFICATION ===== */
+      .auth-hero {
+        background: var(--brand-blue);
+        color: #fff;
+        padding: 2rem 0 7rem;
+      }
+      .auth-hero h1 {
+        font-size: clamp(1.875rem, 4vw, 2.625rem);
+        line-height: 1.15;
+        font-weight: 700;
+      }
+      .auth-hero .lead {
+        color: var(--blue-50);
+        max-width: 32rem;
+      }
+      .auth-hero .eyebrow {
+        color: var(--blue-100);
+        letter-spacing: 0.08em;
+      }
+      .auth-card {
+        margin-top: -3.5rem;
+        border-radius: 1.5rem;
+        border: 1px solid var(--blue-100);
+      }
+      .auth-main {
+        padding-bottom: 4rem !important;
+      }
+      .divider {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        color: var(--slate-500);
+        font-size: 0.875rem;
+      }
+      .divider::before,
+      .divider::after {
+        content: "";
+        flex: 1;
+        height: 1px;
+        background: var(--blue-100);
+      }
+    </style>
+    <style>
+      .auth-hero {
+        position: relative;
+        min-height: 0;
+        display: flex;
+        align-items: flex-start;
+        padding: 2.5rem 0 5rem;
+        background:
+          linear-gradient(rgba(15, 23, 42, 0.65), rgba(15, 23, 42, 0.65)),
+          url("https://i.postimg.cc/sg2tQ540/man-ordering-groceries-online-high-angle.jpg")
+            center / cover no-repeat;
+      }
+      @media (max-width: 767.98px) {
+        .auth-hero {
+          align-items: flex-start;
+          padding: 1.25rem 0 4.5rem;
+        }
+        .auth-hero .row {
+          --bs-gutter-y: 0.5rem;
+        }
+        .auth-hero h1 {
+          max-width: 17ch;
+          margin-bottom: 0.75rem;
+        }
+        .auth-card {
+          margin-top: -1.5rem;
+          border-radius: 1rem;
+        }
+        .auth-card .card-body {
+          padding: 1.5rem !important;
+        }
+        main.auth-main {
+          padding-bottom: 3rem !important;
+        }
+      }
+    </style>
+    <!-- Barre de navigation + pied de page communs du site -->
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="{% static 'css/site_navbar.css' %}" />
+    <link rel="stylesheet" href="{% static 'css/site_footer.css' %}" />
+  </head>
+  <body>
+    {% include "partials/feedback_modal.html" %}
+    {% include "partials/site_navbar.html" with nav_active="etudiant" %}
+    <header class="auth-hero">
+      <div class="container">
+        <div class="row align-items-center gy-4">
+          <div class="col-lg-6">
+            <p class="eyebrow mb-2"></p>
+            <h1>Créez votre compte étudiant</h1>
+            <p class="lead mt-3 mb-0">
+              Inscrivez-vous pour accéder à vos formations et suivre votre
+              parcours au sein de Saref Academy.
+            </p>
+          </div>
+        </div>
+      </div>
+    </header>
+    <main class="container auth-main pb-5">
+      <div class="row justify-content-center">
+        <div class="col-md-10 col-lg-7 col-xl-6">
+          <div class="card auth-card shadow-sm">
+            <div class="card-body p-4 p-md-5">
+              <p class="eyebrow mb-2"></p>
+              <h2 class="fw-bold mb-1">Créer un compte</h2>
+              <p class="text-secondary mb-4">
+                Renseignez vos coordonnées pour créer votre compte étudiant.
+              </p>
+              <form class="row g-3" method="post" action="{% url 'inscription-etudiant' %}" novalidate>
+                {% csrf_token %}
+                {% if next %}
+                <input type="hidden" name="next" value="{{ next }}" />
+                {% elif request.GET.next %}
+                <input type="hidden" name="next" value="{{ request.GET.next }}" />
+                {% endif %}
+                <div class="col-sm-6">
+                  <label for="nom" class="form-label fw-semibold">
+                    Nom de famille
+                  </label>
+                  <input
+                    type="text"
+                    class="form-control"
+                    id="nom"
+                    name="nom"
+                    data-regle="personne"
+                    required
+                    maxlength="100"
+                    value="{{ donnees.nom|default:'' }}"
+                    placeholder="Votre nom de famille"
+                  />
+                  <div class="invalid-feedback">Ce champ est obligatoire.</div>
+                </div>
+                <div class="col-sm-6">
+                  <label for="prenom" class="form-label fw-semibold">
+                    Prénom
+                  </label>
+                  <input
+                    type="text"
+                    class="form-control"
+                    id="prenom"
+                    name="prenom"
+                    required
+                    maxlength="100"
+                    value="{{ donnees.prenom|default:'' }}"
+                    placeholder="Votre prénom"
+                  />
+                  <div class="invalid-feedback">Ce champ est obligatoire.</div>
+                </div>
+                <div class="col-12">
+                  <label for="email" class="form-label fw-semibold">
+                    Adresse e-mail
+                  </label>
+                  <input
+                    type="email"
+                    class="form-control"
+                    id="email"
+                    name="email"
+                    required
+                    autocomplete="email"
+                    value="{{ donnees.email|default:'' }}"
+                    placeholder="vous@exemple.com"
+                  />
+                  <div class="invalid-feedback">
+                    Saisissez une adresse e-mail valide.
+                  </div>
+                </div>
+                <div class="col-12">
+                  <label for="telephone" class="form-label fw-semibold">
+                    Téléphone
+                  </label>
+                  <input
+                    type="tel"
+                    class="form-control"
+                    id="telephone"
+                    name="telephone"
+                    data-intl-phone
+                    data-phone-region-field="telephone_region"
+                    autocomplete="tel"
+                    required
+                    value="{{ donnees.telephone|default:'' }}"
+                    placeholder="Votre numéro de téléphone"
+                  />
+                  <input type="hidden" name="telephone_region" value="{{ donnees.telephone_region|default:'BJ' }}" />
+                  <div class="invalid-feedback" data-phone-error hidden></div>
+                  <div class="invalid-feedback">
+                    Saisissez votre numéro de téléphone.
+                  </div>
+                </div>
+                <div class="col-sm-6">
+                  <label for="password" class="form-label fw-semibold">
+                    Mot de passe
+                  </label>
+                  <div class="input-group has-validation">
+                    <input
+                      type="password"
+                      class="form-control"
+                      id="password"
+                      name="password"
+                      required
+                      autocomplete="new-password"
+                      placeholder="••••••••"
+                      minlength="8"
+                    />
+                    <button
+                      class="btn btn-outline-primary"
+                      type="button"
+                      data-toggle-password="#password"
+                      aria-label="Afficher le mot de passe"
+                    >
+                      <i class="bi bi-eye"></i>
+                    </button>
+                    <div class="invalid-feedback">Au moins 8 caractères, une lettre et un chiffre.</div>
+                  </div>
+                </div>
+                <div class="col-sm-6">
+                  <label for="password-confirmation" class="form-label fw-semibold">Confirmer le mot de passe</label>
+                  <div class="input-group has-validation">
+                    <input type="password" class="form-control" id="password-confirmation" name="password_confirmation" autocomplete="new-password" placeholder="Répétez le mot de passe" required />
+                    <button class="btn btn-outline-primary" type="button" data-toggle-password="#password-confirmation" aria-label="Afficher la confirmation du mot de passe"><i class="bi bi-eye"></i></button>
+                  </div>
+                </div>
+                <div class="col-12 mt-4">
+                  <button type="submit" class="btn btn-primary btn-lg w-100">
+                    Créer mon compte
+                  </button>
+                </div>
+              </form>
+              <p class="text-center text-secondary mt-4 mb-0">
+                Vous avez déjà un compte ?
+                <a
+                  href="{% url 'connexion-etudiant' %}{% if next %}?next={{ next|urlencode }}{% elif request.GET.next %}?next={{ request.GET.next|urlencode }}{% endif %}"
+                  class="fw-semibold text-decoration-none"
+                >
+                  Se connecter
+                </a>
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+    {% include "partials/site_footer.html" %}
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    {% include "partials/phone_input_scripts.html" %}
+    <script>
+      // Affichage du mot de passe.
+      document.querySelectorAll("[data-toggle-password]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const input = document.querySelector(btn.dataset.togglePassword);
+          const show = input.type === "password";
+          input.type = show ? "text" : "password";
+          btn.querySelector("i").className = show
+            ? "bi bi-eye-slash"
+            : "bi bi-eye";
+        });
+      });
+    </script>
+      {% include "partials/form_validation_scripts.html" %}
+</body>
+</html>
