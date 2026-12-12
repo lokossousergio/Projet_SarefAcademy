@@ -7,3 +7,4 @@ uploads/
 __pycache__/
 *.log
 settings.py
+README.md
