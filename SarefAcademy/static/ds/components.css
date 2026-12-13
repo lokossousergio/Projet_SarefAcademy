@@ -520,7 +520,7 @@
   margin: calc(var(--sa-card-padding) * -1) calc(var(--sa-card-padding) * -1) 0;
   overflow: hidden;
   border-radius: var(--sa-card-radius) var(--sa-card-radius) 0 0;
-  background: var(--sa-gradient-night);
+  background: var(--sa-gradient-aurora);
   color: var(--sa-text-inverse);
   font-size: 2.25rem;
 }
@@ -1154,6 +1154,11 @@ form > .sa-card__actions { margin-top: var(--sa-space-6); }
   opacity: 0.045;
   pointer-events: none;
 }
+
+/* Aurore : lueurs bleue et turquoise sur nuit (écran de connexion, heros, bandeaux).
+   Texte blanc ou --sa-text-inverse-muted par-dessus. Une à trois par page. */
+.sa-aurora { background: var(--sa-gradient-aurora); color: var(--sa-text-inverse); }
+.sa-aurora--flip { background: var(--sa-gradient-aurora-flip); }
 
 /* 19. SPINNER =============================================================== */
 .sa-spinner {
