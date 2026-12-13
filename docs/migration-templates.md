@@ -37,7 +37,7 @@ Légende : ✅ migrée · 🟡 partielle (logo ou couleurs alignés seulement) �
 | `formations/_gabarit.html` + les 6 `formations/formation_*.html` | ✅ | Gabarit commun ; chaque page ne contient que son texte |
 | `partials/site_navbar.html` · `partials/site_footer.html` | ✅ | Réécrits (`site.css`) ; newsletter factice, liens « # » et « Avis étudiants » retirés |
 | `bourse_postule/candidature.html` | ✅ | `layouts/auth.html` (panneau large), `sa-steps` + `sa-choices` ; `js/candidature_formation.js` réécrit (mêmes `name`) ; `css/auth.css`, `formation.css`, `footer.css`, `candidature_formation.css` supprimés |
-| `error_404.html` · `error_500.html` · `partials/page_erreur.html` | ⬜ | `sa-empty` |
+| `error_404.html` · `error_500.html` | ✅ | `layouts/erreur.html` + `ds/layouts/erreur.css`, fond `.sa-aurora` ; la 500 reste rendue sans request ni base ; `partials/page_erreur.html` supprimé |
 
 ## Lot 3 — Espace étudiant (`layouts/app.html`)
 

@@ -1,5 +1,26 @@
+{% extends "layouts/erreur.html" %}
 {% comment %}
-  Vue : handel404 — page introuvable (affichée quand DEBUG = False).
-  Aucune variable : tout le design est dans partials/page_erreur.html.
+  Vue : views.handel404 — page introuvable (affichée quand DEBUG = False).
+  Contexte : aucune variable. POST : aucun.
 {% endcomment %}
-{% include "partials/page_erreur.html" with code="404" titre="Page introuvable" texte="Le lien que vous avez suivi est peut-être ancien, ou l’adresse a été mal saisie. Pas d’inquiétude : vous pouvez repartir d’ici." icone="bi-compass" erreur_serveur=False %}
+{% block title %}Page introuvable{% endblock %}
+{% block description %}Cette page n’existe pas ou a changé d’adresse.{% endblock %}
+
+{% block code %}404{% endblock %}
+{% block titre %}Page introuvable{% endblock %}
+{% block texte %}Le lien est peut-être ancien, ou l’adresse a été mal saisie. Repartez de l’accueil ou de l’une des pages ci-dessous.{% endblock %}
+
+{% block actions %}
+<a class="sa-btn sa-btn--lg sa-btn--inverse" href="{% url 'index' %}">Retour à l’accueil</a>
+{% endblock %}
+
+{% block suite %}
+<nav class="sa-erreur__liens" aria-label="Pages utiles">
+  <ul>
+    <li><a href="{% url 'index' %}#modules">Voir les formations</a></li>
+    <li><a href="{% url 'candidature-formation' %}">Déposer une candidature</a></li>
+    <li><a href="{% url 'connexion-etudiant' %}">Espace étudiant</a></li>
+    <li><a href="{% url 'index' %}#contacts">Nous écrire</a></li>
+  </ul>
+</nav>
+{% endblock %}

@@ -106,7 +106,7 @@
 .sa-home-device {
   padding: clamp(1rem, 0.5rem + 3vw, 2.5rem);
   border-radius: var(--sa-radius-xl);
-  background: var(--sa-gradient-night);
+  background: var(--sa-gradient-aurora-flip);
 }
 .sa-home-device__bar {
   display: flex;

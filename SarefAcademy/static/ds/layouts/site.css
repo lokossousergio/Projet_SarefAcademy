@@ -221,26 +221,13 @@ html.sa-nav-lock { overflow: hidden; }
 .sa-site-head--row > div { display: grid; gap: var(--sa-space-4); max-width: 40rem; }
 .sa-section--navy .sa-site-head p { color: var(--sa-text-inverse-muted); }
 
-/* 4. HERO NAVY + LOSANGE PHOTO =============================================== */
+/* 4. HERO NAVY + PHOTO =============================================== */
 .sa-site-hero {
   position: relative;
   padding-block: clamp(3rem, 2rem + 5vw, 7rem) 0;
-  background: var(--sa-navy-950);
+  background: var(--sa-gradient-aurora);
   color: var(--sa-text-inverse);
   overflow: hidden;
-}
-/* Halo bleu discret, derrière le visuel */
-.sa-site-hero::after {
-  content: "";
-  position: absolute;
-  top: -20%;
-  right: -10%;
-  z-index: 0;
-  width: 60rem;
-  max-width: 120vw;
-  aspect-ratio: 1;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--sa-blue-500) 35%, transparent), transparent);
-  pointer-events: none;
 }
 .sa-site-hero > * { position: relative; z-index: 1; }
 .sa-site-hero h1 {
@@ -549,7 +536,7 @@ html.sa-nav-lock { overflow: hidden; }
   align-items: center;
   padding: clamp(2rem, 1.2rem + 4vw, 4.5rem);
   border-radius: var(--sa-radius-xl);
-  background: var(--sa-navy-950);
+  background: var(--sa-gradient-aurora);
   color: var(--sa-text-inverse);
 }
 .sa-site-cta h2 { margin: 0; color: var(--sa-white); font-size: var(--sa-title-2); max-width: 32rem; text-wrap: balance; }
