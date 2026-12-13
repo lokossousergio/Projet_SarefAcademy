@@ -125,6 +125,7 @@ Rôles à préférer dans le code : `--sa-text`, `--sa-text-secondary`, `--sa-te
 | Fil d'Ariane | `.sa-breadcrumb` | — | `aria-current="page"` | `<nav aria-label>` |
 | Avatar | `.sa-avatar` | `--sm`, `--lg` | — | Initiales ou `img alt` |
 | Séparateur | `.sa-divider` | — | — | — |
+| Aurore | `.sa-aurora` (tokens `--sa-gradient-aurora`, `-flip`) | `--flip` (bleu à droite) | — | Texte blanc ou `--sa-text-inverse-muted` ; trois par page au plus ; pas dans les écrans de travail |
 | Motif | `.sa-motif` | — | — | Décoratif uniquement |
 | Spinner | `.sa-spinner` | — | — | Accompagner d'un texte |
 | Utilitaires de texte | `.sa-text-secondary`, `.sa-text-muted`, `.sa-text-brand`, `.sa-text-danger` | — | — | Couleur seule : doubler d'un mot ou d'une icône |

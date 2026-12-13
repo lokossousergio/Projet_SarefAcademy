@@ -32,6 +32,7 @@ SarefAcademy/
   templates/
     base.html               gabarit racine (head, polices, design system, modale de messages)
     layouts/                public.html (navbar + footer) · auth.html (écran partagé)
+                            erreur.html (404 et 500, rendu sans request ni base)
                             app.html + app_etudiant / app_formateur / app_admin (espaces connectés)
     design_system/          documentation vivante des composants
     partials/               navbar, footer, sidebars, topbars, modales

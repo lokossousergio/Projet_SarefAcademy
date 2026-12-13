@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load static %}
+{% comment %}
+  Layout des pages d'erreur (404 et 500) : plein écran, dégradé aurore.
+
+  Blocs : ceux de base.html, plus
+    code      numéro affiché en grand (décoratif : le titre dit l'essentiel)
+    titre     la seule <h1>
+    texte     explication, une ou deux phrases
+    actions   boutons (un seul bouton plein)
+    suite     liens utiles sous les boutons, facultatif
+
+  La 500 est rendue SANS request ni base de données (views.handel500) :
+  ne rien ajouter ici qui dépende de l'utilisateur, de la session ou d'un modèle.
+  Styles : static/ds/layouts/erreur.css
+{% endcomment %}
+
+{% block meta %}<meta name="robots" content="noindex" />{% endblock %}
+
+{% block layout_styles %}
+  <link rel="stylesheet" href="{% static 'ds/layouts/erreur.css' %}" />
+{% endblock %}
+
+{% block body %}
+<div class="sa-erreur sa-aurora">
+  <header class="sa-erreur__top">
+    <a class="sa-logo" href="{% url 'index' %}">
+      <img src="{% static 'brand/saref-academy-logo-negatif.svg' %}" alt="SAREF Academy, accueil" width="100" height="36" />
+    </a>
+  </header>
+  <main class="sa-erreur__main" id="contenu" tabindex="-1">
+    <p class="sa-erreur__code" aria-hidden="true">{% block code %}{% endblock %}</p>
+    <h1>{% block titre %}{% endblock %}</h1>
+    <p class="sa-lead">{% block texte %}{% endblock %}</p>
+    <div class="sa-cluster">{% block actions %}{% endblock %}</div>
+    {% block suite %}{% endblock %}
+  </main>
+</div>
+{% endblock %}
