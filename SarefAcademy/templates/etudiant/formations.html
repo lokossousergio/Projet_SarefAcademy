@@ -16,7 +16,6 @@
 
 {% block page_overline %}<p class="sa-overline">Votre parcours</p>{% endblock %}
 {% block page_title %}Mes formations{% endblock %}
-{% block page_lead %}<p>Accédez aux formations auxquelles vous êtes inscrit.</p>{% endblock %}
 {% block page_actions %}
 {% if not etudiant.est_bloque and not formation_en_cours and not candidature_en_attente %}
 <a class="sa-btn" href="{% url 'candidature-formation' %}"><i class="bi bi-plus-lg" aria-hidden="true"></i>Nouvelle candidature</a>
@@ -24,130 +23,132 @@
 {% endblock %}
 
 {% block content %}
-<div class="sa-stack-lg">
-
-  {# Mes inscriptions ------------------------------------------------------ #}
-  <section class="sa-stack-sm" aria-labelledby="titre-inscriptions">
-    <div>
-      <h2 class="sa-card__title" id="titre-inscriptions">Mes inscriptions</h2>
-      <p class="sa-caption">Vos candidatures en attente ou refusées sont dans <a class="sa-link" href="{% url 'etudiant_candidatures' %}">Mes candidatures</a>.</p>
-    </div>
-
-    {% if candidatures %}
-    <div class="row g-3">
-      {% for candidat in candidatures %}
-      <div class="col-md-6">
-        <article class="sa-card h-100">
-          <div class="sa-card__media">
-            {% if candidat.formation.photo %}
-            <img src="{{ candidat.formation.photo.url }}" alt="" loading="lazy" />
-            {% else %}
-            <i class="bi {% cycle 'bi-code-slash' 'bi-palette' 'bi-megaphone' 'bi-camera-video' 'bi-archive' %}" aria-hidden="true"></i>
-            {% endif %}
-            {% if candidat.dernier_resultat.decision == 'admis' %}
-            <span class="sa-badge sa-badge--success"><i class="bi bi-award-fill" aria-hidden="true"></i>{{ candidat.dernier_resultat.get_decision_display }}</span>
-            {% elif candidat.dernier_resultat.decision == 'abandon' %}
-            <span class="sa-badge"><i class="bi bi-box-arrow-right" aria-hidden="true"></i>{{ candidat.dernier_resultat.get_decision_display }}</span>
-            {% elif candidat.dernier_resultat %}
-            <span class="sa-badge sa-badge--danger"><i class="bi bi-x-circle-fill" aria-hidden="true"></i>{{ candidat.dernier_resultat.get_decision_display }}</span>
-            {% elif candidat.statut == 'accepte' %}
-            <span class="sa-badge sa-badge--brand"><i class="bi bi-play-circle-fill" aria-hidden="true"></i>Formation en cours</span>
-            {% elif candidat.statut == 'refuse' %}
-            <span class="sa-badge sa-badge--danger"><i class="bi bi-x-circle-fill" aria-hidden="true"></i>{{ candidat.get_statut_display }}</span>
-            {% else %}
-            <span class="sa-badge sa-badge--warning"><i class="bi bi-hourglass-split" aria-hidden="true"></i>{{ candidat.get_statut_display }}</span>
-            {% endif %}
-          </div>
-
-          <div>
-            <h3 class="sa-card__title">{{ candidat.formation.nom }}</h3>
-            <p class="sa-caption">{{ candidat.configVague.nom }}</p>
-          </div>
-          <p class="sa-small sa-text-secondary">{{ candidat.formation.description|default:"Programme de formation SAREF Academy."|truncatewords:24 }}</p>
-          <p class="sa-card__meta">
-            <span><i class="bi bi-clock" aria-hidden="true"></i>{{ candidat.formation.duree }} mois</span>
-            <span><i class="bi bi-journals" aria-hidden="true"></i>{{ candidat.formation.modules.count }} module(s)</span>
-            <span><i class="bi bi-cash" aria-hidden="true"></i>{{ candidat.prix }} FCFA</span>
-          </p>
-
-          <div class="sa-card__footer">
-            {% if candidat.est_bloque %}
-            <p class="sa-card__note"><i class="bi bi-slash-circle" aria-hidden="true"></i>Accès bloqué par l’administration</p>
-            {% elif candidat.dernier_resultat %}
-            <a class="sa-btn sa-btn--block" href="{% url 'etudiant_formation_detail' candidat.pk %}">Voir mon résultat<i class="bi bi-arrow-right" aria-hidden="true"></i></a>
-            {% elif candidat.statut == 'accepte' %}
-            <a class="sa-btn sa-btn--block" href="{% url 'etudiant_formation_detail' candidat.pk %}">Suivre ma formation<i class="bi bi-arrow-right" aria-hidden="true"></i></a>
-            {% elif candidat.statut == 'refuse' %}
-            <p class="sa-card__note"><i class="bi bi-x-circle" aria-hidden="true"></i>Candidature refusée</p>
-            {% else %}
-            <p class="sa-card__note"><i class="bi bi-lock-fill" aria-hidden="true"></i>Accès à la formation en attente</p>
-            {% endif %}
-            {% if candidat.a_acces and candidat.formation.lien_whatsapp %}
-            <a class="sa-btn sa-btn--secondary sa-btn--block" href="{{ candidat.formation.lien_whatsapp }}" target="_blank" rel="noopener noreferrer"><i class="bi bi-whatsapp" aria-hidden="true"></i>Rejoindre le groupe WhatsApp</a>
-            {% endif %}
-            {% if candidat.dernier_resultat.attestation %}
-            <a class="sa-btn sa-btn--secondary sa-btn--block" href="{{ candidat.dernier_resultat.attestation.url }}" target="_blank" rel="noopener"><i class="bi bi-award" aria-hidden="true"></i>Télécharger mon attestation</a>
-            {% endif %}
-          </div>
-        </article>
+<div class="sa-stack">
+  {# Mes inscriptions : tableau (modèle « All courses ») #}
+  <section class="sa-card sa-card--list" aria-labelledby="titre-inscriptions">
+    <div class="sa-card__head">
+      <div>
+        <h2 class="sa-card__title" id="titre-inscriptions">Mes inscriptions <span class="sa-badge">{{ candidatures|length }}</span></h2>
+        <p class="sa-caption">Vos candidatures en attente ou refusées sont dans <a class="sa-link" href="{% url 'etudiant_candidatures' %}">Mes candidatures</a>.</p>
       </div>
-      {% endfor %}
+    </div>
+    {% if candidatures %}
+    <div class="sa-table-wrap sa-table-wrap--flush" tabindex="0" role="region" aria-label="Tableau : Mes inscriptions">
+      <table class="sa-table">
+        <thead>
+          <tr>
+            <th scope="col">Formation</th>
+            <th scope="col">Statut</th>
+            <th scope="col" class="sa-num">Modules</th>
+            <th scope="col" class="sa-num">Prix</th>
+            <th scope="col">Durée</th>
+            <th scope="col" class="sa-num"><span class="sa-visually-hidden">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for candidat in candidatures %}
+          <tr>
+            <td>
+              <div class="sa-item">
+                <span class="sa-thumb" aria-hidden="true">{% if candidat.formation.photo %}<img src="{{ candidat.formation.photo.url }}" alt="" loading="lazy" />{% else %}<i class="bi bi-mortarboard"></i>{% endif %}</span>
+                <span class="sa-person__text">
+                  <span class="sa-person__name">{{ candidat.formation.nom }}</span>
+                  <span class="sa-person__sub"><i class="bi bi-calendar3" aria-hidden="true"></i> {{ candidat.configVague.nom }}</span>
+                </span>
+              </div>
+            </td>
+            <td>{% if candidat.dernier_resultat.decision == 'admis' %}<span class="sa-badge sa-badge--success"><i class="bi bi-award-fill" aria-hidden="true"></i>{{ candidat.dernier_resultat.get_decision_display }}</span>
+              {% elif candidat.dernier_resultat.decision == 'abandon' %}<span class="sa-badge">{{ candidat.dernier_resultat.get_decision_display }}</span>
+              {% elif candidat.dernier_resultat %}<span class="sa-badge sa-badge--danger">{{ candidat.dernier_resultat.get_decision_display }}</span>
+              {% elif candidat.statut == 'accepte' %}<span class="sa-badge sa-badge--warning"><i class="bi bi-play-circle-fill" aria-hidden="true"></i>En cours</span>
+              {% elif candidat.statut == 'refuse' %}<span class="sa-badge sa-badge--danger">{{ candidat.get_statut_display }}</span>
+              {% else %}<span class="sa-badge">{{ candidat.get_statut_display }}</span>{% endif %}</td>
+            <td class="sa-num">{{ candidat.formation.modules.count }}</td>
+            <td class="sa-num">{{ candidat.prix }} FCFA</td>
+            <td><span class="sa-person__sub"><i class="bi bi-clock" aria-hidden="true"></i> {{ candidat.formation.duree }} mois</span></td>
+            <td class="sa-num">
+              <div class="sa-cluster sa-cluster--end">
+                {% if candidat.a_acces and candidat.formation.lien_whatsapp %}
+                <a class="sa-btn sa-btn--secondary sa-btn--sm sa-btn--round" href="{{ candidat.formation.lien_whatsapp }}" target="_blank" rel="noopener noreferrer" aria-label="Rejoindre le groupe WhatsApp de {{ candidat.formation.nom }}" title="Groupe WhatsApp"><i class="bi bi-whatsapp" aria-hidden="true"></i></a>
+                {% endif %}
+                {% if candidat.dernier_resultat.attestation %}
+                <a class="sa-btn sa-btn--secondary sa-btn--sm sa-btn--round" href="{{ candidat.dernier_resultat.attestation.url }}" target="_blank" rel="noopener" aria-label="Télécharger mon attestation {{ candidat.formation.nom }}" title="Attestation"><i class="bi bi-award" aria-hidden="true"></i></a>
+                {% endif %}
+                {% if candidat.est_bloque %}
+                <span class="sa-person__sub"><i class="bi bi-slash-circle" aria-hidden="true"></i> Accès bloqué</span>
+                {% elif candidat.dernier_resultat %}
+                <a class="sa-btn sa-btn--sm" href="{% url 'etudiant_formation_detail' candidat.pk %}">Mon résultat<span class="sa-visually-hidden"> : {{ candidat.formation.nom }}</span></a>
+                {% elif candidat.statut == 'accepte' %}
+                <a class="sa-btn sa-btn--sm" href="{% url 'etudiant_formation_detail' candidat.pk %}"><i class="bi bi-play-fill" aria-hidden="true"></i>Suivre<span class="sa-visually-hidden"> ma formation : {{ candidat.formation.nom }}</span></a>
+                {% else %}
+                <span class="sa-person__sub"><i class="bi bi-lock-fill" aria-hidden="true"></i> Accès en attente</span>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
     </div>
     {% else %}
-    <div class="sa-card">
-      <div class="sa-empty">
-        <span class="sa-empty__icon" aria-hidden="true"><i class="bi bi-mortarboard"></i></span>
-        <p class="sa-empty__title">Vous n’êtes inscrit(e) à aucune formation</p>
-        <p class="sa-empty__text">{% if candidature_en_attente %}Votre candidature à « {{ candidature_en_attente.formation.nom }} » est en cours d’examen.{% else %}Postulez à l’une des formations ci-dessous pour commencer.{% endif %}</p>
-        <a class="sa-btn sa-btn--secondary sa-btn--sm" href="#formations-disponibles"><i class="bi bi-arrow-down-short" aria-hidden="true"></i>Voir les formations disponibles</a>
-      </div>
+    <div class="sa-empty">
+      <span class="sa-empty__icon" aria-hidden="true"><i class="bi bi-mortarboard"></i></span>
+      <p class="sa-empty__title">Vous n’êtes inscrit(e) à aucune formation</p>
+      <p class="sa-empty__text">{% if candidature_en_attente %}Votre candidature à « {{ candidature_en_attente.formation.nom }} » est en cours d’examen.{% else %}Postulez à l’une des formations ci-dessous pour commencer.{% endif %}</p>
+      <a class="sa-btn sa-btn--secondary sa-btn--sm" href="#formations-disponibles"><i class="bi bi-arrow-down-short" aria-hidden="true"></i>Voir les formations disponibles</a>
     </div>
     {% endif %}
   </section>
 
-  {# Formations disponibles ------------------------------------------------ #}
-  <section class="sa-stack-sm" id="formations-disponibles" aria-labelledby="titre-disponibles">
-    <div>
-      <h2 class="sa-card__title" id="titre-disponibles">Formations disponibles</h2>
-      <p class="sa-caption">Les formations auxquelles vous n’avez pas encore postulé, ou pour lesquelles votre candidature a été refusée.</p>
-    </div>
-
-    {% if formations_disponibles %}
-    <div class="row g-3">
-      {% for formation in formations_disponibles %}
-      <div class="col-md-6 col-xl-4">
-        <article class="sa-card h-100">
-          <div class="sa-card__media">
-            {% if formation.photo %}
-            <img src="{{ formation.photo.url }}" alt="" loading="lazy" />
-            {% else %}
-            <i class="bi bi-mortarboard" aria-hidden="true"></i>
-            {% endif %}
-            <span class="sa-badge sa-badge--brand"><i class="bi bi-unlock-fill" aria-hidden="true"></i>Disponible</span>
-          </div>
-          <h3 class="sa-card__title">{{ formation.nom }}</h3>
-          <p class="sa-small sa-text-secondary">{{ formation.description|default:"Formation proposée par SAREF Academy."|truncatewords:18 }}</p>
-          <p class="sa-card__meta">
-            <span><i class="bi bi-clock" aria-hidden="true"></i>{{ formation.duree }} mois</span>
-            <span><i class="bi bi-cash" aria-hidden="true"></i>{{ formation.prix }} FCFA</span>
-          </p>
-          <div class="sa-card__footer">
-            {% if etudiant.est_bloque %}
-            <p class="sa-card__note"><i class="bi bi-slash-circle" aria-hidden="true"></i>Compte bloqué : contactez l’administration</p>
-            {% elif formation_en_cours %}
-            <p class="sa-card__note"><i class="bi bi-lock-fill" aria-hidden="true"></i>Terminez d’abord votre formation en cours</p>
-            {% elif candidature_en_attente %}
-            <p class="sa-card__note"><i class="bi bi-lock-fill" aria-hidden="true"></i>Annulez votre candidature en attente pour postuler</p>
-            {% else %}
-            <a class="sa-btn sa-btn--secondary sa-btn--block" href="{% url 'candidature-formation' %}">Postuler<span class="sa-visually-hidden"> : {{ formation.nom }}</span><i class="bi bi-arrow-right" aria-hidden="true"></i></a>
-            {% endif %}
-          </div>
-        </article>
+  {# Formations disponibles : tableau #}
+  <section class="sa-card sa-card--list" id="formations-disponibles" aria-labelledby="titre-disponibles">
+    <div class="sa-card__head">
+      <div>
+        <h2 class="sa-card__title" id="titre-disponibles">Formations disponibles <span class="sa-badge">{{ formations_disponibles|length }}</span></h2>
+        <p class="sa-caption">Celles auxquelles vous n’avez pas encore postulé, ou pour lesquelles votre candidature a été refusée</p>
       </div>
-      {% endfor %}
+    </div>
+    {% if formations_disponibles %}
+    <div class="sa-table-wrap sa-table-wrap--flush" tabindex="0" role="region" aria-label="Tableau : Formations disponibles">
+      <table class="sa-table">
+        <thead>
+          <tr>
+            <th scope="col">Formation</th>
+            <th scope="col" class="sa-num">Prix</th>
+            <th scope="col">Durée</th>
+            <th scope="col" class="sa-num"><span class="sa-visually-hidden">Action</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for formation in formations_disponibles %}
+          <tr>
+            <td>
+              <div class="sa-item">
+                <span class="sa-thumb" aria-hidden="true">{% if formation.photo %}<img src="{{ formation.photo.url }}" alt="" loading="lazy" />{% else %}<i class="bi bi-mortarboard"></i>{% endif %}</span>
+                <span class="sa-person__text">
+                  <span class="sa-person__name">{{ formation.nom }}</span>
+                  <span class="sa-person__sub">{{ formation.description|default:"Formation proposée par SAREF Academy."|truncatewords:10 }}</span>
+                </span>
+              </div>
+            </td>
+            <td class="sa-num">{{ formation.prix }} FCFA</td>
+            <td><span class="sa-person__sub"><i class="bi bi-clock" aria-hidden="true"></i> {{ formation.duree }} mois</span></td>
+            <td class="sa-num">
+              {% if etudiant.est_bloque %}<span class="sa-person__sub">Compte bloqué</span>
+              {% elif formation_en_cours %}<span class="sa-person__sub">Terminez d’abord votre formation en cours</span>
+              {% elif candidature_en_attente %}<span class="sa-person__sub">Candidature en attente</span>
+              {% else %}<a class="sa-btn sa-btn--sm" href="{% url 'candidature-formation' %}">Postuler<span class="sa-visually-hidden"> : {{ formation.nom }}</span><i class="bi bi-chevron-right" aria-hidden="true"></i></a>{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
     </div>
     {% else %}
-    <p class="sa-caption">Aucune autre formation n’est actuellement ouverte aux candidatures. Suivez vos demandes dans « Mes candidatures ».</p>
+    <div class="sa-empty">
+      <span class="sa-empty__icon sa-empty__icon--neutral" aria-hidden="true"><i class="bi bi-mortarboard"></i></span>
+      <p class="sa-empty__text">Aucune autre formation n’est actuellement ouverte aux candidatures. Suivez vos demandes dans « Mes candidatures ».</p>
+    </div>
     {% endif %}
   </section>
 </div>

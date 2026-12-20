@@ -20,6 +20,5 @@
   <li><a class="sa-nav__item" href="{% url 'admin_finance' %}" {% if page == 'admin_finance' %}aria-current="page"{% endif %}><i class="bi bi-cash-coin" aria-hidden="true"></i>Finance</a></li>
   <li><a class="sa-nav__item" href="{% url 'admin_vagues' %}" {% if page == 'admin_vagues' or page == 'admin_vague_archive' or page == 'admin_vague_inscription' %}aria-current="page"{% endif %}><i class="bi bi-folder2" aria-hidden="true"></i>Vagues et années</a></li>
   <li><a class="sa-nav__item" href="{% url 'admin_configuration_vague' %}" {% if page == 'admin_configuration_vague' or page == 'admin_configuration_initiale' %}aria-current="page"{% endif %}><i class="bi bi-calendar2-plus" aria-hidden="true"></i>Configurer une vague</a></li>
-  <li><a class="sa-nav__item" href="{% url 'admin_mon_compte' %}" {% if page == 'admin_mon_compte' %}aria-current="page"{% endif %}><i class="bi bi-person-gear" aria-hidden="true"></i>Mon compte</a></li>
 </ul>
 {% endwith %}

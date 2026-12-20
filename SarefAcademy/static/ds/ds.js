@@ -4,6 +4,8 @@
 
    - [data-toggle-password="#id"] : bouton qui affiche / masque un mot de passe.
      Met à jour aria-pressed, aria-label et l'icône Bootstrap Icons.
+   - Touche « / » : place le curseur dans la recherche de la barre du haut
+     (#recherche-globale), sauf pendant une saisie.
    ============================================================================= */
 (() => {
   "use strict";
@@ -29,7 +31,22 @@
     });
   }
 
-  const start = () => initPasswordToggles(document);
+  function initSearchShortcut() {
+    const champ = document.getElementById("recherche-globale");
+    if (!champ) return;
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return;
+      const cible = event.target;
+      if (cible.closest("input, textarea, select, [contenteditable='true']")) return;
+      event.preventDefault();
+      champ.focus();
+    });
+  }
+
+  const start = () => {
+    initPasswordToggles(document);
+    initSearchShortcut();
+  };
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", start, { once: true });
   } else {

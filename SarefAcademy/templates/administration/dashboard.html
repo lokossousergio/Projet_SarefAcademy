@@ -3,13 +3,21 @@
   Vue : views.admin_dashboard · URL : /administration/ (name="admin_dashboard") · @admin_requis
   Contexte :
     vague_courante          la vague en cours (ou None)
-    nb_candidatures         candidatures de la vague en cours
+    libelle_perimetre       nom de la vague, ou « Toutes les vagues »
+    nb_candidatures         candidatures du périmètre
     nb_candidatures_attente candidatures encore à traiter (toutes vagues en suivi)
-    nb_etudiants            étudiants différents ayant postulé dans la vague
+    nb_etudiants            étudiants différents ayant postulé dans le périmètre
+    nb_etudiants_actifs     étudiants actifs sur 7 jours (compte créé ou chapitre terminé)
+    nb_chapitres_termines, nb_chapitres_ce_mois : chapitres terminés (total, ce mois)
+    nb_inscriptions_a_encaisser, reste_a_encaisser : inscriptions non soldées et reste dû
+    encaisse                montants encaissés (vague en cours, ou toutes les vagues)
     candidatures_recentes   les 5 dernières candidatures
+    completion_formations   [{formation, nb, progression_moyenne, termines, part_termines}]
     nb_formations, nb_formations_actives, nb_formateurs_actifs : compteurs
-    graph_mois, graph_statuts, graph_formations : points des graphiques
+    graph_duo, graph_statuts, graph_formations : points des graphiques
                             (partials/app/graphique.html, SarefAcademy/graphiques.py)
+    spark_candidatures, spark_etudiants_actifs, spark_chapitres, spark_encaissement :
+                            séries des sparklines
   POST : aucun. GET : aucun.
 {% endcomment %}
 {% block title %}Tableau de bord{% endblock %}
@@ -19,140 +27,241 @@
 
 {% block page_overline %}<p class="sa-overline">Pilotage SAREF Academy</p>{% endblock %}
 {% block page_title %}Tableau de bord{% endblock %}
-{% block page_lead %}<p>Vue d’ensemble des candidatures, des étudiants, des formations et des formateurs.</p>{% endblock %}
+{% block page_actions %}
+<a class="sa-btn sa-btn--secondary" href="{% url 'admin_vagues' %}"><i class="bi bi-calendar3" aria-hidden="true"></i>{% if vague_courante %}{{ vague_courante.nom }}{% else %}Toutes les vagues{% endif %}</a>
+<a class="sa-btn sa-btn--secondary" href="{% url 'admin_candidatures' %}"><i class="bi bi-sliders" aria-hidden="true"></i>Candidatures</a>
+{% endblock %}
 
 {% block content %}
-<div class="sa-stack">
-  {# Indicateurs #}
-  <div class="row g-3">
-    <div class="col-sm-6 col-xl-3">
-      <div class="sa-stat h-100">
+<div class="sa-dash">
+  {# 1. Quatre chiffres clés : icône, libellé, valeur, courbe, précision #}
+  <div class="sa-dash__kpis">
+    <div class="sa-stat sa-stat--kpi">
+      <div class="sa-stat__head">
+        <span class="sa-stat__icon" aria-hidden="true"><i class="bi bi-people"></i></span>
+        <span class="sa-stat__label">Étudiants actifs</span>
+      </div>
+      <div class="sa-stat__body">
+        <span class="sa-stat__value">{{ nb_etudiants_actifs }}</span>
+        <svg class="sa-spark sa-spark--attention" data-spark="{{ spark_etudiants_actifs }}" aria-hidden="true" focusable="false"></svg>
+      </div>
+      <span class="sa-stat__meta">7 derniers jours · compte créé ou chapitre terminé</span>
+    </div>
+    <div class="sa-stat sa-stat--kpi">
+      <div class="sa-stat__head">
+        <span class="sa-stat__icon" aria-hidden="true"><i class="bi bi-person-plus"></i></span>
         <span class="sa-stat__label">Candidatures</span>
+      </div>
+      <div class="sa-stat__body">
         <span class="sa-stat__value">{{ nb_candidatures }}</span>
-        <span class="sa-stat__meta">En attente : {{ nb_candidatures_attente }}</span>
+        <svg class="sa-spark" data-spark="{{ spark_candidatures }}" aria-hidden="true" focusable="false"></svg>
       </div>
+      <span class="sa-stat__meta">{% if nb_candidatures_attente %}<span class="sa-trend sa-trend--down">{{ nb_candidatures_attente }} en attente</span>{% else %}<span class="sa-trend">Aucune en attente</span>{% endif %} {{ libelle_perimetre }}</span>
     </div>
-    <div class="col-sm-6 col-xl-3">
-      <div class="sa-stat h-100">
-        <span class="sa-stat__label">Étudiants</span>
-        <span class="sa-stat__value">{{ nb_etudiants }}</span>
-        <span class="sa-stat__meta">Profils enregistrés</span>
+    <div class="sa-stat sa-stat--kpi">
+      <div class="sa-stat__head">
+        <span class="sa-stat__icon" aria-hidden="true"><i class="bi bi-check2-circle"></i></span>
+        <span class="sa-stat__label">Chapitres terminés</span>
       </div>
+      <div class="sa-stat__body">
+        <span class="sa-stat__value">{{ nb_chapitres_termines }}</span>
+        <svg class="sa-spark" data-spark="{{ spark_chapitres }}" aria-hidden="true" focusable="false"></svg>
+      </div>
+      <span class="sa-stat__meta"><span class="sa-trend sa-trend--up"><i class="bi bi-arrow-up-right" aria-hidden="true"></i>{{ nb_chapitres_ce_mois }}</span> ce mois-ci</span>
     </div>
-    <div class="col-sm-6 col-xl-3">
-      <div class="sa-stat h-100">
-        <span class="sa-stat__label">Formations actives</span>
-        <span class="sa-stat__value">{{ nb_formations_actives }}</span>
-        <span class="sa-stat__meta">Sur {{ nb_formations }} formation{{ nb_formations|pluralize }}</span>
+    <div class="sa-stat sa-stat--kpi">
+      <div class="sa-stat__head">
+        <span class="sa-stat__icon" aria-hidden="true"><i class="bi bi-cash-stack"></i></span>
+        <span class="sa-stat__label">Encaissé</span>
       </div>
-    </div>
-    <div class="col-sm-6 col-xl-3">
-      <div class="sa-stat h-100">
-        <span class="sa-stat__label">Formateurs actifs</span>
-        <span class="sa-stat__value">{{ nb_formateurs_actifs }}</span>
-        <span class="sa-stat__meta">Comptes actifs</span>
+      <div class="sa-stat__body">
+        <span class="sa-stat__value">{{ encaisse|floatformat:"0g" }}<span class="sa-stat__unit"> FCFA</span></span>
+        <svg class="sa-spark" data-spark="{{ spark_encaissement }}" aria-hidden="true" focusable="false"></svg>
       </div>
+      <span class="sa-stat__meta">Reste à encaisser : {{ reste_a_encaisser|floatformat:"0g" }} FCFA</span>
     </div>
   </div>
 
-  {# Graphiques : évolution, répartition par statut et par formation #}
-  <div class="row g-3">
-    <div class="col-xl-7">
-      {% include "partials/app/graphique.html" with titre="Candidatures déposées par mois" sous_titre="Toutes les vagues · 6 derniers mois" type="colonnes" points=graph_mois %}
-    </div>
-    <div class="col-xl-5 sa-stack">
-      {% if vague_courante %}
-      {% include "partials/app/graphique.html" with titre="Statut des candidatures" sous_titre=vague_courante.nom type="segments" points=graph_statuts %}
-      {% include "partials/app/graphique.html" with titre="Candidatures par formation" sous_titre=vague_courante.nom type="barres" points=graph_formations %}
-      {% else %}
-      {% include "partials/app/graphique.html" with titre="Statut des candidatures" sous_titre="Toutes les vagues" type="segments" points=graph_statuts %}
-      {% include "partials/app/graphique.html" with titre="Candidatures par formation" sous_titre="Toutes les vagues" type="barres" points=graph_formations %}
-      {% endif %}
-    </div>
-  </div>
+  {# 2. Analyse : graphique phare + panneau « À traiter » #}
+  <div class="sa-dash__main">
+    {% include "partials/app/graphique.html" with titre="Candidatures et chapitres terminés" sous_titre="Toutes les vagues · 6 derniers mois" type="colonnes" points=graph_duo deux_series=True serie1="Candidatures" serie2="Chapitres terminés" vide="Aucune candidature ni chapitre terminé sur les 6 derniers mois." %}
 
-  <div class="row g-3">
-    {# Candidatures récentes #}
-    <section class="col-xl-8 sa-stack-sm" aria-labelledby="titre-recentes">
+    <section class="sa-card sa-panel" aria-labelledby="titre-a-traiter">
       <div class="sa-card__head">
-        <h2 class="sa-card__title" id="titre-recentes">Candidatures récentes</h2>
-        <a class="sa-btn sa-btn--ghost" href="{% url 'admin_candidatures' %}">Tout voir <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
-      </div>
-      {% if candidatures_recentes %}
-      <div class="sa-table-wrap">
-        <table class="sa-table">
-          <thead>
-            <tr>
-              <th scope="col">Candidat</th>
-              <th scope="col">Formation</th>
-              <th scope="col">Statut</th>
-              <th scope="col" class="sa-num"><span class="sa-visually-hidden">Action</span></th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for candidat in candidatures_recentes %}
-            <tr>
-              <td>
-                <div class="sa-list__body">
-                  <span class="sa-list__title">{{ candidat.etudiant.prenom }} {{ candidat.etudiant.nom }}</span>
-                  <span class="sa-list__meta">{{ candidat.etudiant.email }}</span>
-                </div>
-              </td>
-              <td>{{ candidat.formation.nom }}</td>
-              <td>
-                {% if candidat.statut == 'en_attente' %}
-                <span class="sa-badge sa-badge--warning">{{ candidat.get_statut_display }}</span>
-                {% elif candidat.statut == 'accepte' %}
-                <span class="sa-badge sa-badge--success">{{ candidat.get_statut_display }}</span>
-                {% elif candidat.statut == 'refuse' %}
-                <span class="sa-badge sa-badge--danger">{{ candidat.get_statut_display }}</span>
-                {% else %}
-                <span class="sa-badge">{{ candidat.get_statut_display }}</span>
-                {% endif %}
-              </td>
-              <td class="sa-num">
-                <a class="sa-btn sa-btn--secondary sa-btn--sm" href="{% url 'admin_candidature_detail' candidat.pk %}">Ouvrir<span class="sa-visually-hidden"> la candidature de {{ candidat.etudiant.prenom }} {{ candidat.etudiant.nom }}</span></a>
-              </td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-      {% else %}
-      <div class="sa-card">
-        <div class="sa-empty">
-          <span class="sa-empty__icon sa-empty__icon--neutral" aria-hidden="true"><i class="bi bi-clipboard"></i></span>
-          <p class="sa-empty__text">Aucune candidature pour le moment.</p>
+        <div>
+          <h2 class="sa-card__title" id="titre-a-traiter">À traiter
+            {% if nb_candidatures_attente or nb_inscriptions_a_encaisser or not vague_courante %}<span class="sa-badge sa-badge--warning">Action requise</span>{% endif %}
+          </h2>
+          <p class="sa-caption">{% now "l j F Y" %}</p>
         </div>
+      </div>
+      <ul class="sa-tasks">
+        {% if nb_candidatures_attente %}
+        <li>
+          <a class="sa-task sa-task--highlight" href="{% url 'admin_candidatures' %}?statut=en_attente">
+            <span class="sa-task__kicker">À accepter ou refuser</span>
+            <span class="sa-task__title">Candidatures en attente</span>
+            <span class="sa-task__meta"><i class="bi bi-clipboard-check" aria-hidden="true"></i>{{ nb_candidatures_attente }} candidature{{ nb_candidatures_attente|pluralize }}</span>
+            <span class="sa-btn sa-btn--sm sa-task__cta">Traiter<i class="bi bi-chevron-right" aria-hidden="true"></i></span>
+          </a>
+        </li>
+        {% endif %}
+        {% if nb_inscriptions_a_encaisser %}
+        <li>
+          <a class="sa-task" href="{% url 'admin_finance' %}">
+            <span class="sa-task__time">{{ nb_inscriptions_a_encaisser }}<small>dossier{{ nb_inscriptions_a_encaisser|pluralize }}</small></span>
+            <span class="sa-task__title">Paiements à encaisser</span>
+            <span class="sa-task__meta"><i class="bi bi-cash-coin" aria-hidden="true"></i>{{ nb_inscriptions_a_encaisser }} inscription{{ nb_inscriptions_a_encaisser|pluralize }} · reste {{ reste_a_encaisser|floatformat:"0g" }} FCFA</span>
+          </a>
+        </li>
+        {% endif %}
+        {% if not vague_courante %}
+        <li>
+          <a class="sa-task" href="{% url 'admin_configuration_vague' %}">
+            <span class="sa-task__time"><i class="bi bi-calendar-plus" aria-hidden="true"></i><small>vague</small></span>
+            <span class="sa-task__title">Configurer une vague active</span>
+            <span class="sa-task__meta"><i class="bi bi-calendar-plus" aria-hidden="true"></i>Aucune vague n’est en cours</span>
+          </a>
+        </li>
+        {% endif %}
+      </ul>
+      {% if not nb_candidatures_attente and not nb_inscriptions_a_encaisser and vague_courante %}
+      <div class="sa-empty">
+        <span class="sa-empty__icon sa-empty__icon--neutral" aria-hidden="true"><i class="bi bi-check2-circle"></i></span>
+        <p class="sa-empty__text">Rien à traiter : aucune candidature en attente, aucun paiement en souffrance.</p>
       </div>
       {% endif %}
     </section>
+  </div>
 
-    <aside class="col-xl-4 sa-stack" aria-label="Vague courante et accès rapides">
-      {# Vague courante #}
-      <div class="sa-stat">
-        <span class="sa-stat__label">Vague courante</span>
-        {% if vague_courante %}
-        <span class="sa-stat__value">{{ vague_courante.nom }}</span>
-        <span class="sa-stat__meta">{% if vague_courante.annee_academique %}{{ vague_courante.annee_academique }} · {% endif %}{{ vague_courante.date_debut|date:"d/m/Y" }} – {{ vague_courante.date_fin|date:"d/m/Y" }}</span>
-        {% else %}
-        <span class="sa-stat__value">Aucune</span>
-        <a class="sa-btn sa-btn--secondary sa-btn--sm" href="{% url 'admin_configuration_vague' %}"><i class="bi bi-plus-lg" aria-hidden="true"></i>Créer une vague active</a>
-        {% endif %}
+  {# 3. Liste : candidatures récentes, dans une carte avec onglets #}
+  <section class="sa-card" aria-labelledby="titre-recentes">
+    <div class="sa-card__head">
+      <div>
+        <h2 class="sa-card__title" id="titre-recentes">Candidatures récentes
+          {% if nb_candidatures_attente %}<span class="sa-badge sa-badge--warning">{{ nb_candidatures_attente }} en attente</span>{% endif %}
+        </h2>
+        <p class="sa-caption">Les 5 dernières déposées, la plus récente d’abord</p>
       </div>
+      <a class="sa-btn sa-btn--secondary sa-btn--sm" href="{% url 'admin_candidatures' %}">Tout voir<i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+    </div>
+    <nav class="sa-tabs" aria-label="Filtrer les candidatures">
+      <a class="sa-tabs__item" aria-current="page" href="{% url 'admin_candidatures' %}">Toutes <span class="sa-tabs__count">{{ nb_candidatures }}</span></a>
+      <a class="sa-tabs__item" href="{% url 'admin_candidatures' %}?statut=en_attente">En attente <span class="sa-tabs__count">{{ nb_candidatures_attente }}</span></a>
+      <a class="sa-tabs__item" href="{% url 'admin_candidatures' %}?statut=accepte">Acceptées</a>
+      <a class="sa-tabs__item" href="{% url 'admin_candidatures' %}?statut=refuse">Refusées</a>
+    </nav>
+    {% if candidatures_recentes %}
+    <div class="sa-table-wrap sa-table-wrap--flush" tabindex="0" role="region" aria-label="Tableau : Candidatures récentes">
+      <table class="sa-table">
+        <thead>
+          <tr>
+            <th scope="col">Candidat</th>
+            <th scope="col">Formation</th>
+            <th scope="col">Déposée le</th>
+            <th scope="col">Statut</th>
+            <th scope="col" class="sa-num"><span class="sa-visually-hidden">Action</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for candidat in candidatures_recentes %}
+          <tr>
+            <td>
+              <div class="sa-person">
+                <span class="sa-avatar sa-avatar--sm" aria-hidden="true">{{ candidat.etudiant.prenom|first|upper }}{{ candidat.etudiant.nom|first|upper }}</span>
+                <span class="sa-person__text">
+                  <span class="sa-person__name">{{ candidat.etudiant.prenom }} {{ candidat.etudiant.nom }}</span>
+                  <span class="sa-person__sub">{{ candidat.etudiant.email }}</span>
+                </span>
+              </div>
+            </td>
+            <td>
+              <div class="sa-item">
+                <span class="sa-item__icon" aria-hidden="true"><i class="bi bi-file-earmark-text"></i></span>
+                <span class="sa-person__text">
+                  <span class="sa-person__name">{{ candidat.formation.nom }}</span>
+                  <span class="sa-person__sub"><i class="bi bi-calendar3" aria-hidden="true"></i> {{ candidat.configVague.nom }}</span>
+                </span>
+              </div>
+            </td>
+            <td>
+              <span class="sa-person__text">
+                <span class="sa-person__name">{{ candidat.date_candidature|date:"j M" }}</span>
+                <span class="sa-person__sub">{{ candidat.date_candidature|date:"H:i" }}</span>
+              </span>
+            </td>
+            <td>
+              {% if candidat.statut == 'en_attente' %}
+              <span class="sa-badge sa-badge--warning"><i class="bi bi-clock" aria-hidden="true"></i>{{ candidat.get_statut_display }}</span>
+              {% elif candidat.statut == 'accepte' %}
+              <span class="sa-badge sa-badge--success">{{ candidat.get_statut_display }}</span>
+              {% elif candidat.statut == 'refuse' %}
+              <span class="sa-badge sa-badge--danger">{{ candidat.get_statut_display }}</span>
+              {% else %}
+              <span class="sa-badge">{{ candidat.get_statut_display }}</span>
+              {% endif %}
+            </td>
+            <td class="sa-num">
+              <a class="sa-btn sa-btn--sm" href="{% url 'admin_candidature_detail' candidat.pk %}"><i class="bi bi-pencil-square" aria-hidden="true"></i>{% if candidat.statut == 'en_attente' %}Traiter{% else %}Ouvrir{% endif %}<span class="sa-visually-hidden"> la candidature de {{ candidat.etudiant.prenom }} {{ candidat.etudiant.nom }}</span></a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if nb_candidatures > 5 %}
+    <p class="sa-table-foot"><i class="bi bi-inbox" aria-hidden="true"></i> {{ nb_candidatures|add:"-5" }} autre{{ nb_candidatures|add:"-5"|pluralize }} candidature{{ nb_candidatures|add:"-5"|pluralize }} sur le périmètre · <a class="sa-link" href="{% url 'admin_candidatures' %}">voir la liste complète</a></p>
+    {% endif %}
+    {% else %}
+    <div class="sa-empty">
+      <span class="sa-empty__icon sa-empty__icon--neutral" aria-hidden="true"><i class="bi bi-clipboard"></i></span>
+      <p class="sa-empty__text">Aucune candidature pour le moment.</p>
+    </div>
+    {% endif %}
+  </section>
 
-      {# Accès rapides #}
-      <section class="sa-card" aria-labelledby="titre-acces">
-        <h2 class="sa-card__title" id="titre-acces">Accès rapides</h2>
-        <ul class="sa-list sa-list--links">
-          <li class="sa-list__item"><a class="sa-list__link" href="{% url 'admin_candidatures' %}"><i class="bi bi-clipboard-check" aria-hidden="true"></i>Candidatures<i class="bi bi-arrow-right" aria-hidden="true"></i></a></li>
-          <li class="sa-list__item"><a class="sa-list__link" href="{% url 'admin_formations' %}"><i class="bi bi-mortarboard" aria-hidden="true"></i>Formations et chapitres<i class="bi bi-arrow-right" aria-hidden="true"></i></a></li>
-          <li class="sa-list__item"><a class="sa-list__link" href="{% url 'admin_formateurs' %}"><i class="bi bi-person-video3" aria-hidden="true"></i>Comptes formateurs<i class="bi bi-arrow-right" aria-hidden="true"></i></a></li>
-          <li class="sa-list__item"><a class="sa-list__link" href="{% url 'admin_vagues' %}"><i class="bi bi-calendar-range" aria-hidden="true"></i>Vagues et années<i class="bi bi-arrow-right" aria-hidden="true"></i></a></li>
-          <li class="sa-list__item"><a class="sa-list__link" href="{% url 'admin_finance' %}"><i class="bi bi-cash-coin" aria-hidden="true"></i>Paiements<i class="bi bi-arrow-right" aria-hidden="true"></i></a></li>
-        </ul>
-      </section>
-    </aside>
+  {# 4. Complétion par formation : deux colonnes, jauge à seuils, pourcentage #}
+  <section class="sa-card" aria-labelledby="titre-completion">
+    <div class="sa-card__head">
+      <div>
+        <h2 class="sa-card__title" id="titre-completion">Complétion par formation</h2>
+        <p class="sa-caption">Progression moyenne des inscrits · {{ libelle_perimetre }} · {{ nb_formations_actives }} formation{{ nb_formations_actives|pluralize }} active{{ nb_formations_actives|pluralize }} sur {{ nb_formations }}, {{ nb_formateurs_actifs }} formateur{{ nb_formateurs_actifs|pluralize }} actif{{ nb_formateurs_actifs|pluralize }}</p>
+      </div>
+      <a class="sa-btn sa-btn--secondary sa-btn--sm" href="{% url 'admin_formations' %}">Formations<i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+    </div>
+    {% if completion_formations %}
+    <ul class="sa-rows sa-rows--2">
+      {% for ligne in completion_formations %}
+      <li class="sa-row">
+        <span class="sa-item__icon" aria-hidden="true"><i class="bi bi-mortarboard"></i></span>
+        <span class="sa-person__text">
+          <a class="sa-person__name sa-row__link" href="{% url 'admin_formation_detail' ligne.formation.pk %}">{{ ligne.formation.nom }}</a>
+          <span class="sa-person__sub">{{ ligne.nb }} inscrit{{ ligne.nb|pluralize }} · {{ ligne.termines }} terminé{{ ligne.termines|pluralize }}</span>
+        </span>
+        <div class="sa-meter">
+          <div class="sa-progress{% if ligne.progression_moyenne < 40 %} sa-progress--attention{% elif ligne.progression_moyenne < 60 %} sa-progress--mid{% endif %}" role="progressbar" aria-label="Progression moyenne dans {{ ligne.formation.nom }}" aria-valuenow="{{ ligne.progression_moyenne }}" aria-valuemin="0" aria-valuemax="100" style="--value: {{ ligne.progression_moyenne }}%"></div>
+          <b>{{ ligne.progression_moyenne }} %</b>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="sa-empty">
+      <span class="sa-empty__icon sa-empty__icon--neutral" aria-hidden="true"><i class="bi bi-mortarboard"></i></span>
+      <p class="sa-empty__text">Aucune inscription acceptée pour le moment.</p>
+    </div>
+    {% endif %}
+  </section>
+
+  {# 5. Répartitions : statut des candidatures (barre segmentée) et candidatures par formation #}
+  <div class="sa-dash__pair">
+    {% if vague_courante %}
+    {% include "partials/app/graphique.html" with titre="Statut des candidatures" sous_titre=vague_courante.nom type="segments" points=graph_statuts vide="Aucune candidature dans cette vague." %}
+    {% include "partials/app/graphique.html" with titre="Candidatures par formation" sous_titre=vague_courante.nom type="barres" points=graph_formations vide="Aucune candidature dans cette vague." %}
+    {% else %}
+    {% include "partials/app/graphique.html" with titre="Statut des candidatures" sous_titre="Toutes les vagues" type="segments" points=graph_statuts %}
+    {% include "partials/app/graphique.html" with titre="Candidatures par formation" sous_titre="Toutes les vagues" type="barres" points=graph_formations %}
+    {% endif %}
   </div>
 </div>
 {% endblock %}

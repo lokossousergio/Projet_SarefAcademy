@@ -91,7 +91,7 @@
           </div>
         </div>
       </div>
-      <code class="ds-code">{% verbatim %}{% extends "layouts/app_etudiant.html" %}{% endverbatim %}   ← ajoute &lt;body class="sa-app"&gt;, menu et barre du haut</code>
+      <code class="ds-code" tabindex="0" role="region" aria-label="Exemple de code : héritage du layout">{% verbatim %}{% extends "layouts/app_etudiant.html" %}{% endverbatim %}   ← ajoute &lt;body class="sa-app"&gt;, menu et barre du haut</code>
       <p><a class="sa-link" href="{% url 'design_system_app' %}">Voir le layout des espaces connectés →</a></p>
     </section>
 
@@ -193,7 +193,7 @@
         <button class="sa-btn" type="button" disabled>Désactivé</button>
         <button class="sa-btn" type="button" aria-busy="true">Envoi en cours</button>
       </div>
-      <code class="ds-code">&lt;button class="sa-btn" type="submit"&gt;Candidater&lt;/button&gt;
+      <code class="ds-code" tabindex="0" role="region" aria-label="Exemple de code : boutons">&lt;button class="sa-btn" type="submit"&gt;Candidater&lt;/button&gt;
 &lt;a class="sa-btn sa-btn--secondary" href="..."&gt;Voir le programme&lt;/a&gt;
 &lt;button class="sa-btn" aria-busy="true"&gt;Envoi en cours&lt;/button&gt;   ← état de chargement</code>
     </section>
@@ -247,7 +247,7 @@
         <label class="sa-choice"><input type="radio" name="ds-choix" /><span class="sa-choice__body"><span class="sa-choice__title">Design graphique</span><span class="sa-choice__meta">12 mois</span></span></label>
         <label class="sa-choice is-disabled"><input type="radio" name="ds-choix" disabled /><span class="sa-choice__body"><span class="sa-choice__title">Montage vidéo</span><span class="sa-choice__meta">Déjà postulé</span></span></label>
       </fieldset>
-      <code class="ds-code">&lt;div class="sa-field"&gt;
+      <code class="ds-code" tabindex="0" role="region" aria-label="Exemple de code : champs">&lt;div class="sa-field"&gt;
   &lt;label class="sa-label" for="email"&gt;Adresse e-mail&lt;/label&gt;
   &lt;input class="sa-input" id="email" name="email" type="email" required&gt;
   &lt;p class="sa-error" id="email-error" hidden&gt;&lt;/p&gt;   ← rempli par form_validation.js
@@ -275,6 +275,7 @@
       <p class="sa-lead">Message persistant dans la page. Pour un retour ponctuel après une action, la modale de messages (partials/feedback_modal.html) reste la règle.</p>
       <div class="ds-demo ds-demo--column">
         <div class="sa-alert" role="status"><i class="bi bi-info-circle" aria-hidden="true"></i><div><p class="sa-alert__title">Un module n'est visible qu'une fois activé</p><p>Vous pouvez préparer les chapitres avant de les publier.</p></div></div>
+        <div class="sa-alert sa-alert--info" role="status"><i class="bi bi-info-circle" aria-hidden="true"></i><div><p class="sa-alert__title">Information</p><p>Variante explicite, même rendu que l’alerte par défaut.</p></div></div>
         <div class="sa-alert sa-alert--success" role="status"><i class="bi bi-check-circle" aria-hidden="true"></i><div><p class="sa-alert__title">Candidature envoyée</p><p>Vous recevrez une réponse par e-mail.</p></div></div>
         <div class="sa-alert sa-alert--warning" role="status"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i><div><p class="sa-alert__title">Aucune vague active</p><p>Les candidatures sont fermées tant qu'aucune vague n'est configurée.</p><div class="sa-alert__actions"><a class="sa-btn sa-btn--sm" href="#">Configurer une vague</a></div></div></div>
         <div class="sa-alert sa-alert--danger" role="alert"><i class="bi bi-x-circle" aria-hidden="true"></i><div><p class="sa-alert__title">Paiement refusé</p><p>Le justificatif est illisible. Envoyez-en un nouveau.</p></div></div>
@@ -368,6 +369,27 @@
         <div class="sa-stat"><span class="sa-stat__label">Candidatures</span><span class="sa-stat__value">24</span><span class="sa-stat__meta">dont 6 en attente</span></div>
         <div class="sa-stat"><span class="sa-stat__label">Déjà payé</span><span class="sa-stat__value">450 000 <span class="sa-stat__unit">FCFA</span></span><span class="sa-stat__meta">sur 750 000 FCFA</span></div>
         <div class="sa-stat"><span class="sa-stat__label">Chapitres terminés</span><span class="sa-stat__value">12<span class="sa-stat__unit"> / 20</span></span><span class="sa-stat__trend--up sa-small">+3 cette semaine</span></div>
+        <div class="sa-stat sa-stat--kpi">
+          <div class="sa-stat__head">
+            <span class="sa-stat__icon" aria-hidden="true"><i class="bi bi-activity"></i></span>
+            <span class="sa-stat__label">Étudiants actifs</span>
+          </div>
+          <div class="sa-stat__body">
+            <span class="sa-stat__value">18</span>
+            <svg class="sa-spark" data-spark="2,4,3,6,5,8,7" aria-hidden="true" focusable="false"></svg>
+          </div>
+          <span class="sa-stat__meta">7 derniers jours · compte créé ou chapitre terminé</span>
+        </div>
+        <div class="sa-stat sa-stat--kpi">
+          <div class="sa-stat__head">
+            <span class="sa-stat__icon sa-stat__icon--warning" aria-hidden="true"><i class="bi bi-exclamation-circle"></i></span>
+            <span class="sa-stat__label">À relancer</span>
+          </div>
+          <div class="sa-stat__body">
+            <span class="sa-stat__value">4</span>
+          </div>
+          <span class="sa-stat__meta">Inscriptions sans paiement</span>
+        </div>
       </div>
       <div class="ds-demo ds-demo--column" style="margin-top: var(--sa-space-3)">
         <div>
@@ -402,7 +424,7 @@
     <!-- TABLEAU ============================================================= -->
     <section class="ds-section" id="tableau">
       <h2>Tableau</h2>
-      <div class="sa-table-wrap">
+      <div class="sa-table-wrap" tabindex="0" role="region" aria-label="Tableau : Exemple de tableau">
         <table class="sa-table">
           <thead><tr><th scope="col">Candidat</th><th scope="col">Formation</th><th scope="col">Statut</th><th scope="col" class="sa-num">Montant</th></tr></thead>
           <tbody>
@@ -418,7 +440,10 @@
       <h2>Graphiques</h2>
       <p class="sa-text-secondary">Partial <code>partials/app/graphique.html</code>, dessiné par <code>static/ds/charts.js</code> à partir de son tableau (vue accessible, refermée sous le graphique). Une série = bleu SAREF ; répartitions = couleurs d’état réservées, toujours avec une légende chiffrée. Survol et focus clavier affichent la valeur. Données d’exemple.</p>
       <div class="row g-3">
-        <div class="col-lg-7">{% include "partials/app/graphique.html" with titre="Colonnes : évolution dans le temps" sous_titre="Exemple · 6 mois" type="colonnes" points=graphiques.colonnes %}</div>
+        <div class="col-lg-7 sa-stack">
+          {% include "partials/app/graphique.html" with titre="Colonnes : évolution dans le temps" sous_titre="Exemple · 6 mois" type="colonnes" points=graphiques.colonnes %}
+          {% include "partials/app/graphique.html" with titre="Deux séries sur le même axe" sous_titre="Exemple · 6 mois" type="colonnes" points=graphiques.deux_series deux_series=True serie1="Candidatures" serie2="Chapitres terminés" %}
+        </div>
         <div class="col-lg-5 sa-stack">
           {% include "partials/app/graphique.html" with titre="Segments : répartition d’un tout" sous_titre="Exemple" type="segments" points=graphiques.segments %}
           {% include "partials/app/graphique.html" with titre="Barres : comparaison classée" sous_titre="Exemple" type="barres" points=graphiques.barres %}

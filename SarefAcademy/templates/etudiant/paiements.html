@@ -23,20 +23,23 @@
 {% block content %}
 <div class="sa-stack">
   <div class="sa-grid">
-    <div class="sa-stat"><span class="sa-stat__label">Total à régler</span><span class="sa-stat__value">{{ montant_du }} <span class="sa-stat__unit">FCFA</span></span><span class="sa-stat__meta">formations acceptées</span></div>
-    <div class="sa-stat"><span class="sa-stat__label">Déjà payé</span><span class="sa-stat__value">{{ total_paye }} <span class="sa-stat__unit">FCFA</span></span><span class="sa-stat__meta">paiements validés</span></div>
-    <div class="sa-stat"><span class="sa-stat__label">Reste à payer</span><span class="sa-stat__value">{{ reste_a_payer }} <span class="sa-stat__unit">FCFA</span></span><span class="sa-stat__meta">solde estimé des formations acceptées</span></div>
+    <div class="sa-stat sa-stat--kpi"><div class="sa-stat__head"><span class="sa-stat__icon" aria-hidden="true"><i class="bi bi-wallet2"></i></span><span class="sa-stat__label">Total à régler</span></div><span class="sa-stat__value">{{ montant_du }} <span class="sa-stat__unit">FCFA</span></span><span class="sa-stat__meta">formations acceptées</span></div>
+    <div class="sa-stat sa-stat--kpi"><div class="sa-stat__head"><span class="sa-stat__icon" aria-hidden="true"><i class="bi bi-cash-stack"></i></span><span class="sa-stat__label">Déjà payé</span></div><span class="sa-stat__value">{{ total_paye }} <span class="sa-stat__unit">FCFA</span></span><span class="sa-stat__meta">paiements validés</span></div>
+    <div class="sa-stat sa-stat--kpi"><div class="sa-stat__head"><span class="sa-stat__icon" aria-hidden="true"><i class="bi bi-hourglass-split"></i></span><span class="sa-stat__label">Reste à payer</span></div><span class="sa-stat__value">{{ reste_a_payer }} <span class="sa-stat__unit">FCFA</span></span><span class="sa-stat__meta">solde estimé des formations acceptées</span></div>
   </div>
 
   <div class="row g-3">
     {# Historique ----------------------------------------------------------- #}
-    <section class="col-xl-8 sa-stack-sm" aria-labelledby="titre-historique">
-      <div>
-        <h2 class="sa-card__title" id="titre-historique">Historique des paiements</h2>
-        <p class="sa-caption">Les données sont mises à jour après validation administrative.</p>
+    <div class="col-xl-8">
+    <section class="sa-card h-100" aria-labelledby="titre-historique">
+      <div class="sa-card__head">
+        <div>
+          <h2 class="sa-card__title" id="titre-historique">Historique des paiements</h2>
+          <p class="sa-caption">Les données sont mises à jour après validation administrative.</p>
+        </div>
       </div>
       {% if paiements %}
-      <div class="sa-table-wrap">
+      <div class="sa-table-wrap sa-table-wrap--flush" tabindex="0" role="region" aria-label="Tableau : Historique des paiements">
         <table class="sa-table">
           <thead>
             <tr>
@@ -75,6 +78,7 @@
       </div>
       {% endif %}
     </section>
+    </div>
 
     <aside class="col-xl-4 sa-stack" aria-label="Paiements par formation">
       <section class="sa-card" aria-labelledby="titre-inscriptions">

@@ -46,29 +46,29 @@
   {# Indicateurs clés #}
   <div class="row g-3">
     <div class="col-6 col-xl-3">
-      <div class="sa-stat h-100">
-        <span class="sa-stat__label">Total payé</span>
+      <div class="sa-stat sa-stat--kpi h-100">
+        <div class="sa-stat__head"><span class="sa-stat__icon" aria-hidden="true"><i class="bi bi-cash-stack"></i></span><span class="sa-stat__label">Total payé</span></div>
         <span class="sa-stat__value">{{ finances.total_paye|floatformat:"0g" }}</span>
         <span class="sa-stat__meta">FCFA sur {{ finances.prix|floatformat:"0g" }}</span>
       </div>
     </div>
     <div class="col-6 col-xl-3">
-      <div class="sa-stat h-100">
-        <span class="sa-stat__label">Reste à payer</span>
+      <div class="sa-stat sa-stat--kpi h-100">
+        <div class="sa-stat__head"><span class="sa-stat__icon" aria-hidden="true"><i class="bi bi-hourglass-split"></i></span><span class="sa-stat__label">Reste à payer</span></div>
         <span class="sa-stat__value">{{ finances.reste|floatformat:"0g" }}</span>
         <span class="sa-stat__meta">{% if finances.solde %}Formation soldée{% else %}FCFA restants{% endif %}</span>
       </div>
     </div>
     <div class="col-6 col-xl-3">
-      <div class="sa-stat h-100">
-        <span class="sa-stat__label">Progression</span>
+      <div class="sa-stat sa-stat--kpi h-100">
+        <div class="sa-stat__head"><span class="sa-stat__icon" aria-hidden="true"><i class="bi bi-graph-up-arrow"></i></span><span class="sa-stat__label">Progression</span></div>
         <span class="sa-stat__value">{{ candidat.progression }}<span class="sa-stat__unit"> %</span></span>
-        <span class="sa-stat__meta">{{ candidat.modules_termines }} / {{ candidat.modules_total }} module{{ candidat.modules_total|pluralize }}</span>
+        <span class="sa-stat__meta">{{ candidat.modules_termines }} / {{ candidat.modules_total }} module{{ candidat.modules_total|pluralize }} · {{ candidat.nb_chapitres_restants }} chapitre{{ candidat.nb_chapitres_restants|pluralize }} à faire</span>
       </div>
     </div>
     <div class="col-6 col-xl-3">
-      <div class="sa-stat h-100">
-        <span class="sa-stat__label">Résultat</span>
+      <div class="sa-stat sa-stat--kpi h-100">
+        <div class="sa-stat__head"><span class="sa-stat__icon" aria-hidden="true"><i class="bi bi-award"></i></span><span class="sa-stat__label">Résultat</span></div>
         <span>
           {% if resultat %}
             <span class="sa-badge{% if resultat.decision == 'admis' %} sa-badge--success{% elif resultat.decision == 'non_admis' %} sa-badge--danger{% endif %}">{{ resultat.get_decision_display }}</span>
@@ -85,6 +85,38 @@
 
   <div class="row g-3">
     <div class="col-xl-8 sa-stack">
+      {# Reprise du parcours #}
+      <section class="sa-card" aria-labelledby="titre-parcours">
+        <div class="sa-card__head">
+          <h2 class="sa-card__title" id="titre-parcours">Parcours pédagogique</h2>
+          <span class="sa-caption">{{ candidat.modules_termines }} / {{ candidat.modules_total }} module{{ candidat.modules_total|pluralize }} terminé{{ candidat.modules_termines|pluralize }}</span>
+        </div>
+        <div class="sa-table-wrap sa-table-wrap--flush" tabindex="0" role="region" aria-label="Tableau : Parcours pédagogique">
+          <table class="sa-table">
+            <thead>
+              <tr>
+                <th scope="col">Repère</th>
+                <th scope="col">État</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Dernière activité</th>
+                <td>{% if candidat.derniere_activite %}{{ candidat.derniere_activite|date:"d/m/Y" }}{% else %}<span class="sa-caption">Aucun chapitre terminé</span>{% endif %}</td>
+              </tr>
+              <tr>
+                <th scope="row">Prochain chapitre</th>
+                <td>{% if candidat.chapitre_reprendre %}{{ candidat.module_reprendre.titre }} · Ch. {{ candidat.chapitre_reprendre.ordre }} : {{ candidat.chapitre_reprendre.nom }}{% else %}<span class="sa-caption">Aucun chapitre publié à reprendre</span>{% endif %}</td>
+              </tr>
+              <tr>
+                <th scope="row">Chapitres publiés</th>
+                <td>{{ candidat.nb_chapitres_termines }} terminé{{ candidat.nb_chapitres_termines|pluralize }} sur {{ candidat.nb_chapitres_total }} · {{ candidat.nb_chapitres_restants }} à faire</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
       {# Finances : prix, payé, reste #}
       <section class="sa-card" aria-labelledby="titre-finances">
         <div class="sa-card__head">
@@ -108,14 +140,14 @@
       </section>
 
       {# Historique des paiements #}
-      <section class="sa-stack-sm" aria-labelledby="titre-paiements">
+      <section class="sa-card" aria-labelledby="titre-paiements">
         <div class="sa-card__head">
           <h2 class="sa-card__title" id="titre-paiements">Historique des paiements</h2>
           {% if not finances.solde %}
           <button class="sa-btn sa-btn--sm" type="button" data-payer="{{ candidat.pk }}"><i class="bi bi-plus-lg" aria-hidden="true"></i>Enregistrer un paiement</button>
           {% endif %}
         </div>
-        <div class="sa-table-wrap">
+        <div class="sa-table-wrap sa-table-wrap--flush" tabindex="0" role="region" aria-label="Tableau : Historique des paiements">
           <table class="sa-table">
             <thead>
               <tr>

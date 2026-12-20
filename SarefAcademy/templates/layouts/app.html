@@ -10,11 +10,15 @@
 
   Blocs remplis par la déclinaison d'espace :
     app_home     URL de l'accueil de l'espace (lien du logo)
-    app_espace, app_espace_label, app_espace_crumb
-                 nom de l'espace (« Espace étudiant ») : menu, aria-label, fil d'Ariane
+    app_espace, app_espace_initiale, app_espace_sub, app_espace_label, app_espace_crumb
+                 espace affiché dans le sélecteur du menu (« Administration »,
+                 « A », « Pilotage ») : nom, initiale, sous-titre, menu, fil d'Ariane
     app_nav      liens du menu (partials/app/nav_*.html)
-    app_user     profil et déconnexion en bas du menu
-    app_avatar   avatar affiché dans la barre du haut
+    app_nav_foot carte d'astuce en bas du menu (.sa-tip), facultatif
+    app_user     carte profil : seul accès au profil, menu avec déconnexion
+    app_search   recherche de la barre du haut (formulaire GET), facultatif ;
+                 sans recherche, la barre affiche le fil d'Ariane
+    app_cta      bouton principal de la barre du haut (un seul), facultatif
 
   Blocs pour la page :
     title           titre de l'onglet
@@ -62,13 +66,20 @@
           <i class="bi bi-x-lg" aria-hidden="true"></i>
         </button>
       </div>
-      <p class="sa-sidebar__espace">{% block app_espace %}Mon espace{% endblock %}</p>
+      <div class="sa-workspace">
+        <span class="sa-workspace__mark" aria-hidden="true">{% block app_espace_initiale %}S{% endblock %}</span>
+        <span class="sa-workspace__text">
+          <span class="sa-workspace__name">{% block app_espace %}Mon espace{% endblock %}</span>
+          <span class="sa-workspace__sub">{% block app_espace_sub %}Espace connecté{% endblock %}</span>
+        </span>
+      </div>
 
       <nav class="sa-sidebar__nav" aria-label="Menu principal">
         {% block app_nav %}{% endblock %}
       </nav>
 
       <div class="sa-sidebar__foot">
+        {% block app_nav_foot %}{% endblock %}
         {% block app_user %}{% endblock %}
       </div>
     </div>
@@ -88,6 +99,7 @@
       </button>
       <img class="sa-topbar__symbol" src="{% static 'brand/saref-academy-symbole.svg' %}" alt="" width="28" height="28" />
 
+      {% block app_search %}{% endblock %}
       <nav class="sa-breadcrumb sa-topbar__crumbs" aria-label="Fil d'Ariane">
         <ol>
           <li><span>{% block app_espace_crumb %}Mon espace{% endblock %}</span></li>
@@ -97,7 +109,7 @@
 
       <div class="sa-topbar__actions">
         {% block topbar_actions %}{% endblock %}
-        {% block app_avatar %}{% endblock %}
+        {% block app_cta %}{% endblock %}
       </div>
     </header>
 

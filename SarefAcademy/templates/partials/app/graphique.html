@@ -9,28 +9,45 @@
     type         colonnes (évolution dans le temps) · barres (comparaison classée)
                  · segments (répartition d'un tout)
     points       liste de {libelle, valeur, ton} (voir SarefAcademy/graphiques.py)
+    deux_series  true : chaque point porte aussi valeur2 (même axe des valeurs)
+    serie1/2     noms des deux séries si deux_series (ex. Candidatures, Chapitres terminés)
     unite        unité affichée après les valeurs (facultatif), ex. « FCFA », « % »
     vide         phrase si toutes les valeurs sont nulles (facultatif)
   Exemple :
     {% include "partials/app/graphique.html" with titre="Candidatures déposées" type="colonnes" points=graph_mois %}
 {% endcomment %}
-<figure class="sa-chart" data-chart="{{ type|default:'colonnes' }}"{% if unite %} data-unite="{{ unite }}"{% endif %}>
+<figure class="sa-chart" data-chart="{{ type|default:'colonnes' }}"{% if unite %} data-unite="{{ unite }}"{% endif %}{% if deux_series %} data-deux-series="1" data-serie1="{{ serie1 }}" data-serie2="{{ serie2 }}"{% endif %}>
   <figcaption class="sa-chart__head">
     <span class="sa-chart__title">{{ titre }}</span>
     {% if sous_titre %}<span class="sa-chart__sub">{{ sous_titre }}</span>{% endif %}
   </figcaption>
+  <ul class="sa-chart__legend sa-chart__legend--series" data-chart-legend hidden></ul>
   <div class="sa-chart__plot" data-chart-plot></div>
+  <ul class="sa-chart__keys" data-chart-keys hidden></ul>
   <p class="sa-chart__empty" data-chart-empty hidden>{{ vide|default:"Pas encore de données sur cette période." }}</p>
   <details class="sa-chart__data" open data-chart-data>
     <summary>Voir les données</summary>
-    <div class="sa-table-wrap">
+    <div class="sa-table-wrap" tabindex="0" role="region" aria-label="Tableau : Données du graphique {{ titre }}">
       <table class="sa-table">
-        <thead><tr><th scope="col">{% if type == "colonnes" %}Période{% else %}Catégorie{% endif %}</th><th scope="col" class="sa-num">Valeur{% if unite %} ({{ unite }}){% endif %}</th></tr></thead>
+        <thead>
+          <tr>
+            <th scope="col">{% if type == "colonnes" %}Période{% else %}Catégorie{% endif %}</th>
+            {% if deux_series %}
+            <th scope="col" class="sa-num">{{ serie1 }}{% if unite %} ({{ unite }}){% endif %}</th>
+            <th scope="col" class="sa-num">{{ serie2 }}{% if unite %} ({{ unite }}){% endif %}</th>
+            {% else %}
+            <th scope="col" class="sa-num">Valeur{% if unite %} ({{ unite }}){% endif %}</th>
+            {% endif %}
+          </tr>
+        </thead>
         <tbody>
           {% for point in points %}
           <tr data-ton="{{ point.ton|default:'' }}">
             <th scope="row">{{ point.libelle }}</th>
             <td class="sa-num" data-valeur="{{ point.valeur|stringformat:'s' }}">{{ point.valeur|floatformat:"0g" }}</td>
+            {% if deux_series %}
+            <td class="sa-num" data-valeur2="{{ point.valeur2|stringformat:'s' }}">{{ point.valeur2|floatformat:"0g" }}</td>
+            {% endif %}
           </tr>
           {% endfor %}
         </tbody>

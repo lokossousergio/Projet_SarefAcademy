@@ -66,6 +66,7 @@
   /* Jaune lime — accent rare, uniquement sur navy */
   --sa-lime: #e5f20d;
 
+
   /* ---------------------------------------------------------------------------
      2. Couleurs sémantiques
      (non définies par la charte : proposées ici, à faire valider)
@@ -84,6 +85,21 @@
   --sa-warning-strong: #f59e0b;
   --sa-warning-bg: #fffbeb;
   --sa-warning-border: #fde68a;
+
+  /* Rôles de la référence Coursewell traduits dans la palette de la charte :
+     son orange (action, élément phare, « à traiter ») devient le Saref Blue,
+     son orange pâle un bleu pâle, son noir le Deep Navy. */
+  --sa-attention: var(--sa-blue-600);
+  --sa-attention-strong: var(--sa-blue-500);
+  --sa-attention-bg: var(--sa-blue-50);
+  --sa-attention-border: var(--sa-blue-100);
+
+  /* Données (graphiques et jauges du mode application) */
+  --sa-data-strong: var(--sa-navy-900);
+  --sa-data-mid: var(--sa-gray-400);
+  --sa-data-muted: var(--sa-gray-300);
+  --sa-data-soft: var(--sa-blue-200);
+  --sa-data-track: var(--sa-gray-100);
 
   --sa-info: var(--sa-blue-600);
   --sa-info-strong: var(--sa-blue-500);
@@ -220,6 +236,7 @@
 
   /* Ombres diffuses et multicouches (style Apple) : jamais de halo coloré */
   --sa-shadow-xs: 0 1px 1px rgb(17 24 39 / 0.04);
+  --sa-shadow-card: 0 1px 2px rgb(17 24 39 / 0.03), 0 8px 24px -14px rgb(17 24 39 / 0.12);
   --sa-shadow-sm: 0 1px 2px rgb(17 24 39 / 0.04), 0 2px 6px -1px rgb(17 24 39 / 0.04);
   --sa-shadow-md: 0 1px 2px rgb(17 24 39 / 0.04), 0 8px 24px -6px rgb(17 24 39 / 0.08);
   --sa-shadow-lg: 0 2px 4px rgb(17 24 39 / 0.04), 0 24px 56px -16px rgb(17 24 39 / 0.16);
@@ -269,23 +286,32 @@
 
 /* -----------------------------------------------------------------------------
    MODE APPLICATION — espaces connectés (admin, formateur, étudiant)
-   Inspiré de Linear et shadcn/ui : dense, sobre, coins de 8 px, texte 14 px.
+   Structure de la référence Coursewell, couleurs et polices de la charte :
+   fond gris, cartes blanches à filet fin (16 px), contrôles à 8 px, texte
+   14 px, données navy / gris / bleu.
    Activation : class="sa-app" sur <body> (ou sur un conteneur).
    Sur mobile, les contrôles gardent 44 px de haut et les champs 16 px de texte.
    ----------------------------------------------------------------------------- */
 .sa-app {
-  --sa-bg: var(--sa-gray-50);
+  --sa-bg: var(--sa-gray-100);
+  /* « En attente / à traiter » : le rôle de l'orange de la référence, en bleu */
+  --sa-warning: var(--sa-attention);
+  --sa-warning-strong: var(--sa-attention-strong);
+  --sa-warning-bg: var(--sa-attention-bg);
+  --sa-warning-border: var(--sa-attention-border);
+  --sa-radius-lg: 1rem; /* 16 px : cartes */
+  --sa-shadow-card: 0 1px 2px rgb(17 24 39 / 0.04);
   --sa-control-radius: var(--sa-radius-sm);
   --sa-badge-radius: var(--sa-radius-xs);
-  --sa-card-radius: var(--sa-radius-md);
-  --sa-card-padding: var(--sa-space-5);
+  --sa-card-radius: var(--sa-radius-lg);
+  --sa-card-padding: var(--sa-space-6);
   --sa-control-px: var(--sa-space-4);
   --sa-control-font: var(--sa-text-sm);
 }
 @media (min-width: 768px) {
   .sa-app {
-    --sa-control-h: 2.25rem;          /* 36 px */
-    --sa-field-radius: var(--sa-radius-sm);
+    --sa-control-h: 2.375rem;        /* 38 px */
+    --sa-field-radius: var(--sa-radius-md);
     --sa-field-font: var(--sa-text-sm);
     font-size: var(--sa-text-sm);
   }

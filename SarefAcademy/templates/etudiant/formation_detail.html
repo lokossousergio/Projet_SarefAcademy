@@ -19,7 +19,7 @@
 
 {% block page_overline %}<p class="sa-overline">Ma formation</p>{% endblock %}
 {% block page_title %}{{ formation.nom }}{% endblock %}
-{% block page_lead %}<p>{{ formation.description|default:"Votre programme de formation SAREF Academy." }}</p>{% endblock %}
+{% block page_lead %}<p>{{ formation.description|default:"Votre programme de formation SAREF Academy."|truncatewords:28 }}</p>{% endblock %}
 {% block page_actions %}
 {% if candidat.statut == 'accepte' and not candidat.est_bloque %}
   {% if formation.lien_whatsapp %}
@@ -66,14 +66,14 @@
 
   {% if resultat %}
   {# Résultat final : la couleur suit resultat.decision (admis | non_admis | abandon) #}
-  <section class="sa-card" aria-labelledby="titre-resultat">
-    <div class="sa-empty">
-      <span class="sa-empty__icon {% if resultat.decision == 'admis' %}sa-empty__icon--success{% elif resultat.decision == 'non_admis' %}sa-empty__icon--danger{% else %}sa-empty__icon--neutral{% endif %}" aria-hidden="true">
-        {% if resultat.decision == 'admis' %}<i class="bi bi-award-fill"></i>{% elif resultat.decision == 'non_admis' %}<i class="bi bi-x-lg"></i>{% else %}<i class="bi bi-pause-fill"></i>{% endif %}
-      </span>
+  <section class="sa-card sa-banner" aria-labelledby="titre-resultat">
+    <span class="sa-banner__icon {% if resultat.decision == 'admis' %}sa-banner__icon--success{% elif resultat.decision == 'non_admis' %}sa-banner__icon--danger{% endif %}" aria-hidden="true">
+      {% if resultat.decision == 'admis' %}<i class="bi bi-award-fill"></i>{% elif resultat.decision == 'non_admis' %}<i class="bi bi-x-lg"></i>{% else %}<i class="bi bi-pause-fill"></i>{% endif %}
+    </span>
+    <div class="sa-banner__body">
       <p class="sa-caption">Résultat final</p>
-      <h2 class="sa-empty__title" id="titre-resultat">{{ resultat.get_decision_display }}{% if resultat.decision != 'abandon' %}(e){% endif %}</h2>
-      <p class="sa-empty__text">
+      <h2 class="sa-card__title" id="titre-resultat">{{ resultat.get_decision_display }}{% if resultat.decision != 'abandon' %}(e){% endif %}</h2>
+      <p class="sa-small sa-text-secondary">
         {% if resultat.decision == 'admis' %}
           Félicitations ! Vous avez validé la formation <b>{{ candidat.formation.nom }}</b>.
           {% if resultat.attestation %}Votre attestation est disponible.{% else %}Votre attestation sera bientôt déposée.{% endif %}
@@ -85,16 +85,17 @@
           Contactez l’équipe SAREF Academy pour reprendre votre parcours.
         {% endif %}
       </p>
-      {% if resultat.attestation %}
-      <a class="sa-btn" href="{{ resultat.attestation.url }}" target="_blank" rel="noopener"><i class="bi bi-download" aria-hidden="true"></i>Télécharger mon attestation</a>
-      {% endif %}
     </div>
+    {% if resultat.attestation %}
+    <a class="sa-btn" href="{{ resultat.attestation.url }}" target="_blank" rel="noopener"><i class="bi bi-download" aria-hidden="true"></i>Télécharger mon attestation</a>
+    {% endif %}
   </section>
   {% endif %}
 
   <div class="row g-3">
     {# Programme ------------------------------------------------------------ #}
-    <section class="col-xl-8 sa-stack-sm" id="programme" aria-labelledby="titre-programme">
+    <div class="col-xl-8">
+    <section class="sa-card" id="programme" aria-labelledby="titre-programme">
       <div class="sa-card__head">
         <h2 class="sa-card__title" id="titre-programme">Modules et chapitres</h2>
         <span class="sa-caption">{{ modules|length }} module(s){% if candidat.a_acces %} en ligne{% endif %}</span>
@@ -155,6 +156,7 @@
       </div>
       {% endfor %}
     </section>
+    </div>
 
     <aside class="col-xl-4 sa-stack" aria-label="Progression et informations">
       {# Progression -------------------------------------------------------- #}

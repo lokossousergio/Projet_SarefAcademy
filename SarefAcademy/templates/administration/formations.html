@@ -17,56 +17,75 @@
 
 {% block page_overline %}<p class="sa-overline">Catalogue pédagogique</p>{% endblock %}
 {% block page_title %}Formations et modules{% endblock %}
-{% block page_lead %}<p>Consultez les programmes et gérez les modules de chaque formation.</p>{% endblock %}
 {% block page_actions %}
 <button class="sa-btn" type="button" data-bs-toggle="modal" data-bs-target="#nouvelle"><i class="bi bi-plus-lg" aria-hidden="true"></i>Nouvelle formation</button>
 {% endblock %}
 
 {% block content %}
 <div class="sa-stack">
-  <div class="sa-toolbar">
-    <div class="sa-tabs" role="group" aria-label="Filtrer les formations">
-      <button class="sa-tabs__item" type="button" aria-pressed="true" data-list="#liste-formations" data-filter="">Toutes</button>
-      <button class="sa-tabs__item" type="button" aria-pressed="false" data-list="#liste-formations" data-filter="active">Actives</button>
-      <button class="sa-tabs__item" type="button" aria-pressed="false" data-list="#liste-formations" data-filter="brouillon">Brouillons</button>
-      <button class="sa-tabs__item" type="button" aria-pressed="false" data-list="#liste-formations" data-filter="archivee">Archivées</button>
+  {% if formations %}
+  <section class="sa-card sa-card--list" aria-labelledby="titre-liste">
+    <div class="sa-card__head">
+      <div>
+        <h2 class="sa-card__title" id="titre-liste">Toutes les formations <span class="sa-badge">{{ formations|length }}</span></h2>
+        <p class="sa-caption">Triées par nom · programmes, tarifs et modules</p>
+      </div>
     </div>
-    <div class="sa-search sa-toolbar__end">
-      <i class="bi bi-search" aria-hidden="true"></i>
-      <label class="sa-visually-hidden" for="recherche-formation">Rechercher une formation</label>
-      <input class="sa-input" id="recherche-formation" type="search" data-list="#liste-formations" data-search placeholder="Rechercher une formation…" />
+    <div class="sa-toolbar">
+      <div class="sa-tabs" role="group" aria-label="Filtrer les formations">
+        <button class="sa-tabs__item" type="button" aria-pressed="true" data-list="#liste-formations" data-filter="">Toutes <span class="sa-tabs__count">{{ formations|length }}</span></button>
+        <button class="sa-tabs__item" type="button" aria-pressed="false" data-list="#liste-formations" data-filter="active">Actives</button>
+        <button class="sa-tabs__item" type="button" aria-pressed="false" data-list="#liste-formations" data-filter="brouillon">Brouillons</button>
+        <button class="sa-tabs__item" type="button" aria-pressed="false" data-list="#liste-formations" data-filter="archivee">Archivées</button>
+      </div>
+      <div class="sa-search sa-toolbar__end">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <label class="sa-visually-hidden" for="recherche-formation">Rechercher une formation</label>
+        <input class="sa-input" id="recherche-formation" type="search" data-list="#liste-formations" data-search placeholder="Rechercher une formation…" />
+      </div>
     </div>
-  </div>
-
-  <div class="row g-3" id="liste-formations" data-empty="#formations-vides">
-    {% for formation in formations %}
-    <div class="col-md-6 col-xl-4" data-status="{{ formation.statut }}">
-      <article class="sa-card h-100">
-        <div class="sa-card__media">
-          {% if formation.photo %}
-          <img src="{{ formation.photo.url }}" alt="Couverture de {{ formation.nom }}" loading="lazy" />
-          {% else %}
-          <i class="bi {% cycle 'bi-code-slash' 'bi-palette' 'bi-megaphone' 'bi-camera-video' 'bi-cpu' %}" aria-hidden="true"></i>
-          {% endif %}
-        </div>
-        <div class="sa-card__head">
-          {% include "partials/app/badge_formation.html" with formation=formation %}
-          <span class="sa-caption"><i class="bi bi-clock" aria-hidden="true"></i> {{ formation.duree }} mois</span>
-        </div>
-        <h2 class="sa-card__title">{{ formation.nom }}</h2>
-        <p class="sa-small sa-text-secondary">{{ formation.description|default:"Description à compléter."|truncatewords:20 }}</p>
-        <p class="sa-card__meta">
-          <span><i class="bi bi-cash" aria-hidden="true"></i>{{ formation.prix|floatformat:"0g" }} FCFA</span>
-          <span><i class="bi bi-layers" aria-hidden="true"></i>{{ formation.modules.count }} module(s)</span>
-          <span><i class="bi bi-person-lines-fill" aria-hidden="true"></i>{{ formation.candidats.count }} candidature(s)</span>
-        </p>
-        <div class="sa-card__footer">
-          <a class="sa-btn sa-btn--secondary sa-btn--block" href="{% url 'admin_formation_detail' pk=formation.pk %}">Gérer le programme<span class="sa-visually-hidden"> {{ formation.nom }}</span><i class="bi bi-arrow-right" aria-hidden="true"></i></a>
-        </div>
-      </article>
+    <div class="sa-table-wrap sa-table-wrap--flush" tabindex="0" role="region" aria-label="Tableau : Formations">
+      <table class="sa-table">
+        <thead>
+          <tr>
+            <th scope="col">Formation</th>
+            <th scope="col">Statut</th>
+            <th scope="col" class="sa-num">Prix</th>
+            <th scope="col" class="sa-num">Modules</th>
+            <th scope="col" class="sa-num">Candidatures</th>
+            <th scope="col">Durée</th>
+            <th scope="col" class="sa-num"><span class="sa-visually-hidden">Action</span></th>
+          </tr>
+        </thead>
+        <tbody id="liste-formations" data-empty="#formations-vides">
+          {% for formation in formations %}
+          <tr data-status="{{ formation.statut }}">
+            <td>
+              <div class="sa-item">
+                <span class="sa-thumb" aria-hidden="true">
+                  {% if formation.photo %}<img src="{{ formation.photo.url }}" alt="" loading="lazy" />{% else %}<i class="bi {% cycle 'bi-code-slash' 'bi-palette' 'bi-megaphone' 'bi-camera-video' 'bi-cpu' %}"></i>{% endif %}
+                </span>
+                <span class="sa-person__text">
+                  <a class="sa-person__name sa-row__link" href="{% url 'admin_formation_detail' pk=formation.pk %}">{{ formation.nom }}</a>
+                  <span class="sa-person__sub">{{ formation.description|default:"Description à compléter."|truncatewords:8 }}</span>
+                </span>
+              </div>
+            </td>
+            <td>{% include "partials/app/badge_formation.html" with formation=formation %}</td>
+            <td class="sa-num">{{ formation.prix|floatformat:"0g" }} FCFA</td>
+            <td class="sa-num">{{ formation.modules.count }}</td>
+            <td class="sa-num">{{ formation.candidats.count }}</td>
+            <td><span class="sa-person__sub"><i class="bi bi-clock" aria-hidden="true"></i> {{ formation.duree }} mois</span></td>
+            <td class="sa-num">
+              <a class="sa-btn sa-btn--secondary sa-btn--sm sa-btn--round" href="{% url 'admin_formation_detail' pk=formation.pk %}" aria-label="Gérer le programme {{ formation.nom }}" title="Gérer le programme"><i class="bi bi-three-dots" aria-hidden="true"></i></a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
     </div>
-    {% empty %}
-    <div class="col-12">
+  </section>
+  {% else %}
       <section class="sa-card sa-stack" aria-labelledby="titre-catalogue-vide">
         <div class="sa-empty">
           <span class="sa-empty__icon" aria-hidden="true"><i class="bi bi-journal-plus"></i></span>
@@ -99,8 +118,7 @@
         </div>
       </section>
     </div>
-    {% endfor %}
-  </div>
+  {% endif %}
 
   <div class="sa-card" id="formations-vides" hidden>
     <div class="sa-empty">

@@ -27,70 +27,87 @@
 {% block content %}
 <div class="sa-stack">
   <div class="row g-3">
-    <div class="col-6 col-lg-3"><div class="sa-stat h-100"><span class="sa-stat__label">Total</span><span class="sa-stat__value">{{ compteurs.total }}</span></div></div>
-    <div class="col-6 col-lg-3"><div class="sa-stat h-100"><span class="sa-stat__label">En attente</span><span class="sa-stat__value">{{ compteurs.en_attente }}</span></div></div>
-    <div class="col-6 col-lg-3"><div class="sa-stat h-100"><span class="sa-stat__label">Acceptées</span><span class="sa-stat__value">{{ compteurs.accepte }}</span></div></div>
-    <div class="col-6 col-lg-3"><div class="sa-stat h-100"><span class="sa-stat__label">Refusées</span><span class="sa-stat__value">{{ compteurs.refuse }}</span></div></div>
+    <div class="col-6 col-lg-3"><div class="sa-stat sa-stat--kpi h-100"><div class="sa-stat__head"><span class="sa-stat__icon" aria-hidden="true"><i class="bi bi-file-earmark-text"></i></span><span class="sa-stat__label">Total</span></div><span class="sa-stat__value">{{ compteurs.total }}</span></div></div>
+    <div class="col-6 col-lg-3"><div class="sa-stat sa-stat--kpi h-100"><div class="sa-stat__head"><span class="sa-stat__icon" aria-hidden="true"><i class="bi bi-hourglass-split"></i></span><span class="sa-stat__label">En attente</span></div><span class="sa-stat__value">{{ compteurs.en_attente }}</span></div></div>
+    <div class="col-6 col-lg-3"><div class="sa-stat sa-stat--kpi h-100"><div class="sa-stat__head"><span class="sa-stat__icon" aria-hidden="true"><i class="bi bi-check2-circle"></i></span><span class="sa-stat__label">Acceptées</span></div><span class="sa-stat__value">{{ compteurs.accepte }}</span></div></div>
+    <div class="col-6 col-lg-3"><div class="sa-stat sa-stat--kpi h-100"><div class="sa-stat__head"><span class="sa-stat__icon" aria-hidden="true"><i class="bi bi-x-circle"></i></span><span class="sa-stat__label">Refusées</span></div><span class="sa-stat__value">{{ compteurs.refuse }}</span></div></div>
   </div>
 
   {% if candidatures %}
-  <div class="sa-tabs" role="group" aria-label="Filtrer par statut">
-    <button type="button" class="sa-tabs__item" data-filtre="tous" aria-pressed="true">Toutes <span class="sa-tabs__count">{{ compteurs.total }}</span></button>
-    <button type="button" class="sa-tabs__item" data-filtre="en_attente" aria-pressed="false">En attente <span class="sa-tabs__count">{{ compteurs.en_attente }}</span></button>
-    <button type="button" class="sa-tabs__item" data-filtre="accepte" aria-pressed="false">Acceptées <span class="sa-tabs__count">{{ compteurs.accepte }}</span></button>
-    <button type="button" class="sa-tabs__item" data-filtre="refuse" aria-pressed="false">Refusées <span class="sa-tabs__count">{{ compteurs.refuse }}</span></button>
-  </div>
-
-  <div class="sa-stack-sm" id="liste-candidatures">
-    {% for candidat in candidatures %}
-    <article class="sa-card" data-statut="{{ candidat.statut }}" aria-labelledby="cand-{{ candidat.pk }}">
-      <div class="sa-cluster">
-        <span class="sa-card__icon{% if candidat.statut == 'accepte' %} sa-card__icon--green{% endif %}" aria-hidden="true"><i class="bi bi-mortarboard"></i></span>
-        <div class="sa-list__body">
-          <h2 class="sa-card__title" id="cand-{{ candidat.pk }}">{{ candidat.formation.nom }}</h2>
-          <span class="sa-list__meta">{{ candidat.configVague.nom }}{% if candidat.configVague.annee_academique %} · {{ candidat.configVague.annee_academique }}{% endif %}</span>
-        </div>
-        {% if candidat.statut == 'accepte' %}
-        <span class="sa-badge sa-badge--success"><i class="bi bi-check-circle-fill" aria-hidden="true"></i>Acceptée</span>
-        {% elif candidat.statut == 'refuse' %}
-        <span class="sa-badge sa-badge--danger"><i class="bi bi-x-circle-fill" aria-hidden="true"></i>Refusée</span>
-        {% else %}
-        <span class="sa-badge sa-badge--warning"><i class="bi bi-hourglass-split" aria-hidden="true"></i>En attente</span>
-        {% endif %}
+  <section class="sa-card sa-card--list" aria-labelledby="titre-liste">
+    <div class="sa-card__head">
+      <div>
+        <h2 class="sa-card__title" id="titre-liste">Mes candidatures <span class="sa-badge">{{ compteurs.total }}</span>{% if compteurs.en_attente %} <span class="sa-badge sa-badge--warning">{{ compteurs.en_attente }} en attente</span>{% endif %}</h2>
+        <p class="sa-caption">La plus récente d’abord</p>
       </div>
-
-      <p class="sa-card__meta">
-        <span><i class="bi bi-calendar-range" aria-hidden="true"></i>{{ candidat.configVague.date_debut|date:"d/m/Y" }} → {{ candidat.configVague.date_fin|date:"d/m/Y" }}</span>
-        <span><i class="bi bi-clock" aria-hidden="true"></i>{{ candidat.formation.duree }} mois</span>
-        <span><i class="bi bi-cash" aria-hidden="true"></i>{{ candidat.prix }} FCFA</span>
-      </p>
-      <p class="sa-card__meta">
-        <span><i class="bi bi-send" aria-hidden="true"></i>Envoyée le {{ candidat.date_candidature|date:"d/m/Y à H:i" }}</span>
-        {% if candidat.date_decision and candidat.statut != 'en_attente' %}
-        <span><i class="bi bi-flag" aria-hidden="true"></i>{% if candidat.statut == 'accepte' %}Acceptée{% else %}Refusée{% endif %} le {{ candidat.date_decision|date:"d/m/Y à H:i" }}</span>
-        {% endif %}
-      </p>
-
-      {% if candidat.motif_inscription %}
-      <blockquote class="sa-quote">« {{ candidat.motif_inscription }} »</blockquote>
-      {% endif %}
-
-      {% if candidat.statut == 'accepte' or candidat.dernier_resultat or candidat.statut == 'en_attente' %}
-      <div class="sa-card__actions">
-        {% if candidat.statut == 'accepte' or candidat.dernier_resultat %}
-        <a class="sa-btn" href="{% url 'etudiant_formation_detail' candidat.pk %}">Voir la formation<span class="sa-visually-hidden"> {{ candidat.formation.nom }}</span><i class="bi bi-arrow-right" aria-hidden="true"></i></a>
-        {% else %}
-        <button class="sa-btn sa-btn--danger-soft" type="button" data-bs-toggle="modal" data-bs-target="#annulerCandidature{{ candidat.pk }}"><i class="bi bi-x-circle" aria-hidden="true"></i>Annuler ma candidature</button>
-        {% if candidat.modifiable %}
-        <button class="sa-btn sa-btn--secondary" type="button" data-bs-toggle="modal" data-bs-target="#modifierCandidature{{ candidat.pk }}"><i class="bi bi-pencil" aria-hidden="true"></i>Modifier</button>
-        {% endif %}
-        {% endif %}
-      </div>
-      {% endif %}
-    </article>
-    {% endfor %}
-    <p class="sa-caption" id="vide-filtre" hidden>Aucune candidature pour ce statut. Sélectionnez « Toutes » pour afficher l’ensemble de vos demandes.</p>
-  </div>
+    </div>
+    <div class="sa-tabs" role="group" aria-label="Filtrer par statut">
+      <button type="button" class="sa-tabs__item" data-filtre="tous" aria-pressed="true">Toutes <span class="sa-tabs__count">{{ compteurs.total }}</span></button>
+      <button type="button" class="sa-tabs__item" data-filtre="en_attente" aria-pressed="false">En attente <span class="sa-tabs__count">{{ compteurs.en_attente }}</span></button>
+      <button type="button" class="sa-tabs__item" data-filtre="accepte" aria-pressed="false">Acceptées <span class="sa-tabs__count">{{ compteurs.accepte }}</span></button>
+      <button type="button" class="sa-tabs__item" data-filtre="refuse" aria-pressed="false">Refusées <span class="sa-tabs__count">{{ compteurs.refuse }}</span></button>
+    </div>
+    <div class="sa-table-wrap sa-table-wrap--flush" tabindex="0" role="region" aria-label="Tableau : Mes candidatures">
+      <table class="sa-table">
+        <thead>
+          <tr>
+            <th scope="col">Formation</th>
+            <th scope="col">Période</th>
+            <th scope="col">Envoyée le</th>
+            <th scope="col" class="sa-num">Prix</th>
+            <th scope="col">Statut</th>
+            <th scope="col" class="sa-num"><span class="sa-visually-hidden">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody id="liste-candidatures">
+          {% for candidat in candidatures %}
+          <tr data-statut="{{ candidat.statut }}">
+            <td>
+              <div class="sa-item">
+                <span class="sa-item__icon" aria-hidden="true"><i class="bi bi-file-earmark-text"></i></span>
+                <span class="sa-person__text">
+                  <span class="sa-person__name" id="cand-{{ candidat.pk }}">{{ candidat.formation.nom }}</span>
+                  <span class="sa-person__sub">{{ candidat.configVague.nom }}{% if candidat.configVague.annee_academique %} · {{ candidat.configVague.annee_academique }}{% endif %} · {{ candidat.formation.duree }} mois</span>
+                </span>
+              </div>
+            </td>
+            <td>
+              <span class="sa-person__text">
+                <span class="sa-person__name">{{ candidat.configVague.date_debut|date:"j M Y" }}</span>
+                <span class="sa-person__sub">au {{ candidat.configVague.date_fin|date:"j M Y" }}</span>
+              </span>
+            </td>
+            <td>
+              <span class="sa-person__text">
+                <span class="sa-person__name">{{ candidat.date_candidature|date:"j M Y" }}</span>
+                <span class="sa-person__sub">{% if candidat.date_decision and candidat.statut != 'en_attente' %}{% if candidat.statut == 'accepte' %}Acceptée{% else %}Refusée{% endif %} le {{ candidat.date_decision|date:"j M" }}{% else %}{{ candidat.date_candidature|date:"H:i" }}{% endif %}</span>
+              </span>
+            </td>
+            <td class="sa-num">{{ candidat.prix }} FCFA</td>
+            <td>
+              {% if candidat.statut == 'accepte' %}<span class="sa-badge sa-badge--success">Acceptée</span>
+              {% elif candidat.statut == 'refuse' %}<span class="sa-badge sa-badge--danger">Refusée</span>
+              {% else %}<span class="sa-badge sa-badge--warning"><i class="bi bi-clock" aria-hidden="true"></i>En attente</span>{% endif %}
+            </td>
+            <td class="sa-num">
+              <div class="sa-cluster sa-cluster--end">
+                {% if candidat.statut == 'accepte' or candidat.dernier_resultat %}
+                <a class="sa-btn sa-btn--sm" href="{% url 'etudiant_formation_detail' candidat.pk %}">Voir<span class="sa-visually-hidden"> la formation {{ candidat.formation.nom }}</span><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+                {% elif candidat.statut == 'en_attente' %}
+                {% if candidat.modifiable %}
+                <button class="sa-btn sa-btn--secondary sa-btn--sm" type="button" data-bs-toggle="modal" data-bs-target="#modifierCandidature{{ candidat.pk }}"><i class="bi bi-pencil" aria-hidden="true"></i>Modifier<span class="sa-visually-hidden"> ma candidature {{ candidat.formation.nom }}</span></button>
+                {% endif %}
+                <button class="sa-btn sa-btn--secondary sa-btn--sm sa-btn--round" type="button" data-bs-toggle="modal" data-bs-target="#annulerCandidature{{ candidat.pk }}" aria-label="Annuler ma candidature {{ candidat.formation.nom }}" title="Annuler"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="sa-table-foot" id="vide-filtre" hidden>Aucune candidature pour ce statut. Sélectionnez « Toutes » pour afficher l’ensemble de vos demandes.</p>
+  </section>
   {% else %}
   <div class="sa-card">
     <div class="sa-empty">

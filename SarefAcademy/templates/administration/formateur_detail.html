@@ -5,6 +5,7 @@
   Contexte :
     formateur       : le formateur (Formateurs) et ses .formations
     formations      : toutes les formations (cases à cocher)
+    nb_etudiants    : étudiants distincts inscrits dans ses formations
     form_data       : saisie précédente remise après une erreur (ou None)
     access_to_share : {password, whatsapp_url} affiché une seule fois après un nouveau mot de passe
   POST (#formateurProfileForm) : prenom, nom, email, telephone, telephone_region,
@@ -142,7 +143,7 @@
           </div>
           <div class="sa-field">
             <p class="sa-label" id="whatsappMessage-label">Aperçu du message WhatsApp</p>
-            <div class="sa-message-preview" id="whatsappMessage" aria-labelledby="whatsappMessage-label" aria-live="polite"></div>
+            <div class="sa-message-preview" id="whatsappMessage" role="region" aria-labelledby="whatsappMessage-label" aria-live="polite"></div>
             <p class="sa-help">Simple aperçu : le message est préparé après l’enregistrement.</p>
           </div>
           <div>
@@ -178,6 +179,7 @@
           <div><dt>E-mail</dt><dd class="text-break">{{ formateur.email|default:'—' }}</dd></div>
           <div><dt>Téléphone</dt><dd>{{ formateur.telephone|default:'—' }}</dd></div>
           <div><dt>Formations</dt><dd>{{ formateur.formations.count|default:'—' }}</dd></div>
+          <div><dt>Étudiants suivis</dt><dd>{{ nb_etudiants|default:'0' }}</dd></div>
           <div><dt>Compte lié</dt><dd>{% if formateur.user_id %}Oui{% else %}—{% endif %}</dd></div>
         </dl>
       </section>
