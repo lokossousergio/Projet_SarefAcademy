@@ -63,9 +63,16 @@
 {# ================= PROGRAMME ================= #}
 <section id="programme" class="sa-section" aria-labelledby="titre-programme">
   <div class="sa-container">
-    <header class="sa-site-head">
-      <h2 id="titre-programme">Le programme</h2>
-      <p>Les cours sont publiés module par module dans votre espace étudiant, en vidéo et en PDF.</p>
+    <header class="sa-site-head sa-site-head--row">
+      <div>
+        <h2 id="titre-programme">Le programme</h2>
+        <p>Les cours sont publiés module par module dans votre espace étudiant, en vidéo et en PDF.</p>
+      </div>
+      <ul class="sa-fp-formats" aria-label="Formats des cours">
+        <li><i class="bi bi-play-circle" aria-hidden="true"></i>Cours vidéo</li>
+        <li><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i>Supports PDF</li>
+        <li><i class="bi bi-laptop" aria-hidden="true"></i>Espace étudiant</li>
+      </ul>
     </header>
     <ul class="sa-fp-program">
       {% block f_programme %}{% endblock %}

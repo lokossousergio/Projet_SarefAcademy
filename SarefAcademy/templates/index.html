@@ -228,34 +228,53 @@
 </section>
 
 {# ================= CONTACT ================= #}
-<section id="contacts" class="sa-section" aria-labelledby="titre-contacts">
-  <div class="sa-container sa-home-split sa-home-split--top">
-    <div>
-      <header class="sa-site-head">
-        <h2 id="titre-contacts">Parlons de votre projet</h2>
-        <p>Besoin d’un conseil pour choisir votre formation ? Écrivez-nous ou appelez l’équipe.</p>
-      </header>
-      <ul class="sa-list sa-list--links">
-        <li class="sa-list__item">
-          <a class="sa-list__link" href="mailto:sarefacademy@gmail.com">
-            <span class="sa-card__icon" aria-hidden="true"><i class="bi bi-envelope"></i></span>
-            <span class="sa-list__body"><span class="sa-list__meta">Écrivez-nous</span><span>sarefacademy@gmail.com</span></span>
-            <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
-          </a>
-        </li>
-        <li class="sa-list__item">
-          <a class="sa-list__link" href="tel:+2290154150530">
-            <span class="sa-card__icon sa-card__icon--turquoise" aria-hidden="true"><i class="bi bi-telephone"></i></span>
-            <span class="sa-list__body"><span class="sa-list__meta">Appelez-nous</span><span>+229 01 54 15 05 30</span></span>
-            <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
-          </a>
-        </li>
-      </ul>
-    </div>
+<section id="contacts" class="sa-section sa-section--navy sa-aurora sa-home-contact" aria-labelledby="titre-contacts">
+  <div class="sa-container">
+    <div class="sa-home-split sa-home-split--top">
+      <div class="sa-home-contact__intro">
+        <header class="sa-site-head">
+          <h2 id="titre-contacts">Parlons de votre projet</h2>
+          <p>Besoin d’un conseil pour choisir votre formation ? Écrivez-nous ou appelez l’équipe.</p>
+        </header>
+        <ul class="sa-home-channels">
+          <li>
+            <a class="sa-home-channel" href="mailto:sarefacademy@gmail.com">
+              <span class="sa-home-channel__icon" aria-hidden="true"><i class="bi bi-envelope"></i></span>
+              <span class="sa-home-channel__body">
+                <span class="sa-home-channel__label">Écrivez-nous</span>
+                <span class="sa-home-channel__value">sarefacademy@gmail.com</span>
+                <span class="sa-home-channel__meta">Réponse sous 24 à 48 heures ouvrées.</span>
+              </span>
+              <span class="sa-home-channel__arrow" aria-hidden="true"><i class="bi bi-arrow-up-right"></i></span>
+            </a>
+          </li>
+          <li>
+            <a class="sa-home-channel sa-home-channel--turquoise" href="tel:+2290154150530">
+              <span class="sa-home-channel__icon" aria-hidden="true"><i class="bi bi-telephone"></i></span>
+              <span class="sa-home-channel__body">
+                <span class="sa-home-channel__label">Appelez-nous</span>
+                <span class="sa-home-channel__value">+229 01 54 15 05 30</span>
+                <span class="sa-home-channel__meta">Un échange direct avec l’équipe.</span>
+              </span>
+              <span class="sa-home-channel__arrow" aria-hidden="true"><i class="bi bi-arrow-up-right"></i></span>
+            </a>
+          </li>
+        </ul>
+        <p class="sa-home-contact__note">
+          <i class="bi bi-question-circle" aria-hidden="true"></i>
+          <span>Vous cherchez une réponse rapide ? <a href="#faq">Consultez les questions fréquentes</a>.</span>
+        </p>
+      </div>
 
-    <form class="sa-card sa-card--lg" action="{% url 'contact' %}" method="post" aria-labelledby="titre-contact">
+    <form class="sa-card sa-card--lg sa-home-contact__form" action="{% url 'contact' %}" method="post" aria-labelledby="titre-contact">
       {% csrf_token %}
-      <h3 class="sa-card__title" id="titre-contact">Envoyez-nous un message</h3>
+      <div class="sa-home-contact__form-head">
+        <span class="sa-card__icon" aria-hidden="true"><i class="bi bi-chat-dots"></i></span>
+        <div>
+          <h3 class="sa-card__title" id="titre-contact">Envoyez-nous un message</h3>
+          <p class="sa-caption">Décrivez votre question ou votre projet : nous répondons par e-mail.</p>
+        </div>
+      </div>
       <div class="sa-field">
         <label class="sa-label" for="c-nom">Nom complet</label>
         <input class="sa-input" id="c-nom" name="nom" data-regle="personne" type="text" autocomplete="name" aria-describedby="c-nom-error" required />
@@ -295,6 +314,7 @@
       </div>
       <p class="sa-caption">Réponse généralement sous 24 à 48 heures ouvrées.</p>
     </form>
+    </div>
   </div>
 </section>
 {# ================= APPEL FINAL ================= #}
