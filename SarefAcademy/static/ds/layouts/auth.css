@@ -126,8 +126,8 @@
 /* Fond clair travaillé : brume, deux lueurs discrètes (bleu en haut à droite,
    turquoise en bas à gauche) et trame de points estompée derrière la carte. */
 .sa-auth__main {
-  position: relative;
-  isolation: isolate;
+  /* position: relative;
+  isolation: isolate; */
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -135,10 +135,10 @@
   justify-content: flex-start;
   gap: var(--sa-space-6);
   padding: var(--sa-space-8) var(--sa-gutter) var(--sa-space-10);
-  background:
+  /* background:
     radial-gradient(60% 55% at 100% 0%, color-mix(in srgb, var(--sa-blue-200) 55%, transparent), transparent 72%),
     radial-gradient(55% 55% at 0% 100%, color-mix(in srgb, var(--sa-turquoise-200) 50%, transparent), transparent 72%),
-    var(--sa-gradient-mist);
+    var(--sa-gradient-mist); */
 }
 /* Trame de points, estompée sur les bords */
 .sa-auth__main::before {
