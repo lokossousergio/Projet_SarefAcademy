@@ -9,5 +9,4 @@ __pycache__/
 *.log
 settings.py
 README.md
-
-
+comptes_test.local.txt

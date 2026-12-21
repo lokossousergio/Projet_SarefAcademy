@@ -1,244 +1,178 @@
+{% extends "layouts/app_formateur.html" %}
 {% load static %}
 {% comment %}
-  Vue : formateur_etudiants — /formateur/etudiants/
-  Variables envoyées par la vue :
-    formateur, formations : le formateur et ses formations (liste du filtre)
-    onglet         : "en_cours" ou "archives"
-    vague          : la vague affichée (ou None) ; vague_courante ; vagues_passees
-    page_obj       : étudiants affichés (20 par page), chacun avec .progression,
-                     .modules_termines, .modules_total
-    stats          : {total, moyenne, termines}
-    filtre_q, filtre_formation, tri : filtres choisis (GET)
+  Vue : views.formateur_etudiants · URL : /formateur/etudiants/ (name="formateur_etudiants") · @formateur_requis
+  Contexte :
+    formateur, formations  le formateur et ses formations (liste du filtre)
+    onglet                 "en_cours" ou "archives"
+    vague                  la vague affichée (ou None) ; vague_courante ; vagues_passees
+    page_obj               étudiants affichés (20 par page), avec .progression, .modules_termines, .modules_total
+    stats                  {total, moyenne, termines} — la moyenne sert de repère sur chaque jauge
+    filtre_q, filtre_formation, tri : filtres choisis
+  GET : onglet, vague, formation, tri, q, page, export=pdf.
+  Les blocs data-ajax-zone (export, stats, resultats) sont remplacés par static/js/filtres_ajax.js
+  sans recharger la page : garder leurs noms.
 {% endcomment %}
-<!doctype html>
-<html lang="fr">
-  <head>
-    <link rel="icon" type="image/x-icon" href="{% static 'images/favicon.ico' %}" />
-    <link rel="icon" type="image/png" sizes="48x48" href="{% static 'images/favicon-48x48.png' %}" />
-    <link rel="icon" type="image/png" sizes="192x192" href="{% static 'images/favicon-192x192.png' %}" />
-    <link rel="apple-touch-icon" sizes="180x180" href="{% static 'images/apple-touch-icon.png' %}" />
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#335cec" />
-    <title>Mes étudiants | SAREF Academy — Formateur</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
-    <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-      rel="stylesheet"
-    />
-    <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
-      rel="stylesheet"
-    />
-    <link rel="stylesheet" href="{% static 'css/espace.css' %}" />
-    <style>
-      /* Cellule progression : barre + pourcentage */
-      .prog-cell { display: flex; align-items: center; gap: .6rem; min-width: 9rem; }
-      .prog-cell .s-progress { flex: 1; min-width: 4rem; }
-      .prog-cell b { flex: none; width: 2.8rem; text-align: right; font-size: 13px; }
-      .etu-filtres { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
-      .etu-filtres .s-input.form-select { width: auto; min-width: 0; max-width: 100%; }
-      @media (max-width: 575.98px) {
-        .etu-filtres > * { flex: 1 1 100%; }
-        .etu-filtres .s-input.form-select { width: 100%; }
-        .etu-filtres .search-box { max-width: none !important; }
-        /* 3e carte de chiffres seule sur sa ligne : pleine largeur. */
-        .espace-formateur .row > .stat-pleine.col-12 { width: 100%; }
-      }
-    </style>
-  </head>
-  <body class="espace espace-formateur">
-    {% include "partials/feedback_modal.html" %}
-    <div class="app">
-      {% include 'partials/sidebar_formateur.html' %}
-      <div class="app-col">
-        {% include 'partials/formateur_topbar.html' %}
-        <main class="app-main">
-          <div class="page-head">
-            <div>
-              <span class="eyebrow-s">Suivi des étudiants</span>
-              <h1 class="page-title">Mes étudiants</h1>
-              <p class="page-sub">
-                {% if vague %}
-                  {{ vague.nom }}{% if vague.annee_academique %} · {{ vague.annee_academique }}{% endif %}
-                {% else %}
-                  Les étudiants inscrits dans vos formations.
-                {% endif %}
-              </p>
-            </div>
-            <span class="badge bg-primary-subtle text-primary border px-3 py-2 d-inline-flex align-items-center align-self-start">
-              <i class="bi bi-mortarboard me-1"></i>
-              {{ formations.count }} formation{{ formations.count|pluralize }} assignée{{ formations.count|pluralize }}
-            </span>
-            {% if vague %}
-            <!-- Export PDF de la liste affichée (mêmes filtres ; mis à jour par les filtres AJAX) -->
-            <a class="btn-s btn-line-s align-self-start" data-ajax-zone="export"
-               href="?export=pdf&onglet={{ onglet|urlencode }}&vague={{ vague.pk }}{% if filtre_formation %}&formation={{ filtre_formation|urlencode }}{% endif %}&tri={{ tri|urlencode }}{% if filtre_q %}&q={{ filtre_q|urlencode }}{% endif %}">
-              <i class="bi bi-file-earmark-pdf"></i>
-              Télécharger la liste (PDF)
-            </a>
-            {% endif %}
-          </div>
+{% block title %}Mes étudiants{% endblock %}
+{% block meta %}<meta name="robots" content="noindex, nofollow" />{% endblock %}
 
-          <!-- Onglets : vague en cours / archives -->
-          <nav class="pill-tabs mb-3" aria-label="Choisir la période">
-            <a class="pill {% if onglet == 'en_cours' %}active{% endif %}" href="?onglet=en_cours">
-              <i class="bi bi-broadcast me-1"></i> Vague en cours
-            </a>
-            <a class="pill {% if onglet == 'archives' %}active{% endif %}" href="?onglet=archives">
-              <i class="bi bi-archive me-1"></i> Archives
-              <span class="n">{{ vagues_passees|length }}</span>
-            </a>
-          </nav>
+{% block breadcrumb %}<li aria-current="page">Mes étudiants</li>{% endblock %}
 
-          {% if not vague %}
-          <!-- Aucune vague à afficher dans cet onglet -->
-          <section class="s-card p-5 text-center text-secondary">
-            <i class="bi {% if onglet == 'archives' %}bi-archive{% else %}bi-calendar-x{% endif %} fs-2 d-block mb-2"></i>
-            {% if onglet == "archives" %}
-              Aucune vague précédente ne compte d’étudiant inscrit dans vos formations.
-            {% else %}
-              Aucune vague n’est en cours pour le moment. Vos étudiants apparaîtront ici dès l’ouverture de la prochaine vague.
-              {% if vagues_passees %}<a href="?onglet=archives">Consulter les archives</a>{% endif %}
-            {% endif %}
-          </section>
-          {% else %}
-          <!-- Indicateurs (suivent la formation et la recherche choisies) : remplacés par AJAX -->
-          <div class="row g-3 mb-3" data-ajax-zone="stats">
-            <div class="col-6 col-lg-4">
-              <div class="s-card stat">
-                <div class="stat-top"><span class="stat-label">Inscrits</span><span class="stat-icon"><i class="bi bi-people"></i></span></div>
-                <div class="stat-value">{{ stats.total }}</div>
-              </div>
-            </div>
-            <div class="col-6 col-lg-4">
-              <div class="s-card stat">
-                <div class="stat-top"><span class="stat-label">Progression moyenne</span><span class="stat-icon amber"><i class="bi bi-graph-up"></i></span></div>
-                <div class="stat-value">{{ stats.moyenne }} <small>%</small></div>
-              </div>
-            </div>
-            <div class="col-12 col-lg-4 stat-pleine">
-              <div class="s-card stat">
-                <div class="stat-top"><span class="stat-label">Formations terminées</span><span class="stat-icon green"><i class="bi bi-check2-circle"></i></span></div>
-                <div class="stat-value">{{ stats.termines }}</div>
-              </div>
-            </div>
-          </div>
+{% block page_overline %}<p class="sa-overline">Suivi des étudiants</p>{% endblock %}
+{% block page_title %}Mes étudiants{% endblock %}
+{% block page_lead %}<p>{% if vague %}{{ vague.nom }}{% if vague.annee_academique %} · {{ vague.annee_academique }}{% endif %} · {{ formations.count }} formation{{ formations.count|pluralize }} assignée{{ formations.count|pluralize }}{% else %}Les étudiants inscrits dans vos formations.{% endif %}</p>{% endblock %}
+{% block page_actions %}
+{% if vague %}
+{# Export PDF de la liste affichée (mêmes filtres ; mis à jour par les filtres AJAX) #}
+<a class="sa-btn sa-btn--secondary" data-ajax-zone="export"
+   href="?export=pdf&onglet={{ onglet|urlencode }}&vague={{ vague.pk }}{% if filtre_formation %}&formation={{ filtre_formation|urlencode }}{% endif %}&tri={{ tri|urlencode }}{% if filtre_q %}&q={{ filtre_q|urlencode }}{% endif %}">
+  <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i>Télécharger la liste (PDF)
+</a>
+{% endif %}
+{% endblock %}
 
-          <!-- Filtres -->
-          <form method="get" action="{% url 'formateur_etudiants' %}" class="s-card toolbar etu-filtres" data-filtre-ajax data-sans-chargement>
-            <input type="hidden" name="onglet" value="{{ onglet }}" />
-            {% if onglet == "archives" and vagues_passees %}
-            <label class="visually-hidden" for="vague">Vague</label>
-            <select id="vague" name="vague" class="s-input form-select">
-              {% for v in vagues_passees %}
-              <option value="{{ v.pk }}" {% if v.pk == vague.pk %}selected{% endif %}>{{ v.nom }}{% if v.annee_academique %} · {{ v.annee_academique }}{% endif %}</option>
-              {% endfor %}
-            </select>
-            {% else %}
-            <input type="hidden" name="vague" value="{{ vague.pk }}" />
-            {% endif %}
-            <label class="visually-hidden" for="formation">Formation</label>
-            <select id="formation" name="formation" class="s-input form-select">
-              <option value="">Toutes les formations</option>
-              {% for f in formations %}
-              <option value="{{ f.pk }}" {% if filtre_formation == f.pk|stringformat:"s" %}selected{% endif %}>{{ f.nom }}</option>
-              {% endfor %}
-            </select>
-            <label class="visually-hidden" for="tri">Tri</label>
-            <select id="tri" name="tri" class="s-input form-select">
-              <option value="nom" {% if tri == "nom" %}selected{% endif %}>Nom (A–Z)</option>
-              <option value="progression_desc" {% if tri == "progression_desc" %}selected{% endif %}>Progression ↓</option>
-              <option value="progression_asc" {% if tri == "progression_asc" %}selected{% endif %}>Progression ↑</option>
-            </select>
-            <div class="search-box ms-lg-auto" style="max-width: 16rem">
-              <i class="bi bi-search"></i>
-              <label class="visually-hidden" for="q">Rechercher</label>
-              <input id="q" name="q" type="search" class="s-input" placeholder="Nom, e-mail…" value="{{ filtre_q }}" />
-            </div>
-          </form>
+{% block content %}
+<div class="sa-stack">
+  {# Période : vague en cours / archives (rechargement de page) #}
+  <nav class="sa-tabs" aria-label="Choisir la période">
+    <a class="sa-tabs__item" href="?onglet=en_cours" {% if onglet == 'en_cours' %}aria-current="page"{% endif %}><i class="bi bi-broadcast" aria-hidden="true"></i>Vague en cours</a>
+    <a class="sa-tabs__item" href="?onglet=archives" {% if onglet == 'archives' %}aria-current="page"{% endif %}><i class="bi bi-archive" aria-hidden="true"></i>Archives <span class="sa-tabs__count">{{ vagues_passees|length }}</span></a>
+  </nav>
 
-          <!-- Tableau des étudiants -->
-          <!-- Résultats : remplacés par AJAX -->
-          <div class="s-card overflow-hidden" data-ajax-zone="resultats">
-            <div class="table-responsive">
-              <table class="s-table">
-                <thead>
-                  <tr>
-                    <th>Étudiant</th>
-                    <th>Formation</th>
-                    <th>Niveau</th>
-                    <th>Progression</th>
-                    <th class="text-end">Contact</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {% for inscription in page_obj %}
-                  <tr>
-                    <td>
-                      <div class="d-flex align-items-center gap-2">
-                        <span class="avatar">{{ inscription.etudiant.prenom|first|upper }}{{ inscription.etudiant.nom|first|upper }}</span>
-                        <div style="min-width: 0">
-                          <b class="d-block">{{ inscription.etudiant.prenom }} {{ inscription.etudiant.nom }}</b>
-                          <small class="text-secondary" style="overflow-wrap: anywhere">{{ inscription.etudiant.email }}</small>
-                        </div>
-                      </div>
-                    </td>
-                    <td>{{ inscription.formation.nom }}</td>
-                    <td><span class="small">{{ inscription.etudiant.niveau_etudes|default:"—" }}</span></td>
-                    <td>
-                      <div class="prog-cell" title="{{ inscription.modules_termines }} / {{ inscription.modules_total }} module(s)">
-                        <span class="s-progress {% if inscription.progression >= 100 %}green{% endif %}"><span style="--w: {{ inscription.progression }}%"></span></span>
-                        <b>{{ inscription.progression }} %</b>
-                      </div>
-                    </td>
-                    <td class="text-end">
-                      {% if inscription.etudiant.telephone %}
-                      <a href="https://wa.me/{{ inscription.etudiant.telephone|cut:' '|cut:'+'|cut:'-' }}" target="_blank" rel="noopener" class="btn-s btn-soft-s btn-sm-s" title="Écrire sur WhatsApp">
-                        <i class="bi bi-whatsapp text-success me-1"></i>
-                        {{ inscription.etudiant.telephone }}
-                      </a>
-                      {% else %}
-                      <span class="text-secondary small">—</span>
-                      {% endif %}
-                    </td>
-                  </tr>
-                  {% empty %}
-                  <tr>
-                    <td colspan="5" class="text-center text-muted py-4">
-                      {% if filtre_q or filtre_formation %}Aucun étudiant ne correspond à ces filtres. Modifiez la recherche ou choisissez une autre formation.{% elif not formations %}Aucune formation ne vous est encore attribuée.{% else %}Aucun étudiant inscrit dans vos formations pour cette vague.{% endif %}
-                    </td>
-                  </tr>
-                  {% endfor %}
-                </tbody>
-              </table>
-            </div>
-            {% if page_obj.paginator.count %}
-            <div class="table-foot">
-              <span>Affichage {{ page_obj.start_index }}–{{ page_obj.end_index }} sur {{ page_obj.paginator.count }}</span>
-              {% if page_obj.paginator.num_pages > 1 %}
-              <nav class="pager" aria-label="Pagination">
-                {% if page_obj.has_previous %}<a href="?onglet={{ onglet }}&vague={{ vague.pk }}&formation={{ filtre_formation }}&tri={{ tri }}&q={{ filtre_q|urlencode }}&page={{ page_obj.previous_page_number }}">← Précédent</a>{% else %}<span class="off">← Précédent</span>{% endif %}
-                <span class="on" aria-current="page">{{ page_obj.number }}</span>
-                {% if page_obj.has_next %}<a href="?onglet={{ onglet }}&vague={{ vague.pk }}&formation={{ filtre_formation }}&tri={{ tri }}&q={{ filtre_q|urlencode }}&page={{ page_obj.next_page_number }}">Suivant →</a>{% else %}<span class="off">Suivant →</span>{% endif %}
-              </nav>
-              {% endif %}
-            </div>
-            {% endif %}
-          </div>
-          {% endif %}
-        </main>
-      </div>
+  {% if not vague %}
+  <div class="sa-card">
+    <div class="sa-empty">
+      <span class="sa-empty__icon" aria-hidden="true"><i class="bi {% if onglet == 'archives' %}bi-archive{% else %}bi-calendar-x{% endif %}"></i></span>
+      {% if onglet == "archives" %}
+      <p class="sa-empty__text">Aucune vague précédente ne compte d’étudiant inscrit dans vos formations.</p>
+      {% else %}
+      <p class="sa-empty__text">Aucune vague n’est en cours pour le moment. Vos étudiants apparaîtront ici dès l’ouverture de la prochaine vague.</p>
+      {% if vagues_passees %}<a class="sa-btn sa-btn--secondary sa-btn--sm" href="?onglet=archives">Consulter les archives</a>{% endif %}
+      {% endif %}
     </div>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="{% static 'js/espace.js' %}" defer></script>
-    <!-- Filtres sans recharger la page (voir les blocs data-ajax-zone) -->
-    <script src="{% static 'js/filtres_ajax.js' %}" defer></script>
-      {% include "partials/form_validation_scripts.html" %}
-</body>
-</html>
+  </div>
+  {% else %}
+
+  {# Indicateurs (suivent la formation et la recherche choisies) : remplacés par AJAX #}
+  <div class="row g-3" data-ajax-zone="stats">
+    <div class="col-6 col-lg-4"><div class="sa-stat sa-stat--kpi h-100"><div class="sa-stat__head"><span class="sa-stat__icon" aria-hidden="true"><i class="bi bi-person-plus"></i></span><span class="sa-stat__label">Inscrits</span></div><span class="sa-stat__value">{{ stats.total }}</span></div></div>
+    <div class="col-6 col-lg-4"><div class="sa-stat sa-stat--kpi h-100"><div class="sa-stat__head"><span class="sa-stat__icon" aria-hidden="true"><i class="bi bi-graph-up-arrow"></i></span><span class="sa-stat__label">Progression moyenne</span></div><span class="sa-stat__value">{{ stats.moyenne }}<span class="sa-stat__unit"> %</span></span></div></div>
+    <div class="col-12 col-lg-4"><div class="sa-stat sa-stat--kpi h-100"><div class="sa-stat__head"><span class="sa-stat__icon" aria-hidden="true"><i class="bi bi-check2-circle"></i></span><span class="sa-stat__label">Formations terminées</span></div><span class="sa-stat__value">{{ stats.termines }}</span></div></div>
+  </div>
+
+  <section class="sa-card sa-card--list" aria-labelledby="titre-liste">
+  <div class="sa-card__head">
+    <div>
+      <h2 class="sa-card__title" id="titre-liste">Mes étudiants <span class="sa-badge">{{ stats.total }}</span></h2>
+      <p class="sa-caption">Progression par étudiant · trait vertical : moyenne de la promotion</p>
+    </div>
+  </div>
+{# Filtres #}
+  <form method="get" action="{% url 'formateur_etudiants' %}" class="sa-toolbar" data-filtre-ajax data-sans-chargement role="search" aria-label="Filtrer les étudiants">
+    <input type="hidden" name="onglet" value="{{ onglet }}" />
+    {% if onglet == "archives" and vagues_passees %}
+    <label class="sa-visually-hidden" for="vague">Vague</label>
+    <select id="vague" name="vague" class="sa-select">
+      {% for v in vagues_passees %}
+      <option value="{{ v.pk }}" {% if v.pk == vague.pk %}selected{% endif %}>{{ v.nom }}{% if v.annee_academique %} · {{ v.annee_academique }}{% endif %}</option>
+      {% endfor %}
+    </select>
+    {% else %}
+    <input type="hidden" name="vague" value="{{ vague.pk }}" />
+    {% endif %}
+    <label class="sa-visually-hidden" for="formation">Formation</label>
+    <select id="formation" name="formation" class="sa-select">
+      <option value="">Toutes les formations</option>
+      {% for f in formations %}
+      <option value="{{ f.pk }}" {% if filtre_formation == f.pk|stringformat:"s" %}selected{% endif %}>{{ f.nom }}</option>
+      {% endfor %}
+    </select>
+    <label class="sa-visually-hidden" for="tri">Tri</label>
+    <select id="tri" name="tri" class="sa-select">
+      <option value="nom" {% if tri == "nom" %}selected{% endif %}>Nom (A–Z)</option>
+      <option value="progression_desc" {% if tri == "progression_desc" %}selected{% endif %}>Progression ↓</option>
+      <option value="progression_asc" {% if tri == "progression_asc" %}selected{% endif %}>Progression ↑</option>
+    </select>
+    <div class="sa-search sa-toolbar__end">
+      <i class="bi bi-search" aria-hidden="true"></i>
+      <label class="sa-visually-hidden" for="q">Rechercher un étudiant</label>
+      <input id="q" name="q" type="search" class="sa-input" placeholder="Nom, e-mail…" value="{{ filtre_q }}" />
+    </div>
+  </form>
+
+  {# Résultats : remplacés par AJAX #}
+  <div class="sa-table-wrap sa-table-wrap--flush" tabindex="0" role="region" aria-label="Tableau : Mes étudiants" data-ajax-zone="resultats">
+    <table class="sa-table">
+      <thead>
+        <tr>
+          <th scope="col">Étudiant</th>
+          <th scope="col">Formation</th>
+          <th scope="col">Niveau</th>
+          <th scope="col">Progression <span class="sa-person__sub">(trait : moyenne)</span></th>
+          <th scope="col" class="sa-num">Contact</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for inscription in page_obj %}
+        <tr>
+          <td>
+            <div class="sa-person">
+              <span class="sa-avatar sa-avatar--sm" aria-hidden="true">{{ inscription.etudiant.prenom|first|upper }}{{ inscription.etudiant.nom|first|upper }}</span>
+              <span class="sa-person__text">
+                <span class="sa-person__name">{{ inscription.etudiant.prenom }} {{ inscription.etudiant.nom }}</span>
+                <span class="sa-person__sub">{{ inscription.etudiant.email }}</span>
+              </span>
+            </div>
+          </td>
+          <td>{{ inscription.formation.nom }}</td>
+          <td>{{ inscription.etudiant.niveau_etudes|default:"—" }}</td>
+          <td>
+            <div class="sa-meter" title="{{ inscription.modules_termines }} / {{ inscription.modules_total }} module(s)">
+              <div class="sa-progress{% if inscription.progression < 40 %} sa-progress--attention{% elif inscription.progression < 60 %} sa-progress--mid{% endif %}" role="progressbar" aria-label="Progression de {{ inscription.etudiant.prenom }} {{ inscription.etudiant.nom }}" aria-valuenow="{{ inscription.progression }}" aria-valuemin="0" aria-valuemax="100" style="--value: {{ inscription.progression }}%;{% if stats.moyenne %} --target: {{ stats.moyenne|stringformat:'s' }}%{% endif %}"></div>
+              <b>{{ inscription.progression }} %</b>
+            </div>
+          </td>
+          <td class="sa-num">
+            {% if inscription.etudiant.telephone %}
+            <a class="sa-btn sa-btn--secondary sa-btn--sm" href="https://wa.me/{{ inscription.etudiant.telephone|cut:' '|cut:'+'|cut:'-' }}" target="_blank" rel="noopener" title="Écrire sur WhatsApp">
+              <i class="bi bi-whatsapp" aria-hidden="true"></i>{{ inscription.etudiant.telephone }}
+            </a>
+            {% else %}
+            <span class="sa-text-muted">—</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="5">
+            <div class="sa-empty">
+              <span class="sa-empty__icon sa-empty__icon--neutral" aria-hidden="true"><i class="bi bi-people"></i></span>
+              <p class="sa-empty__text">{% if filtre_q or filtre_formation %}Aucun étudiant ne correspond à ces filtres. Modifiez la recherche ou choisissez une autre formation.{% elif not formations %}Aucune formation ne vous est encore attribuée.{% else %}Aucun étudiant inscrit dans vos formations pour cette vague.{% endif %}</p>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% if page_obj.paginator.count %}
+    <div class="sa-table-foot">
+      <span>Affichage {{ page_obj.start_index }}–{{ page_obj.end_index }} sur {{ page_obj.paginator.count }}</span>
+      {% if page_obj.paginator.num_pages > 1 %}
+      <nav class="sa-pagination" aria-label="Pagination">
+        {% if page_obj.has_previous %}<a href="?onglet={{ onglet }}&vague={{ vague.pk }}&formation={{ filtre_formation }}&tri={{ tri }}&q={{ filtre_q|urlencode }}&page={{ page_obj.previous_page_number }}">← Précédent</a>{% else %}<span aria-disabled="true">← Précédent</span>{% endif %}
+        <span aria-current="page">{{ page_obj.number }}</span>
+        {% if page_obj.has_next %}<a href="?onglet={{ onglet }}&vague={{ vague.pk }}&formation={{ filtre_formation }}&tri={{ tri }}&q={{ filtre_q|urlencode }}&page={{ page_obj.next_page_number }}">Suivant →</a>{% else %}<span aria-disabled="true">Suivant →</span>{% endif %}
+      </nav>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+</section>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+{# Filtres sans recharger la page (voir les blocs data-ajax-zone) #}
+<script src="{% static 'js/filtres_ajax.js' %}" defer></script>
+{% endblock %}

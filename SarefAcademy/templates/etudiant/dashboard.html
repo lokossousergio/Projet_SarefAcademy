@@ -1,235 +1,192 @@
-{% load static %}
+{% extends "layouts/app_etudiant.html" %}
 {% comment %}
-  Vue : etudiant_dashboard — /etudiant/
-  Variables envoyées par la vue :
-    etudiant               : l'étudiant connecté
-    candidatures           : toutes ses candidatures (avec leurs résultats)
-    candidatures_acceptees : formations en cours (accès ouvert, pas de résultat final)
-    candidature_en_attente : sa candidature en attente (ou None)
+  Vue : views.etudiant_dashboard · URL : /etudiant/ (name="etudiant_dashboard") · @etudiant_requis
+  Contexte :
+    etudiant               l'étudiant connecté (prenom, nom, email, telephone, niveau_etudes, est_bloque)
+    candidatures           toutes ses candidatures, plus récentes d'abord (avec dernier_resultat)
+    candidatures_acceptees formations en cours (accès ouvert, pas de résultat final), avec
+                           progression, modules_termines, modules_total, chapitres et
+                           repartition_modules (voir _calculer_progressions et _ajouter_suivi_chapitres)
+    parcours_principal     la première formation en cours (ou None)
+    candidature_en_attente sa candidature en attente (ou None)
+    nb_activite_semaine    chapitres terminés sur les 7 derniers jours
+    graph_activite_semaine points par jour (vide si aucune activité)
+  POST : aucun.
 {% endcomment %}
-<!doctype html>
-<html lang="fr">
-  <head>
-    <link rel="icon" type="image/x-icon" href="{% static 'images/favicon.ico' %}" />
-    <link rel="icon" type="image/png" sizes="48x48" href="{% static 'images/favicon-48x48.png' %}" />
-    <link rel="icon" type="image/png" sizes="192x192" href="{% static 'images/favicon-192x192.png' %}" />
-    <link rel="apple-touch-icon" sizes="180x180" href="{% static 'images/apple-touch-icon.png' %}" />
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Mon espace | SAREF Academy</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
-    <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-      rel="stylesheet"
-    />
-    <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
-      rel="stylesheet"
-    />
-    <link rel="stylesheet" href="{% static 'css/espace.css' %}" />
-  </head>
-  <body class="espace espace-etudiant">
-    <div class="app">
-      {% include 'partials/sidebar_apprenant.html' %}
-      <div class="app-col">
-        {% include 'partials/apprenant_topbar.html' %}
-        <main class="app-main">
-          <section class="hero mb-4">
-            <div class="row align-items-center g-3">
-              <div class="col-lg-8">
-                <span class="hero-chip">
-                  <i class="bi bi-stars"></i>
-                  Votre parcours SAREF
-                </span>
-                <h1 class="h2 fw-bold mt-3">
-                  Bonjour{% if etudiant.prenom %}, {{ etudiant.prenom }}{% endif %} 👋
-                </h1>
-                <p class="mb-0">
-                  Retrouvez les formations auxquelles vous avez accès, vos cours
-                  et les informations de votre compte.
-                </p>
-              </div>
-              <div class="col-lg-4 d-flex justify-content-lg-end">
-                <a
-                  class="btn-s btn-light-s"
-                  href="{% url 'etudiant_formations' %}"
-                >
-                  <i class="bi bi-mortarboard me-1"></i>
-                  Mes formations
-                </a>
-              </div>
-            </div>
-          </section>
-          <div class="row g-4">
-            <div class="col-xl-8">
-              <section class="s-card s-card-pad mb-4">
-                <div
-                  class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3"
-                >
-                  <div>
-                    <span class="eyebrow-s">Apprentissage</span>
-                    <h2 class="s-card-title mb-0">Mes formations en cours</h2>
-                  </div>
-                  <a class="link-s" href="{% url 'etudiant_formations' %}">
-                    Toutes mes formations
-                    <i class="bi bi-arrow-right"></i>
-                  </a>
-                </div>
-                {% for candidat in candidatures_acceptees %}
-                <article
-                  class="course-row border-top py-3 d-flex flex-wrap align-items-center gap-3"
-                >
-                  <span class="stat-icon">
-                    <i class="bi bi-mortarboard"></i>
-                  </span>
-                  <div class="flex-grow-1">
-                    <b class="d-block">{{ candidat.formation.nom }}</b>
-                    <small class="text-secondary">
-                      {{ candidat.formation.duree }} mois · {{ candidat.formation.modules.count }} modules · {{ candidat.configVague.nom }}
-                    </small>
-                  </div>
-                  <a
-                    class="btn-s btn-primary-s btn-sm-s"
-                    href="{% url 'etudiant_formation_detail' candidat.pk %}"
-                  >
-                    Suivre ma formation
-                  </a>
-                </article>
-                {% empty %}
-                <div class="text-center py-4 text-secondary border-top">
-                  <i class="bi bi-mortarboard fs-2 text-muted d-block mb-2"></i>
-                  {% if candidatures %}
-                    <p class="mb-1 fw-semibold text-dark">Aucune formation active pour le moment</p>
-                    <p class="small text-secondary mb-0">
-                      {% if etudiant.est_bloque %}Votre accès aux cours a été bloqué par l’administration.{% elif candidature_en_attente %}Votre formation sera accessible si votre candidature est acceptée.{% else %}Suivez l’avancement de vos demandes dans « Mes candidatures ».{% endif %}
-                    </p>
-                  {% else %}
-                    <p class="mb-1 fw-semibold text-dark">Aucune candidature enregistrée</p>
-                    <p class="small text-secondary mb-3">Vous n’avez pas encore postulé à une formation.</p>
-                    <a href="{% url 'candidature-formation' %}" class="btn-s btn-primary-s btn-sm-s">
-                      <i class="bi bi-plus-circle me-1"></i>
-                      Découvrir les formations
-                    </a>
-                  {% endif %}
-                </div>
-                {% endfor %}
-              </section>
-              <section class="s-card overflow-hidden">
-                <div
-                  class="s-card-head px-4 py-3 border-bottom d-flex flex-wrap justify-content-between gap-2"
-                >
-                  <h2 class="s-card-title mb-0">Mes candidatures récentes</h2>
-                  <a class="link-s" href="{% url 'etudiant_candidatures' %}">
-                    Voir mes candidatures
-                    <i class="bi bi-arrow-right"></i>
-                  </a>
-                </div>
-                <div class="table-responsive">
-                  <table class="s-table">
-                    <thead>
-                      <tr>
-                        <th>Formation</th>
-                        <th>Vague</th>
-                        <th>Date de dépôt</th>
-                        <th>Statut</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {% for candidat in candidatures %}
-                      <tr>
-                        <td>{{ candidat.formation.nom }}</td>
-                        <td>{{ candidat.configVague.nom }}</td>
-                        <td>{{ candidat.date_candidature|date:'d/m/Y' }}</td>
-                        <td>
-                          <span
-                            class="s-badge {% if candidat.dernier_resultat.decision == 'admis' %}b-actif{% elif candidat.dernier_resultat %}b-refuse{% elif candidat.statut == 'accepte' %}b-actif{% elif candidat.statut == 'refuse' %}b-refuse{% else %}b-attente{% endif %}"
-                          >
-                            {% if candidat.dernier_resultat %}{{ candidat.dernier_resultat.get_decision_display }}{% elif candidat.statut == 'accepte' %}Formation en cours{% else %}{{ candidat.get_statut_display }}{% endif %}
-                          </span>
-                        </td>
-                      </tr>
-                      {% empty %}
-                      <tr>
-                        <td colspan="4" class="text-center py-4 text-secondary">
-                          Aucune candidature n’est enregistrée pour le moment.
-                          <a href="{% url 'candidature-formation' %}">
-                            Découvrir les formations
-                          </a>
-                          .
-                        </td>
-                      </tr>
-                      {% endfor %}
-                    </tbody>
-                  </table>
-                </div>
-              </section>
-            </div>
-            <aside class="col-xl-4">
-              <section class="s-card s-card-pad mb-4">
-                <span class="eyebrow-s">Raccourcis</span>
-                <h2 class="s-card-title mt-1 mb-3">
-                  Que souhaitez-vous faire ?
-                </h2>
-                <div class="d-grid gap-2">
-                  <a
-                    class="btn-s btn-soft-s justify-content-between"
-                    href="{% url 'etudiant_formations' %}"
-                  >
-                    <span>
-                      <i class="bi bi-mortarboard me-2"></i>
-                      Consulter mes formations
-                    </span>
-                    <i class="bi bi-arrow-right"></i>
-                  </a>
-                  <a
-                    class="btn-s btn-soft-s justify-content-between"
-                    href="{% url 'etudiant_paiements' %}"
-                  >
-                    <span>
-                      <i class="bi bi-credit-card me-2"></i>
-                      Voir mes paiements
-                    </span>
-                    <i class="bi bi-arrow-right"></i>
-                  </a>
-                  <a
-                    class="btn-s btn-soft-s justify-content-between"
-                    href="{% url 'etudiant_profil' %}"
-                  >
-                    <span>
-                      <i class="bi bi-person-vcard me-2"></i>
-                      Modifier mon profil
-                    </span>
-                    <i class="bi bi-arrow-right"></i>
-                  </a>
-                </div>
-              </section>
-              <section class="s-card s-card-pad">
-                <span class="eyebrow-s">Mon profil</span>
-                <h2 class="s-card-title mt-1">
-                  {{ etudiant.prenom }} {{ etudiant.nom }}
-                </h2>
-                <p class="small text-secondary mb-3">
-                  {{ etudiant.email }}
-                  {% if etudiant.telephone %}<br />{{ etudiant.telephone }}{% endif %}
-                  {% if etudiant.niveau_etudes %}<br />{{ etudiant.niveau_etudes }}{% endif %}
-                </p>
-                <a
-                  class="btn-s btn-line-s w-100"
-                  href="{% url 'etudiant_profil' %}"
-                >
-                  Voir mon profil
-                </a>
-              </section>
-            </aside>
-          </div>
-        </main>
-      </div>
+{% block title %}Mon espace{% endblock %}
+{% block meta %}<meta name="robots" content="noindex, nofollow" />{% endblock %}
+
+{% block breadcrumb %}<li aria-current="page">Tableau de bord</li>{% endblock %}
+
+{% block page_overline %}<p class="sa-overline">Votre parcours SAREF</p>{% endblock %}
+{% block page_title %}Bonjour{% if etudiant.prenom %}, {{ etudiant.prenom }}{% endif %}{% endblock %}
+{% block page_actions %}
+<a class="sa-btn sa-btn--secondary" href="{% url 'etudiant_formations' %}"><i class="bi bi-mortarboard" aria-hidden="true"></i>Mes formations</a>
+{% if parcours_principal.chapitre_reprendre %}
+<a class="sa-btn" href="{% url 'etudiant_module_detail' parcours_principal.module_reprendre.pk %}?chapitre={{ parcours_principal.chapitre_reprendre.pk }}"><i class="bi bi-play-fill" aria-hidden="true"></i>Reprendre le cours</a>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="sa-dash">
+  {# 1. Chiffres clés #}
+  <div class="sa-dash__kpis">
+    <div class="sa-stat sa-stat--kpi">
+      <div class="sa-stat__head"><span class="sa-stat__icon" aria-hidden="true"><i class="bi bi-graph-up-arrow"></i></span><span class="sa-stat__label">Ma progression</span></div>
+      <div class="sa-stat__body"><span class="sa-stat__value">{% if parcours_principal %}{{ parcours_principal.progression }}<span class="sa-stat__unit"> %</span>{% else %}—{% endif %}</span></div>
+      <span class="sa-stat__meta">{% if parcours_principal %}{{ parcours_principal.formation.nom }}{% else %}Aucune formation en cours{% endif %}</span>
     </div>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="{% static 'js/espace.js' %}" defer></script>
-  </body>
-</html>
+    <div class="sa-stat sa-stat--kpi">
+      <div class="sa-stat__head"><span class="sa-stat__icon" aria-hidden="true"><i class="bi bi-check2-circle"></i></span><span class="sa-stat__label">Chapitres terminés</span></div>
+      <div class="sa-stat__body"><span class="sa-stat__value">{% if parcours_principal %}{{ parcours_principal.nb_chapitres_termines }}<span class="sa-stat__unit"> / {{ parcours_principal.nb_chapitres_total }}</span>{% else %}—{% endif %}</span></div>
+      <span class="sa-stat__meta">{% if parcours_principal %}{{ parcours_principal.nb_chapitres_restants }} restant{{ parcours_principal.nb_chapitres_restants|pluralize }}{% else %}Dès votre première formation{% endif %}</span>
+    </div>
+    <div class="sa-stat sa-stat--kpi">
+      <div class="sa-stat__head"><span class="sa-stat__icon" aria-hidden="true"><i class="bi bi-lightning-charge"></i></span><span class="sa-stat__label">Cette semaine</span></div>
+      <div class="sa-stat__body"><span class="sa-stat__value">{{ nb_activite_semaine }}</span></div>
+      <span class="sa-stat__meta">{% if nb_activite_semaine %}<span class="sa-trend sa-trend--up"><i class="bi bi-arrow-up-right" aria-hidden="true"></i>actif</span> {% endif %}chapitre{{ nb_activite_semaine|pluralize }} terminé{{ nb_activite_semaine|pluralize }} en 7 jours</span>
+    </div>
+    <div class="sa-stat sa-stat--kpi">
+      <div class="sa-stat__head"><span class="sa-stat__icon" aria-hidden="true"><i class="bi bi-file-earmark-text"></i></span><span class="sa-stat__label">Candidatures</span></div>
+      <div class="sa-stat__body"><span class="sa-stat__value">{{ candidatures|length }}</span></div>
+      <span class="sa-stat__meta">{% if candidature_en_attente %}<span class="sa-trend sa-trend--down">1 en attente</span> de décision{% else %}{{ candidatures_acceptees|length }} formation{{ candidatures_acceptees|length|pluralize }} en cours{% endif %}</span>
+    </div>
+  </div>
+
+  {# 2. Analyse : activité + panneau « Continuer » #}
+  {% if parcours_principal or nb_activite_semaine %}
+  <div class="sa-dash__main">
+    {% if nb_activite_semaine %}
+    {% include "partials/app/graphique.html" with titre="Mon activité des 7 derniers jours" sous_titre=nb_activite_semaine|stringformat:"s"|add:" chapitre(s) terminé(s) cette semaine" type="colonnes" points=graph_activite_semaine vide="Aucun chapitre terminé cette semaine." %}
+    {% elif parcours_principal %}
+    {% include "partials/app/graphique.html" with titre="Répartition de mes modules" sous_titre=parcours_principal.formation.nom type="segments" points=parcours_principal.repartition_modules vide="Aucun module publié pour le moment." %}
+    {% endif %}
+
+    {% if parcours_principal %}
+    <section class="sa-card sa-panel" aria-labelledby="titre-continuer">
+      <div class="sa-card__head">
+        <div>
+          <h2 class="sa-card__title" id="titre-continuer">Continuer mon parcours</h2>
+          <p class="sa-caption">{{ parcours_principal.configVague.nom }} · {{ parcours_principal.modules_termines }} sur {{ parcours_principal.modules_total }} module{{ parcours_principal.modules_total|pluralize }}</p>
+        </div>
+      </div>
+      <div class="sa-task sa-task--highlight">
+        {% if parcours_principal.chapitre_reprendre %}
+        <span class="sa-task__kicker">Prochain chapitre</span>
+        <span class="sa-task__title">Ch. {{ parcours_principal.chapitre_reprendre.ordre }} : {{ parcours_principal.chapitre_reprendre.nom }}</span>
+        <span class="sa-task__meta"><i class="bi bi-collection" aria-hidden="true"></i>{{ parcours_principal.module_reprendre.titre }}</span>
+        {% elif parcours_principal.progression >= 100 %}
+        <span class="sa-task__kicker">Terminé</span>
+        <span class="sa-task__title">Tous les modules publiés sont terminés.</span>
+        {% else %}
+        <span class="sa-task__kicker">Bientôt</span>
+        <span class="sa-task__title">Les premiers chapitres sont en préparation.</span>
+        {% endif %}
+        <span class="sa-task__meta"><i class="bi bi-mortarboard" aria-hidden="true"></i>{{ parcours_principal.formation.nom }}</span>
+        <div class="sa-meter">
+          <div class="sa-progress" role="progressbar" aria-label="Progression dans {{ parcours_principal.formation.nom }}" aria-valuenow="{{ parcours_principal.progression }}" aria-valuemin="0" aria-valuemax="100" style="--value: {{ parcours_principal.progression }}%"></div>
+          <b>{{ parcours_principal.progression }} %</b>
+        </div>
+        <div class="sa-cluster">
+          {% if parcours_principal.chapitre_reprendre %}
+          <a class="sa-btn sa-btn--sm" href="{% url 'etudiant_module_detail' parcours_principal.module_reprendre.pk %}?chapitre={{ parcours_principal.chapitre_reprendre.pk }}"><i class="bi bi-play-fill" aria-hidden="true"></i>Reprendre</a>
+          {% endif %}
+          <a class="sa-btn sa-btn--secondary sa-btn--sm" href="{% url 'etudiant_formation_detail' parcours_principal.pk %}"><i class="bi bi-list-ul" aria-hidden="true"></i>Programme</a>
+        </div>
+      </div>
+      {% if nb_activite_semaine %}
+      {% include "partials/app/graphique.html" with titre="Répartition de mes modules" type="segments" points=parcours_principal.repartition_modules vide="Aucun module publié pour le moment." %}
+      {% endif %}
+    </section>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  {# 3. Mes formations en cours #}
+  <section class="sa-card" aria-labelledby="titre-formations">
+    <div class="sa-card__head">
+      <div>
+        <h2 class="sa-card__title" id="titre-formations">Mes formations en cours <span class="sa-badge">{{ candidatures_acceptees|length }}</span></h2>
+        <p class="sa-caption">Progression par formation, chapitres terminés</p>
+      </div>
+      <a class="sa-btn sa-btn--secondary sa-btn--sm" href="{% url 'etudiant_formations' %}">Tout voir<i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+    </div>
+    {% if candidatures_acceptees %}
+    <ul class="sa-rows">
+      {% for candidat in candidatures_acceptees %}
+      <li class="sa-row sa-row--action">
+        <span class="sa-item__icon" aria-hidden="true"><i class="bi bi-mortarboard"></i></span>
+        <span class="sa-person__text">
+          <a class="sa-person__name sa-row__link" href="{% url 'etudiant_formation_detail' candidat.pk %}">{{ candidat.formation.nom }}</a>
+          <span class="sa-person__sub">{{ candidat.configVague.nom }} · {{ candidat.nb_chapitres_termines }} / {{ candidat.nb_chapitres_total }} chapitre{{ candidat.nb_chapitres_total|pluralize }} · {{ candidat.formation.duree }} mois</span>
+        </span>
+        <div class="sa-meter">
+          <div class="sa-progress" role="progressbar" aria-label="Progression dans {{ candidat.formation.nom }}" aria-valuenow="{{ candidat.progression }}" aria-valuemin="0" aria-valuemax="100" style="--value: {{ candidat.progression }}%"></div>
+          <b>{{ candidat.progression }} %</b>
+        </div>
+        <a class="sa-btn sa-btn--sm" href="{% url 'etudiant_formation_detail' candidat.pk %}">Suivre<span class="sa-visually-hidden"> ma formation : {{ candidat.formation.nom }}</span></a>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="sa-empty">
+      <span class="sa-empty__icon" aria-hidden="true"><i class="bi bi-mortarboard"></i></span>
+      {% if candidatures %}
+        <p class="sa-empty__title">Aucune formation active pour le moment</p>
+        <p class="sa-empty__text">
+          {% if etudiant.est_bloque %}Votre accès aux cours a été bloqué par l’administration.{% elif candidature_en_attente %}Votre formation sera accessible si votre candidature est acceptée.{% else %}Suivez l’avancement de vos demandes dans « Mes candidatures ».{% endif %}
+        </p>
+      {% else %}
+        <p class="sa-empty__title">Aucune candidature enregistrée</p>
+        <p class="sa-empty__text">Vous n’avez pas encore postulé à une formation.</p>
+        <a class="sa-btn sa-btn--sm" href="{% url 'candidature-formation' %}"><i class="bi bi-plus-circle" aria-hidden="true"></i>Découvrir les formations</a>
+      {% endif %}
+    </div>
+    {% endif %}
+  </section>
+
+  {# 4. Mes candidatures #}
+  {% if candidatures %}
+  <section class="sa-card" aria-labelledby="titre-candidatures">
+    <div class="sa-card__head">
+      <div>
+        <h2 class="sa-card__title" id="titre-candidatures">Mes candidatures</h2>
+        <p class="sa-caption">La plus récente d’abord</p>
+      </div>
+      <a class="sa-btn sa-btn--secondary sa-btn--sm" href="{% url 'etudiant_candidatures' %}">Tout voir<i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+    </div>
+    <div class="sa-table-wrap sa-table-wrap--flush" tabindex="0" role="region" aria-label="Tableau : Mes candidatures">
+      <table class="sa-table">
+        <thead>
+          <tr>
+            <th scope="col">Formation</th>
+            <th scope="col">Vague</th>
+            <th scope="col">Déposée le</th>
+            <th scope="col">Statut</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for candidat in candidatures %}
+          <tr>
+            <td>
+              <div class="sa-item">
+                <span class="sa-item__icon" aria-hidden="true"><i class="bi bi-file-earmark-text"></i></span>
+                <span class="sa-person__name">{{ candidat.formation.nom }}</span>
+              </div>
+            </td>
+            <td>{{ candidat.configVague.nom }}</td>
+            <td>{{ candidat.date_candidature|date:'j M Y' }}</td>
+            <td>
+              <span class="sa-badge {% if candidat.dernier_resultat.decision == 'admis' %}sa-badge--success{% elif candidat.dernier_resultat %}sa-badge--danger{% elif candidat.statut == 'accepte' %}sa-badge--success{% elif candidat.statut == 'refuse' %}sa-badge--danger{% else %}sa-badge--warning{% endif %}">
+                {% if candidat.dernier_resultat %}{{ candidat.dernier_resultat.get_decision_display }}{% elif candidat.statut == 'accepte' %}Formation en cours{% else %}{{ candidat.get_statut_display }}{% endif %}
+              </span>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

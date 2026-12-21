@@ -1,0 +1,329 @@
+/* =============================================================================
+   SAREF Academy — Page d'accueil (templates/index.html)
+   Complète static/ds/layouts/site.css (hero navy, photo, tuiles, parcours).
+   Ici : ce qui n'existe que sur l'accueil. Tokens --sa-* uniquement.
+
+   Sommaire
+     1. Hero : grille et index des métiers
+     2. Espace étudiant : texte + illustration d'interface
+     3. Pédagogie : piliers et photos
+     4. FAQ et contact : deux colonnes
+   ============================================================================= */
+
+/* 1. HERO ==================================================================== */
+.sa-home-hero__grid {
+  display: grid;
+  gap: var(--sa-space-10);
+  align-items: center;
+}
+.sa-home-hero__text { display: grid; gap: var(--sa-space-6); }
+.sa-home-hero__text .sa-cluster { margin-top: var(--sa-space-2); }
+@media (min-width: 992px) {
+  .sa-home-hero__grid { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+}
+
+/* Index des métiers : 6 liens en bas du hero, séparés par des filets.
+   Le métier survolé ou focalisé (aria-current) change la photo du hero. */
+.sa-home-index {
+  margin-top: var(--sa-space-12);
+  border-top: var(--sa-border-width) solid var(--sa-border-inverse);
+}
+.sa-home-index ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 768px) { .sa-home-index ul { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1200px) { .sa-home-index ul { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.sa-home-index li { border-bottom: var(--sa-border-width) solid var(--sa-border-inverse); }
+@media (min-width: 1200px) { .sa-home-index li { border-bottom: 0; } }
+.sa-home-index a {
+  position: relative;
+  display: grid;
+  gap: var(--sa-space-1);
+  min-height: 100%;
+  padding: var(--sa-space-5) var(--sa-space-4) var(--sa-space-6) 0;
+  color: var(--sa-text-inverse-muted);
+  text-decoration: none;
+  transition: color var(--sa-duration) var(--sa-ease);
+}
+/* Trait bleu au-dessus du métier actif */
+.sa-home-index a::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 0;
+  right: var(--sa-space-4);
+  height: 2px;
+  background: var(--sa-blue-400);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--sa-duration-slow) var(--sa-ease);
+}
+.sa-home-index a span {
+  color: var(--sa-white);
+  font-family: var(--sa-font-display);
+  font-size: var(--sa-text-md);
+  font-weight: var(--sa-weight-semibold);
+  letter-spacing: var(--sa-tracking-tight);
+  line-height: var(--sa-leading-snug);
+}
+.sa-home-index a small { font-size: var(--sa-text-sm); }
+.sa-home-index a:hover,
+.sa-home-index a[aria-current="true"] { color: var(--sa-white); }
+.sa-home-index a[aria-current="true"]::before,
+.sa-home-index a:hover::before { transform: scaleX(1); }
+.sa-home-index a:focus-visible { outline: 2px solid var(--sa-blue-300); outline-offset: -2px; }
+
+/* 2. ESPACE ÉTUDIANT ========================================================= */
+.sa-home-product { display: grid; gap: var(--sa-space-12); align-items: center; }
+@media (min-width: 992px) { .sa-home-product { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: var(--sa-space-16); } }
+
+.sa-home-points { display: grid; gap: var(--sa-space-6); margin: 0; padding: 0; list-style: none; }
+.sa-home-points li { display: grid; grid-template-columns: auto 1fr; gap: var(--sa-space-4); }
+.sa-home-points .bi {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--sa-radius-md);
+  background: var(--sa-primary-soft);
+  color: var(--sa-primary);
+  font-size: var(--sa-text-lg);
+}
+.sa-home-points h3 { margin: 0 0 var(--sa-space-1); font-size: var(--sa-title-5); }
+.sa-home-points p { margin: 0; color: var(--sa-text-secondary); }
+
+/* Illustration : fenêtre d'application sur fond navy */
+.sa-home-product__shot {
+  display: grid;
+  gap: var(--sa-space-3);
+  margin: 0;
+}
+.sa-home-product__shot .sa-caption { text-align: center; }
+.sa-home-device {
+  padding: clamp(1rem, 0.5rem + 3vw, 2.5rem);
+  border-radius: var(--sa-radius-xl);
+  background: var(--sa-gradient-aurora-flip);
+}
+.sa-home-device__bar {
+  display: flex;
+  gap: var(--sa-space-2);
+  padding: var(--sa-space-3) var(--sa-space-4);
+  border-radius: var(--sa-radius-lg) var(--sa-radius-lg) 0 0;
+  background: var(--sa-gray-100);
+}
+.sa-home-device__bar span { width: 0.625rem; height: 0.625rem; border-radius: var(--sa-radius-pill); background: var(--sa-gray-300); }
+.sa-home-device__body {
+  display: grid;
+  gap: var(--sa-space-4);
+  padding: var(--sa-space-6);
+  border-radius: 0 0 var(--sa-radius-lg) var(--sa-radius-lg);
+  background: var(--sa-surface);
+  box-shadow: var(--sa-shadow-lg);
+}
+.sa-home-device__hello {
+  margin: 0;
+  font-family: var(--sa-font-display);
+  font-size: var(--sa-text-lg);
+  font-weight: var(--sa-weight-semibold);
+}
+.sa-home-device__card {
+  display: grid;
+  gap: var(--sa-space-3);
+  padding: var(--sa-space-4);
+  border: var(--sa-border-width) solid var(--sa-border);
+  border-radius: var(--sa-radius-md);
+}
+.sa-home-device__card p { margin: 0; color: var(--sa-text-secondary); font-size: var(--sa-text-sm); }
+.sa-home-device__row { display: flex; justify-content: space-between; gap: var(--sa-space-3); font-size: var(--sa-text-sm); }
+.sa-home-device__row span { font-variant-numeric: tabular-nums; }
+.sa-home-device__list { display: grid; gap: var(--sa-space-1); margin: 0; padding: 0; list-style: none; font-size: var(--sa-text-sm); }
+.sa-home-device__list li {
+  display: flex;
+  align-items: center;
+  gap: var(--sa-space-3);
+  padding: var(--sa-space-2) var(--sa-space-3);
+  border-radius: var(--sa-radius-sm);
+  color: var(--sa-text-secondary);
+}
+.sa-home-device__list .bi { color: var(--sa-gray-400); }
+.sa-home-device__list .is-done .bi { color: var(--sa-success-strong); }
+.sa-home-device__list .is-current { background: var(--sa-primary-soft); color: var(--sa-text); font-weight: var(--sa-weight-medium); }
+.sa-home-device__list .is-current .bi { color: var(--sa-primary); }
+
+/* 3. PÉDAGOGIE =============================================================== */
+.sa-home-split { display: grid; gap: var(--sa-space-12); align-items: center; }
+@media (min-width: 992px) { .sa-home-split { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sa-space-16); } }
+.sa-home-split--top { align-items: start; }
+
+.sa-home-pillars { display: grid; gap: 0; margin: 0; }
+.sa-home-pillars > div {
+  display: grid;
+  gap: var(--sa-space-1);
+  padding-block: var(--sa-space-5);
+  border-top: var(--sa-border-width) solid var(--sa-border);
+}
+@media (min-width: 576px) {
+  .sa-home-pillars > div { grid-template-columns: 10rem 1fr; gap: var(--sa-space-6); }
+}
+.sa-home-pillars dt {
+  font-family: var(--sa-font-display);
+  font-size: var(--sa-text-md);
+  font-weight: var(--sa-weight-semibold);
+}
+.sa-home-pillars dd { margin: 0; color: var(--sa-text-secondary); }
+
+/* Trois photos : une haute à gauche, deux empilées à droite */
+.sa-home-collage {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: var(--sa-space-3);
+  aspect-ratio: 5 / 4;
+}
+.sa-home-collage img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: var(--sa-radius-lg);
+}
+.sa-home-collage img:first-child { grid-row: 1 / -1; }
+
+/* 4. FAQ ET CONTACT ========================================================== */
+.sa-home-faq { display: grid; gap: var(--sa-space-3); }
+@media (min-width: 992px) {
+  .sa-home-split > .sa-site-head { position: sticky; top: 6rem; margin-bottom: 0; }
+}
+
+/* 4 bis. CONTACT : canaux + carte de formulaire sur fond clair ============== */
+.sa-home-contact .sa-site-head { margin-bottom: var(--sa-space-8); }
+
+.sa-home-channels {
+  display: grid;
+  gap: var(--sa-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sa-home-channel {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sa-space-4);
+  padding: var(--sa-space-5) var(--sa-space-6);
+  border: var(--sa-border-width) solid var(--sa-border);
+  border-radius: var(--sa-radius-lg);
+  background: var(--sa-surface);
+  color: var(--sa-text);
+  text-decoration: none;
+  box-shadow: var(--sa-shadow-card);
+  transition:
+    background-color var(--sa-duration) var(--sa-ease),
+    border-color var(--sa-duration) var(--sa-ease),
+    box-shadow var(--sa-duration) var(--sa-ease),
+    transform var(--sa-duration) var(--sa-ease);
+}
+.sa-home-channel:hover {
+  border-color: var(--sa-border-brand);
+  background: var(--sa-surface);
+  color: var(--sa-text);
+  box-shadow: var(--sa-shadow-md);
+  transform: translateY(-2px);
+}
+.sa-home-channel:focus-visible {
+  outline: 2px solid var(--sa-focus);
+  outline-offset: 2px;
+}
+.sa-home-channel__icon {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--sa-radius-md);
+  background: var(--sa-blue-500);
+  color: var(--sa-white);
+  font-size: 1.15rem;
+}
+.sa-home-channel--turquoise .sa-home-channel__icon {
+  background: var(--sa-turquoise-50);
+  color: var(--sa-turquoise-700);
+}
+.sa-home-channel__body { display: grid; gap: var(--sa-space-1); min-width: 0; }
+.sa-home-channel__label {
+  color: var(--sa-text-secondary);
+  font-size: var(--sa-text-xs);
+  font-weight: var(--sa-weight-semibold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.sa-home-channel__value {
+  font-family: var(--sa-font-display);
+  font-size: var(--sa-text-md);
+  font-weight: var(--sa-weight-semibold);
+  letter-spacing: var(--sa-tracking-tight);
+  line-height: var(--sa-leading-snug);
+  overflow-wrap: anywhere;
+}
+.sa-home-channel__meta { color: var(--sa-text-secondary); font-size: var(--sa-text-sm); }
+.sa-home-channel__arrow {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: var(--sa-border-width) solid var(--sa-border);
+  border-radius: var(--sa-radius-pill);
+  color: var(--sa-text-secondary);
+  transition:
+    background-color var(--sa-duration) var(--sa-ease),
+    border-color var(--sa-duration) var(--sa-ease),
+    color var(--sa-duration) var(--sa-ease),
+    transform var(--sa-duration) var(--sa-ease);
+}
+.sa-home-channel:hover .sa-home-channel__arrow {
+  border-color: var(--sa-primary);
+  background: var(--sa-primary);
+  color: var(--sa-white);
+  transform: translate(2px, -2px);
+}
+
+.sa-home-contact__note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sa-space-3);
+  margin: var(--sa-space-6) 0 0;
+  color: var(--sa-text-secondary);
+  font-size: var(--sa-text-sm);
+}
+.sa-home-contact__note .bi { flex: none; color: var(--sa-primary); font-size: 1.1em; line-height: 1.5; }
+.sa-home-contact__note a {
+  color: var(--sa-link);
+  font-weight: var(--sa-weight-medium);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.sa-home-contact__note a:hover { color: var(--sa-link-hover); }
+
+/* Carte du formulaire */
+.sa-home-contact__form {
+  border-color: var(--sa-border);
+  box-shadow: var(--sa-shadow-md);
+  color: var(--sa-text);
+}
+.sa-home-contact__form-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sa-space-4);
+  margin-bottom: var(--sa-space-2);
+}
+.sa-home-contact__form-head .sa-card__icon { flex: none; }
+.sa-home-contact__form-head .sa-card__title { margin: 0 0 var(--sa-space-1); }
+.sa-home-contact__form-head .sa-caption { margin: 0; }
+
+@media (max-width: 575.98px) {
+  .sa-home-channel { padding: var(--sa-space-4); gap: var(--sa-space-3); }
+  .sa-home-channel__arrow { display: none; }
+  .sa-home-channel__value { font-size: var(--sa-text-base); letter-spacing: 0; }
+}

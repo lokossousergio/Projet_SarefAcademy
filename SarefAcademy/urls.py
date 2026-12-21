@@ -1,5 +1,6 @@
 from django.urls import path
 from . import views
+from .design_system import design_system, design_system_app
 from django.views.generic import TemplateView
 urlpatterns = [
     # ===== Site Public & Formations =====
@@ -33,6 +34,7 @@ urlpatterns = [
     path('formateur/formations/<int:formation_id>/', views.formateur_formation_detail, name='formateur_formation_detail'),
     path('formateur/chapitre/<int:formation_id>/<int:chapitre_id>/', views.formateur_chapitre_detail, name='formateur_chapitre_detail'),
     path('formateur/etudiants/', views.formateur_etudiants, name='formateur_etudiants'),
+    path('formateur/profil/', views.formateur_profil, name='formateur_profil'),
 
     # ===== Espace Étudiant =====
     path('etudiant/', views.etudiant_dashboard, name='etudiant_dashboard'),
@@ -67,6 +69,10 @@ urlpatterns = [
     path('administration/configuration-vague/', views.admin_configuration_vague, name='admin_configuration_vague'),
     path('administration/chapitre/<int:formation_id>/<int:chapitre_id>/', views.admin_chapitre_detail, name='admin_chapitre_detail'),
 
+
+    # ===== Design system (DEBUG ou administrateur) =====
+    path('design-system/', design_system, name='design_system'),
+    path('design-system/app/', design_system_app, name='design_system_app'),
 
     path('google6c9a8cb320752418.html', TemplateView.as_view(template_name='google6c9a8cb320752418.html', content_type='text/html'), name='google_verification'),
 

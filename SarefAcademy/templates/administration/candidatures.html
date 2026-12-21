@@ -1,256 +1,170 @@
+{% extends "layouts/app_admin.html" %}
 {% load static %}
 {% comment %}
-  Vue : admin_candidatures — /administration/candidatures/
-  Variables envoyées par la vue :
-    candidatures / page_obj : la page de candidatures affichée (15 par page)
-    paginator               : la pagination
-    vague_courante          : la vague en cours (ou None)
-    formations              : toutes les formations (liste du filtre)
+  Vue : views.admin_candidatures · URL : /administration/candidatures/ (name="admin_candidatures") · @admin_requis
+  Contexte :
+    candidatures / page_obj  la page de candidatures affichée (15 par page) ; paginator
+    vague_courante           la vague en cours (ou None)
+    formations               toutes les formations (liste du filtre)
     nb_total, nb_attente, nb_accepte, nb_refuse : compteurs avant filtres
-    filtre_statut, filtre_q, filtre_formation, filtre_tri : filtres choisis (GET)
-  Liens : ?statut= ?q= ?formation= ?tri= ?page= ?export=csv
+    filtre_statut, filtre_q, filtre_formation, filtre_tri : filtres choisis
+  GET : statut, q, formation, tri, page, export=pdf. POST : aucun.
+  Les blocs data-ajax-zone (export, onglets, resultats) sont remplacés par
+  static/js/filtres_ajax.js sans recharger la page : garder leurs noms.
+  Les classes pill-tabs / pill des onglets sont lues par ce script (la pastille
+  cliquée garde la recherche et les listes choisies) : ne pas les retirer.
 {% endcomment %}
-<!doctype html>
-<html lang="fr">
-  <head>
-    <link rel="icon" type="image/x-icon" href="{% static 'images/favicon.ico' %}" />
-    <link rel="icon" type="image/png" sizes="48x48" href="{% static 'images/favicon-48x48.png' %}" />
-    <link rel="icon" type="image/png" sizes="192x192" href="{% static 'images/favicon-192x192.png' %}" />
-    <link rel="apple-touch-icon" sizes="180x180" href="{% static 'images/apple-touch-icon.png' %}" />
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#335cec" />
-    <title>Candidatures | SAREF Academy</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
-    <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-      rel="stylesheet"
-    />
-    <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
-      rel="stylesheet"
-    />
-    <link rel="stylesheet" href="{% static 'css/espace.css' %}" />
-    <script>
-      document.documentElement.classList.add("js");
-    </script>
-  </head>
-  <body class="espace espace-admin">
-    {% include "partials/feedback_modal.html" %}
-    <div class="app">
-      {% include 'partials/sidebar_admin.html' %}
-      <div class="app-col">
-        {% include 'partials/admin_topbar.html' %}
-        <main class="app-main">
-          <div class="page-head">
-            <div>
-              <h1 class="page-title">Candidatures</h1>
-              <p class="page-sub">
-                {% if vague_courante %}{{ nb_total }} candidature{{ nb_total|pluralize }} · Vague en cours : <b>{{ vague_courante.nom }}</b>{% else %}Aucune vague en cours{% endif %} ·
-                les dossiers en attente des vagues en suivi sont inclus. Les autres se consultent dans
-                <a href="{% url 'admin_vagues' %}">Vagues &amp; années</a>
-              </p>
-            </div>
-            <div class="d-flex flex-wrap gap-2">
-              <!-- Export PDF de la liste filtrée (mis à jour par les filtres AJAX) -->
-              <a class="btn-s btn-line-s" data-ajax-zone="export" href="?export=pdf{% if filtre_statut %}&statut={{ filtre_statut|urlencode }}{% endif %}{% if filtre_q %}&q={{ filtre_q|urlencode }}{% endif %}{% if filtre_formation %}&formation={{ filtre_formation|urlencode }}{% endif %}{% if filtre_tri %}&tri={{ filtre_tri|urlencode }}{% endif %}">
-                <i class="bi bi-file-earmark-pdf"></i>
-                Exporter (PDF)
-              </a>
-            </div>
-          </div>
-          <!-- Filtres : envoyés en AJAX par filtres_ajax.js -->
-          <form method="get" action="{% url 'admin_candidatures' %}" class="s-card toolbar reveal" data-filtre-ajax data-sans-chargement>
-            <!-- Pastille choisie (statut), gardée quand on tape une recherche -->
-            <input type="hidden" name="statut" value="{{ filtre_statut }}" />
-            <!-- Pastilles : remplacées par AJAX (compteurs et pastille active) -->
-            <nav class="pill-tabs" aria-label="Filtrer" data-ajax-zone="onglets">
-              <a
-                class="pill {% if not filtre_statut %}active{% endif %}"
-                href="?statut="
-              >
-                Toutes
-                <span class="n">{{ nb_total }}</span>
-              </a>
-              <a
-                class="pill {% if filtre_statut == 'attente' or filtre_statut == 'en_attente' %}active{% endif %}"
-                href="?statut=attente"
-              >
-                En attente
-                <span class="n">{{ nb_attente }}</span>
-              </a>
-              <a
-                class="pill {% if filtre_statut == 'accepte' %}active{% endif %}"
-                href="?statut=accepte"
-              >
-                Acceptées
-                <span class="n">{{ nb_accepte }}</span>
-              </a>
-              <a
-                class="pill {% if filtre_statut == 'refuse' %}active{% endif %}"
-                href="?statut=refuse"
-              >
-                Refusées
-                <span class="n">{{ nb_refuse }}</span>
-              </a>
-            </nav>
-            <div class="search-box ms-lg-auto" style="max-width: 15rem">
-              <i class="bi bi-search"></i>
-              <label class="visually-hidden" for="q">Rechercher</label>
-              <input
-                id="q"
-                name="q"
-                type="search"
-                class="s-input"
-                placeholder="Nom, e-mail…"
-                value="{{ filtre_q }}"
-              />
-            </div>
-            <label class="visually-hidden" for="f">Formation</label>
-            <select
-              id="f"
-              name="formation"
-              class="s-input form-select w-auto"
-            >
-              <option value="">Toutes les formations</option>
-              {% for f in formations %}
-              <option value="{{ f.pk }}" {% if filtre_formation == f.pk|stringformat:"s" %}selected{% endif %}>{{ f.nom }}</option>
-              {% endfor %}
-            </select>
-            <label class="visually-hidden" for="t">Tri</label>
-            <select id="t" name="tri" class="s-input form-select w-auto">
-              <option value="recent" {% if not filtre_tri or filtre_tri == 'recent' %}selected{% endif %}>Plus récentes</option>
-              <option value="nom" {% if filtre_tri == 'nom' or filtre_tri == 'Nom (A–Z)' %}selected{% endif %}>Nom (A–Z)</option>
-            </select>
-          </form>
-          <!-- Résultats : remplacés par AJAX -->
-          <div class="s-card overflow-hidden reveal" data-ajax-zone="resultats">
-            <div class="table-responsive">
-              <table class="s-table" id="t-cand" data-empty="#vide-t-cand">
-                <thead>
-                  <tr>
-                    <th>Candidat</th>
-                    <th>Formation</th>
-                    <th>Vague</th>
-                    <th>Date de candidature</th>
-                    <th>Statut</th>
-                    <th></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {% for candidat in candidatures %}
-                  <tr data-status="{% if candidat.statut == 'en_attente' %}attente{% else %}{{ candidat.statut }}{% endif %}">
-                    <td>
-                      <div class="user-cell">
-                        <span class="avatar">
-                          {% if candidat.etudiant.prenom and candidat.etudiant.nom %}
-                            {{ candidat.etudiant.prenom|slice:":1"|upper }}{{ candidat.etudiant.nom|slice:":1"|upper }}
-                          {% else %}
-                            {{ candidat.etudiant.nom|slice:":2"|upper }}
-                          {% endif %}
-                        </span>
-                        <div>
-                          <b>{{ candidat.etudiant.prenom }} {{ candidat.etudiant.nom }}</b>{% if candidat.etudiant.supprime_le %} <span class="s-badge b-archive">Compte supprimé</span>{% endif %}
-                          <small>{{ candidat.etudiant.email }}</small>
-                        </div>
-                      </div>
-                    </td>
-                    <td>{{ candidat.formation.nom }}</td>
-                    <td>{{ candidat.configVague.nom }}</td>
-                    <td>{{ candidat.date_candidature|date:"j M Y" }}</td>
-                    <td>
-                      {% if candidat.statut == 'en_attente' %}
-                        <span class="s-badge b-attente">En attente</span>
-                      {% elif candidat.statut == 'accepte' %}
-                        <span class="s-badge b-accepte">Accepté</span>
-                      {% elif candidat.statut == 'refuse' %}
-                        <span class="s-badge b-refuse">Refusé</span>
-                      {% else %}
-                        <span class="s-badge">{{ candidat.get_statut_display }}</span>
-                      {% endif %}
-                    </td>
-                    <td class="text-end">
-                      {% if candidat.statut == 'en_attente' %}
-                        <a
-                          class="btn-s btn-primary-s btn-sm-s"
-                          href="{% url 'admin_candidature_detail' pk=candidat.pk %}"
-                        >
-                          Examiner
-                        </a>
-                      {% else %}
-                        <a
-                          class="btn-s btn-soft-s btn-sm-s"
-                          href="{% url 'admin_candidature_detail' pk=candidat.pk %}"
-                        >
-                          Voir
-                        </a>
-                      {% endif %}
-                    </td>
-                  </tr>
-                  {% empty %}
-                  <tr>
-                    <td colspan="6" class="text-center text-muted py-4">
-                      {% if vague_courante %}
-                      Aucune candidature trouvée.
-                      {% else %}
-                      Aucune vague n’est en cours.
-                      <a href="{% url 'admin_configuration_vague' %}">Configurer une vague</a>
-                      ou consulter les vagues passées dans
-                      <a href="{% url 'admin_vagues' %}">Vagues &amp; années</a>.
-                      {% endif %}
-                    </td>
-                  </tr>
-                  {% endfor %}
-                </tbody>
-              </table>
-            </div>
-            <div class="empty-s" id="vide-t-cand" hidden>
-              <i class="bi bi-search fs-3 d-block mb-2"></i>
-              Aucun résultat pour ce filtre.
-            </div>
-            <div class="table-foot">
-              {% if paginator.count > 0 %}
-                <span>Affichage {{ page_obj.start_index }}–{{ page_obj.end_index }} sur {{ paginator.count }}</span>
-              {% else %}
-                <span>Affichage 0 sur 0</span>
-              {% endif %}
-              {% if paginator.num_pages > 1 %}
-              <nav class="pager" aria-label="Pagination">
-                {% if page_obj.has_previous %}
-                  <a href="?page={{ page_obj.previous_page_number }}{% if filtre_statut %}&statut={{ filtre_statut }}{% endif %}{% if filtre_q %}&q={{ filtre_q|urlencode }}{% endif %}{% if filtre_formation %}&formation={{ filtre_formation|urlencode }}{% endif %}{% if filtre_tri %}&tri={{ filtre_tri }}{% endif %}">← Précédent</a>
-                {% else %}
-                  <span class="off">← Précédent</span>
-                {% endif %}
+{% block title %}Candidatures{% endblock %}
+{% block meta %}<meta name="robots" content="noindex, nofollow" />{% endblock %}
 
-                {% for p in paginator.page_range %}
-                  {% if p == page_obj.number %}
-                    <span class="on" aria-current="page">{{ p }}</span>
-                  {% elif p >= page_obj.number|add:"-2" and p <= page_obj.number|add:"2" %}
-                    <a href="?page={{ p }}{% if filtre_statut %}&statut={{ filtre_statut }}{% endif %}{% if filtre_q %}&q={{ filtre_q|urlencode }}{% endif %}{% if filtre_formation %}&formation={{ filtre_formation|urlencode }}{% endif %}{% if filtre_tri %}&tri={{ filtre_tri }}{% endif %}">{{ p }}</a>
-                  {% endif %}
-                {% endfor %}
+{% block breadcrumb %}<li aria-current="page">Candidatures</li>{% endblock %}
 
-                {% if page_obj.has_next %}
-                  <a href="?page={{ page_obj.next_page_number }}{% if filtre_statut %}&statut={{ filtre_statut }}{% endif %}{% if filtre_q %}&q={{ filtre_q|urlencode }}{% endif %}{% if filtre_formation %}&formation={{ filtre_formation|urlencode }}{% endif %}{% if filtre_tri %}&tri={{ filtre_tri }}{% endif %}">Suivant →</a>
-                {% else %}
-                  <span class="off">Suivant →</span>
-                {% endif %}
-              </nav>
-              {% endif %}
-            </div>
-          </div>
-        </main>
-      </div>
+{% block page_title %}Candidatures{% endblock %}
+
+{% block page_actions %}
+{# Export PDF de la liste filtrée (mis à jour par les filtres AJAX) #}
+<a class="sa-btn sa-btn--secondary" data-ajax-zone="export" href="?export=pdf{% if filtre_statut %}&statut={{ filtre_statut|urlencode }}{% endif %}{% if filtre_q %}&q={{ filtre_q|urlencode }}{% endif %}{% if filtre_formation %}&formation={{ filtre_formation|urlencode }}{% endif %}{% if filtre_tri %}&tri={{ filtre_tri|urlencode }}{% endif %}">
+  <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i>Exporter (PDF)
+</a>
+{% endblock %}
+
+{% block content %}
+<section class="sa-card sa-card--list" aria-labelledby="titre-liste">
+  <div class="sa-card__head">
+    <div>
+      <h2 class="sa-card__title" id="titre-liste">Toutes les candidatures <span class="sa-badge">{{ nb_total }}</span>{% if nb_attente %} <span class="sa-badge sa-badge--warning">{{ nb_attente }} en attente</span>{% endif %}</h2>
+      <p class="sa-caption">{% if vague_courante %}{{ nb_total }} candidature{{ nb_total|pluralize }} · Vague en cours : {{ vague_courante.nom }}{% else %}Aucune vague en cours{% endif %}. Les dossiers en attente des vagues en suivi sont inclus ; les autres se consultent dans <a class="sa-link" href="{% url 'admin_vagues' %}">Vagues et années</a>.</p>
     </div>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="{% static 'js/espace.js' %}" defer></script>
-    <!-- Filtres sans recharger la page (voir les blocs data-ajax-zone) -->
-    <script src="{% static 'js/filtres_ajax.js' %}" defer></script>
-      {% include "partials/form_validation_scripts.html" %}
-</body>
-</html>
+  </div>
+  {# Filtres : envoyés en AJAX par filtres_ajax.js #}
+  <form method="get" action="{% url 'admin_candidatures' %}" class="sa-toolbar" data-filtre-ajax data-sans-chargement role="search" aria-label="Filtrer les candidatures">
+    {# Pastille choisie (statut), gardée quand on tape une recherche #}
+    <input type="hidden" name="statut" value="{{ filtre_statut }}" />
+    {# Pastilles : remplacées par AJAX (compteurs et pastille active) #}
+    <nav class="sa-tabs pill-tabs" aria-label="Filtrer par statut" data-ajax-zone="onglets">
+      <a class="sa-tabs__item pill" href="?statut=" {% if not filtre_statut %}aria-current="page"{% endif %}>Toutes <span class="sa-tabs__count">{{ nb_total }}</span></a>
+      <a class="sa-tabs__item pill" href="?statut=attente" {% if filtre_statut == 'attente' or filtre_statut == 'en_attente' %}aria-current="page"{% endif %}>En attente <span class="sa-tabs__count">{{ nb_attente }}</span></a>
+      <a class="sa-tabs__item pill" href="?statut=accepte" {% if filtre_statut == 'accepte' %}aria-current="page"{% endif %}>Acceptées <span class="sa-tabs__count">{{ nb_accepte }}</span></a>
+      <a class="sa-tabs__item pill" href="?statut=refuse" {% if filtre_statut == 'refuse' %}aria-current="page"{% endif %}>Refusées <span class="sa-tabs__count">{{ nb_refuse }}</span></a>
+    </nav>
+    <label class="sa-visually-hidden" for="f">Formation</label>
+    <select id="f" name="formation" class="sa-select">
+      <option value="">Toutes les formations</option>
+      {% for f in formations %}
+      <option value="{{ f.pk }}" {% if filtre_formation == f.pk|stringformat:"s" %}selected{% endif %}>{{ f.nom }}</option>
+      {% endfor %}
+    </select>
+    <label class="sa-visually-hidden" for="t">Tri</label>
+    <select id="t" name="tri" class="sa-select">
+      <option value="recent" {% if not filtre_tri or filtre_tri == 'recent' %}selected{% endif %}>Plus récentes</option>
+      <option value="nom" {% if filtre_tri == 'nom' or filtre_tri == 'Nom (A–Z)' %}selected{% endif %}>Nom (A–Z)</option>
+    </select>
+    <div class="sa-search sa-toolbar__end">
+      <i class="bi bi-search" aria-hidden="true"></i>
+      <label class="sa-visually-hidden" for="q">Rechercher un candidat</label>
+      <input id="q" name="q" type="search" class="sa-input" placeholder="Nom, e-mail…" value="{{ filtre_q }}" />
+    </div>
+  </form>
+
+  {# Résultats : remplacés par AJAX #}
+  <div class="sa-table-wrap sa-table-wrap--flush" tabindex="0" role="region" aria-label="Tableau : Candidatures" data-ajax-zone="resultats">
+    <table class="sa-table" id="t-cand">
+      <thead>
+        <tr>
+          <th scope="col">Candidat</th>
+          <th scope="col">Formation</th>
+          <th scope="col">Vague</th>
+          <th scope="col">Date de candidature</th>
+          <th scope="col">Statut</th>
+          <th scope="col" class="sa-num"><span class="sa-visually-hidden">Action</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for candidat in candidatures %}
+        <tr data-status="{% if candidat.statut == 'en_attente' %}attente{% else %}{{ candidat.statut }}{% endif %}">
+          <td>
+            <div class="sa-cluster">
+              <span class="sa-avatar sa-avatar--sm" aria-hidden="true">
+                {% if candidat.etudiant.prenom and candidat.etudiant.nom %}{{ candidat.etudiant.prenom|slice:":1"|upper }}{{ candidat.etudiant.nom|slice:":1"|upper }}{% else %}{{ candidat.etudiant.nom|slice:":2"|upper }}{% endif %}
+              </span>
+              <div class="sa-list__body">
+                <span class="sa-list__title">{{ candidat.etudiant.prenom }} {{ candidat.etudiant.nom }}{% if candidat.etudiant.supprime_le %} <span class="sa-badge">Compte supprimé</span>{% endif %}</span>
+                <span class="sa-list__meta">{{ candidat.etudiant.email }}</span>
+              </div>
+            </div>
+          </td>
+          <td>{{ candidat.formation.nom }}</td>
+          <td>{{ candidat.configVague.nom }}</td>
+          <td>{{ candidat.date_candidature|date:"j M Y" }}</td>
+          <td>
+            {% if candidat.statut == 'en_attente' %}
+            <span class="sa-badge sa-badge--warning">En attente</span>
+            {% elif candidat.statut == 'accepte' %}
+            <span class="sa-badge sa-badge--success">Accepté</span>
+            {% elif candidat.statut == 'refuse' %}
+            <span class="sa-badge sa-badge--danger">Refusé</span>
+            {% else %}
+            <span class="sa-badge">{{ candidat.get_statut_display }}</span>
+            {% endif %}
+          </td>
+          <td class="sa-num">
+            {% if candidat.statut == 'en_attente' %}
+            <a class="sa-btn sa-btn--sm" href="{% url 'admin_candidature_detail' pk=candidat.pk %}">Examiner<span class="sa-visually-hidden"> la candidature de {{ candidat.etudiant.prenom }} {{ candidat.etudiant.nom }}</span></a>
+            {% else %}
+            <a class="sa-btn sa-btn--sm" href="{% url 'admin_candidature_detail' pk=candidat.pk %}">Voir<span class="sa-visually-hidden"> la candidature de {{ candidat.etudiant.prenom }} {{ candidat.etudiant.nom }}</span></a>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="6">
+            <div class="sa-empty">
+              <span class="sa-empty__icon sa-empty__icon--neutral" aria-hidden="true"><i class="bi {% if vague_courante %}bi-search{% else %}bi-calendar-x{% endif %}"></i></span>
+              {% if vague_courante %}
+              <p class="sa-empty__text">Aucune candidature trouvée.</p>
+              {% else %}
+              <p class="sa-empty__text">Aucune vague n’est en cours. Consultez les vagues passées dans <a class="sa-link" href="{% url 'admin_vagues' %}">Vagues et années</a>.</p>
+              <a class="sa-btn sa-btn--secondary sa-btn--sm" href="{% url 'admin_configuration_vague' %}">Configurer une vague</a>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <div class="sa-table-foot">
+      {% if paginator.count > 0 %}
+      <span>Affichage {{ page_obj.start_index }}–{{ page_obj.end_index }} sur {{ paginator.count }}</span>
+      {% else %}
+      <span>Affichage 0 sur 0</span>
+      {% endif %}
+      {% if paginator.num_pages > 1 %}
+      <nav class="sa-pagination" aria-label="Pagination">
+        {% if page_obj.has_previous %}
+        <a href="?page={{ page_obj.previous_page_number }}{% if filtre_statut %}&statut={{ filtre_statut }}{% endif %}{% if filtre_q %}&q={{ filtre_q|urlencode }}{% endif %}{% if filtre_formation %}&formation={{ filtre_formation|urlencode }}{% endif %}{% if filtre_tri %}&tri={{ filtre_tri }}{% endif %}">← Précédent</a>
+        {% else %}
+        <span aria-disabled="true">← Précédent</span>
+        {% endif %}
+        {% for p in paginator.page_range %}
+          {% if p == page_obj.number %}
+          <span aria-current="page">{{ p }}</span>
+          {% elif p >= page_obj.number|add:"-2" and p <= page_obj.number|add:"2" %}
+          <a href="?page={{ p }}{% if filtre_statut %}&statut={{ filtre_statut }}{% endif %}{% if filtre_q %}&q={{ filtre_q|urlencode }}{% endif %}{% if filtre_formation %}&formation={{ filtre_formation|urlencode }}{% endif %}{% if filtre_tri %}&tri={{ filtre_tri }}{% endif %}">{{ p }}</a>
+          {% endif %}
+        {% endfor %}
+        {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}{% if filtre_statut %}&statut={{ filtre_statut }}{% endif %}{% if filtre_q %}&q={{ filtre_q|urlencode }}{% endif %}{% if filtre_formation %}&formation={{ filtre_formation|urlencode }}{% endif %}{% if filtre_tri %}&tri={{ filtre_tri }}{% endif %}">Suivant →</a>
+        {% else %}
+        <span aria-disabled="true">Suivant →</span>
+        {% endif %}
+      </nav>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+{# Filtres sans recharger la page (voir les blocs data-ajax-zone) #}
+<script src="{% static 'js/filtres_ajax.js' %}" defer></script>
+{% endblock %}

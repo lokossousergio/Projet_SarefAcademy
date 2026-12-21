@@ -1,0 +1,88 @@
+/* =============================================================================
+   SAREF Academy — Layout « erreur » (404 et 500)
+   Plein écran, fond aurore (.sa-aurora). Chargée par layouts/erreur.html.
+   Tokens --sa-* uniquement.
+   ============================================================================= */
+
+.sa-erreur {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: var(--sa-space-6) var(--sa-gutter) var(--sa-space-12);
+}
+.sa-erreur__top,
+.sa-erreur__main {
+  width: 100%;
+  max-width: var(--sa-container);
+  margin-inline: auto;
+}
+.sa-erreur__main {
+  display: grid;
+  gap: var(--sa-space-5);
+  justify-items: start;
+  margin-block: auto;
+  padding-top: var(--sa-space-8);
+}
+.sa-erreur__main:focus { outline: none; }
+
+/* Le numéro porte la page ; il s'éteint vers le bas, dans la nuit. */
+.sa-erreur__code {
+  margin: 0 0 0 -0.045em; /* aligne le chiffre sur le titre (approche du caractère) */
+  color: var(--sa-white);
+  font-family: var(--sa-font-display);
+  font-size: clamp(7.5rem, 4rem + 17vw, 18rem);
+  font-weight: var(--sa-weight-semibold);
+  letter-spacing: var(--sa-tracking-display);
+  line-height: 0.9;
+}
+@supports (background-clip: text) or (-webkit-background-clip: text) {
+  .sa-erreur__code {
+    background: linear-gradient(180deg, var(--sa-white) 25%, color-mix(in srgb, var(--sa-blue-300) 45%, transparent) 95%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+}
+/* Couleurs forcées (contraste élevé) : le texte transparent disparaîtrait. */
+@media (forced-colors: active) {
+  .sa-erreur__code { background: none; color: CanvasText; }
+}
+
+.sa-erreur__main h1 {
+  max-width: 22ch;
+  margin: 0;
+  color: var(--sa-white);
+  font-size: var(--sa-title-2);
+  text-wrap: balance;
+}
+.sa-erreur__main .sa-lead { max-width: 34rem; margin: 0; color: var(--sa-text-inverse-muted); }
+.sa-erreur__main .sa-cluster { margin-top: var(--sa-space-3); }
+
+/* Liens utiles (404) */
+.sa-erreur__liens {
+  width: 100%;
+  margin-top: var(--sa-space-6);
+  border-top: var(--sa-border-width) solid var(--sa-border-inverse);
+}
+.sa-erreur__liens ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--sa-space-8);
+  margin: 0;
+  padding: var(--sa-space-3) 0 0;
+  list-style: none;
+}
+.sa-erreur__liens a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--sa-white);
+  font-weight: var(--sa-weight-medium);
+  text-decoration: none;
+}
+.sa-erreur__liens a:hover { text-decoration: underline; text-underline-offset: 0.25em; }
+@media (max-width: 575.98px) {
+  .sa-erreur__liens ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--sa-space-4); }
+}
+.sa-erreur a:focus-visible { outline: 2px solid var(--sa-blue-300); outline-offset: 3px; }

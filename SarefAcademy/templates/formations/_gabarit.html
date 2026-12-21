@@ -1,0 +1,125 @@
+{% extends "layouts/public.html" %}
+{% comment %}
+  Gabarit commun des 6 pages formation (formations/formation_*.html).
+  Chaque page ne fournit que son contenu, par blocs :
+    title, description          balises du <head>
+    f_categorie, f_nom, f_nom_court (fil d'Ariane), f_resume, f_image (URL de la photo)
+  « Autres formations » exclut la page en cours d'après son nom d'URL.
+    f_objectifs, f_programme, f_debouches   listes de <li>
+  Repères communs (modifiables par bloc) : f_duree, f_format, f_validation, f_prix_court, f_prix, f_prix_unite.
+  Styles : static/ds/layouts/site.css (sections 4 à 9).
+  Aucun formulaire : les boutons mènent à la candidature (candidature-formation).
+{% endcomment %}
+
+{% block meta %}<meta name="robots" content="index, follow" />{% endblock %}
+
+{% block content %}
+{# ================= HERO ================= #}
+<section class="sa-site-hero sa-fp-hero" aria-labelledby="titre-formation">
+  <div class="sa-container">
+    <nav class="sa-breadcrumb" aria-label="Fil d’Ariane">
+      <ol>
+        <li><a href="{% url 'index' %}">Accueil</a></li>
+        <li><a href="{% url 'index' %}#modules">Formations</a></li>
+        <li aria-current="page">{% block f_nom_court %}{% endblock %}</li>
+      </ol>
+    </nav>
+    <div class="sa-fp-hero__grid">
+      <div class="sa-fp-hero__text">
+        <p class="sa-fp-hero__cat">{% block f_categorie %}{% endblock %}</p>
+        <h1 id="titre-formation">{% block f_nom %}{% endblock %}</h1>
+        <p class="sa-lead">{% block f_resume %}{% endblock %}</p>
+        <div class="sa-cluster">
+          <a class="sa-btn sa-btn--lg sa-btn--inverse" href="{% url 'candidature-formation' %}">Déposer ma candidature</a>
+          <a class="sa-btn sa-btn--lg sa-btn--inverse-outline" href="#programme">Voir le programme</a>
+        </div>
+      </div>
+      <div class="sa-site-photo" aria-hidden="true">
+        <div class="sa-site-photo__frame"><img src="{% block f_image %}{% endblock %}" alt="" width="900" height="900" /></div>
+      </div>
+    </div>
+    <dl class="sa-facts">
+      <div><dt>Durée</dt><dd>{% block f_duree %}1 an{% endblock %}</dd></div>
+      <div><dt>Format</dt><dd>{% block f_format %}100 % en ligne{% endblock %}</dd></div>
+      <div><dt>Validation</dt><dd>{% block f_validation %}Certifiante{% endblock %}</dd></div>
+      <div><dt>Coût</dt><dd>{% block f_prix_court %}750 000 FCFA / an{% endblock %}</dd></div>
+    </dl>
+  </div>
+</section>
+
+{# ================= OBJECTIFS ================= #}
+<section class="sa-section sa-section--white" aria-labelledby="titre-objectifs">
+  <div class="sa-container sa-fp-split">
+    <header class="sa-site-head">
+      <h2 id="titre-objectifs">Ce que vous saurez faire</h2>
+      <p>Les compétences travaillées tout au long de l’année, sur des exercices et des projets.</p>
+    </header>
+    <ul class="sa-fp-skills">
+      {% block f_objectifs %}{% endblock %}
+    </ul>
+  </div>
+</section>
+
+{# ================= PROGRAMME ================= #}
+<section id="programme" class="sa-section" aria-labelledby="titre-programme">
+  <div class="sa-container">
+    <header class="sa-site-head sa-site-head--row">
+      <div>
+        <h2 id="titre-programme">Le programme</h2>
+        <p>Les cours sont publiés module par module dans votre espace étudiant, en vidéo et en PDF.</p>
+      </div>
+      <ul class="sa-fp-formats" aria-label="Formats des cours">
+        <li><i class="bi bi-play-circle" aria-hidden="true"></i>Cours vidéo</li>
+        <li><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i>Supports PDF</li>
+        <li><i class="bi bi-laptop" aria-hidden="true"></i>Espace étudiant</li>
+      </ul>
+    </header>
+    <ul class="sa-fp-program">
+      {% block f_programme %}{% endblock %}
+    </ul>
+  </div>
+</section>
+
+{# ================= DÉBOUCHÉS ================= #}
+<section class="sa-section sa-section--navy sa-aurora sa-aurora--flip" aria-labelledby="titre-debouches">
+  <div class="sa-container">
+    <header class="sa-site-head">
+      <h2 id="titre-debouches">Les métiers visés</h2>
+      <p>Les postes auxquels la formation prépare.</p>
+    </header>
+    <ul class="sa-fp-jobs">
+      {% block f_debouches %}{% endblock %}
+    </ul>
+  </div>
+</section>
+
+{# ================= COÛT ET INSCRIPTION ================= #}
+<section class="sa-section sa-section--white" aria-labelledby="titre-cout">
+  <div class="sa-container">
+    <div class="sa-fp-price">
+      <div>
+        <h2 id="titre-cout" class="sa-h3">Coût de la formation</h2>
+        <p class="sa-fp-price__amount">{% block f_prix %}750 000{% endblock %} <small>FCFA {% block f_prix_unite %}par an{% endblock %}</small></p>
+      </div>
+      <div class="sa-fp-price__side">
+        <p>Les frais annuels couvrent la scolarité, l’inscription, les supports pédagogiques et la participation aux projets. Chaque versement est enregistré dans votre espace étudiant.</p>
+        <div class="sa-cluster">
+          <a class="sa-btn sa-btn--lg" href="{% url 'candidature-formation' %}">Déposer ma candidature</a>
+          <a class="sa-btn sa-btn--lg sa-btn--secondary" href="{% url 'index' %}#contacts">Poser une question</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ================= AUTRES FORMATIONS ================= #}
+<section class="sa-section" aria-labelledby="titre-autres">
+  <div class="sa-container">
+    <header class="sa-site-head">
+      <h2 id="titre-autres">Les autres formations</h2>
+      <p>Même durée, même format en ligne, même coût.</p>
+    </header>
+    {% include "partials/site/formations.html" with exclure=request.resolver_match.url_name %}
+  </div>
+</section>
+{% endblock %}

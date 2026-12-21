@@ -1,0 +1,13 @@
+{% comment %}
+  Menu de l'espace étudiant (layouts/app_etudiant.html).
+  Lien actif : request.resolver_match.url_name → aria-current="page".
+{% endcomment %}
+{% with page=request.resolver_match.url_name %}
+<p class="sa-nav__caption">Apprendre</p>
+<ul class="sa-nav">
+  <li><a class="sa-nav__item" href="{% url 'etudiant_dashboard' %}" {% if page == 'etudiant_dashboard' %}aria-current="page"{% endif %}><i class="bi bi-grid-1x2" aria-hidden="true"></i>Tableau de bord</a></li>
+  <li><a class="sa-nav__item" href="{% url 'etudiant_formations' %}" {% if page == 'etudiant_formations' or page == 'etudiant_formation_detail' or page == 'etudiant_module_detail' %}aria-current="page"{% endif %}><i class="bi bi-mortarboard" aria-hidden="true"></i>Mes formations</a></li>
+  <li><a class="sa-nav__item" href="{% url 'etudiant_candidatures' %}" {% if page == 'etudiant_candidatures' %}aria-current="page"{% endif %}><i class="bi bi-file-earmark-text" aria-hidden="true"></i>Mes candidatures</a></li>
+  <li><a class="sa-nav__item" href="{% url 'etudiant_paiements' %}" {% if page == 'etudiant_paiements' %}aria-current="page"{% endif %}><i class="bi bi-credit-card" aria-hidden="true"></i>Paiements</a></li>
+</ul>
+{% endwith %}

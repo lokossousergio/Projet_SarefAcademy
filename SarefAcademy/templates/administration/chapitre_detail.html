@@ -1,354 +1,158 @@
-{% load static %}
+{% extends "layouts/app_admin.html" %}
 {% comment %}
-  Vue : admin_chapitre_detail — /administration/chapitre/<formation_id>/<chapitre_id>/
-  Variables envoyées par la vue :
-    formation, formation_id : la formation du chapitre
-    module                  : le module du chapitre
-    chapitre                : le chapitre modifié (Chapitres) ; chapitre.video = lecteur prêt
-    chapitres               : les chapitres du même module (navigation)
-  Formulaire (POST) : nom, duree, description, support_video_url, support_pdf,
-                      retirer_support_pdf (1), est_active (1).
+  Vue : views.admin_chapitre_detail · URL : /administration/chapitre/<formation_id>/<chapitre_id>/ (name="admin_chapitre_detail") · @admin_requis
+  Contexte :
+    formation, formation_id  la formation du chapitre
+    module                   le module du chapitre
+    chapitre                 le chapitre modifié (Chapitres) ; chapitre.video = lecteur prêt
+    chapitres                les chapitres du même module (navigation)
+  POST (multipart, traité par _modifier_chapitre) :
+    nom, duree, description, support_video_url, support_pdf, retirer_support_pdf (1), est_active (1)
+  GET : aucun.
 {% endcomment %}
-<!doctype html>
-<html lang="fr">
-  <head>
-    <link rel="icon" type="image/x-icon" href="{% static 'images/favicon.ico' %}" />
-    <link rel="icon" type="image/png" sizes="48x48" href="{% static 'images/favicon-48x48.png' %}" />
-    <link rel="icon" type="image/png" sizes="192x192" href="{% static 'images/favicon-192x192.png' %}" />
-    <link rel="apple-touch-icon" sizes="180x180" href="{% static 'images/apple-touch-icon.png' %}" />
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{{ chapitre.nom|default:"Chapitre" }} | SAREF Academy</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
-    <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-      rel="stylesheet"
-    />
-    <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
-      rel="stylesheet"
-    />
-    <link rel="stylesheet" href="{% static 'css/espace.css' %}" />
-    <style>
-      .content-frame {
-        width: 100%;
-        min-height: 360px;
-        border: 0;
-        border-radius: 16px;
-        background: #f1f5f9;
-      }
-      .chapter-editor .form-label {
-        font-weight: 600;
-        font-size: 0.9rem;
-      }
-      .chapter-editor .form-control {
-        border-radius: 10px;
-      }
-      .chapter-state {
-        background: #f8fafc;
-        border: 1px solid #cbd5e1;
-        border-radius: 14px;
-      }
-      .chapter-list { display: grid; gap: .6rem; }
-      .chapter-nav-item { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; align-items: center; gap: .75rem; padding: .7rem .8rem; border: 1px solid var(--line); border-radius: 13px; background: #fff; color: var(--ink); transition: border-color .2s, background .2s, box-shadow .2s; }
-      .chapter-nav-item:hover { border-color: var(--blue-200); background: var(--blue-25); color: var(--ink); }
-      .chapter-nav-item.is-current { border-color: var(--blue-300); background: var(--blue-25); box-shadow: inset 3px 0 0 var(--brand-blue); }
-      .chapter-nav-number { display: grid; width: 36px; height: 36px; place-items: center; border-radius: 11px; background: var(--blue-50); color: var(--blue-700); font-size: .8rem; font-weight: 700; }
-      .chapter-nav-item.is-current .chapter-nav-number { background: var(--brand-blue); color: #fff; }
-      .chapter-nav-title { min-width: 0; overflow-wrap: anywhere; font-size: .82rem; font-weight: 600; line-height: 1.4; }
-      .chapter-nav-status { display: inline-flex; align-items: center; gap: .3rem; padding: .3rem .55rem; border-radius: 999px; white-space: nowrap; font-size: 0.75rem; font-weight: 700; }
-      .chapter-nav-status.is-active { background: var(--ok-bg); color: var(--ok); }
-      .chapter-nav-status.is-inactive { background: #f1f5f9; color: var(--slate-600); }
-      @media (max-width: 575.98px) { .chapter-nav-item { grid-template-columns: 34px minmax(0, 1fr); gap: .55rem; } .chapter-nav-number { width: 32px; height: 32px; } .chapter-nav-status { grid-column: 2; justify-self: start; } }
-    </style>
-  </head>
-  <body class="espace espace-admin">
-    {% include "partials/feedback_modal.html" %}
-    <div class="app">
-      {% include 'partials/sidebar_admin.html' %}
-      <div class="app-col">
-        {% include 'partials/admin_topbar.html' %}
-        <main class="app-main">
-          <nav class="crumb" aria-label="Fil d'Ariane">
-            <a href="{% url 'admin_formations' %}">Formations &amp; modules</a>
-            / {{ module.titre }} / {{ chapitre.nom }}
-          </nav>
-          <div class="page-head">
-            <div>
-              <span class="eyebrow-s">
-                {{ module.titre }}
-              </span>
-              <h1 class="page-title">
-                {{ chapitre.nom }}
-              </h1>
-              <p class="page-sub mb-0">
-                Modifiez le contenu, puis activez le chapitre lorsqu’il est prêt
-                pour les étudiants.
-              </p>
-            </div>
-            <a
-              class="btn-s btn-line-s"
-              href="{% url 'admin_formation_detail' formation_id %}"
-            >
-              <i class="bi bi-arrow-left me-1"></i>
-              Retour à la formation
-            </a>
-          </div>
-          <div class="row g-4">
-            <div class="col-xl-8">
-              <section class="s-card s-card-pad mb-4">
-                <div
-                  class="d-flex align-items-center justify-content-between mb-3"
-                >
-                  <h2 class="s-card-title mb-0">Ressources du chapitre</h2>
-                  <span
-                    class="s-badge {% if chapitre.est_active %}b-active{% else %}b-brouillon{% endif %}"
-                  >
-                    <i class="bi {% if chapitre.est_active %}bi-unlock-fill{% else %}bi-lock-fill{% endif %} me-1" aria-hidden="true"></i>
-                    {% if chapitre.est_active %}Actif{% else %}Inactif{% endif %}
-                  </span>
-                </div>
-                {% if chapitre.support_video_url %}
-                <div class="mb-3">
-                  {% include "partials/video_player.html" with video=chapitre.video titre=chapitre.nom %}
-                </div>
-                {% else %}
-                <div class="chapter-state p-4 text-center mb-3">
-                  <i class="bi bi-camera-video fs-3 text-primary"></i>
-                  <p class="mb-0 mt-2 text-secondary">
-                    Aucune vidéo n’est encore renseignée.
-                  </p>
-                </div>
-                {% endif %} {% if chapitre.support_pdf %}
-                <h3 class="h6 fw-bold mt-4">Support PDF</h3>
-                <div class="file-row">
-                  <span class="file-row-icon">
-                    <i class="bi bi-file-earmark-pdf"></i>
-                  </span>
-                  <a
-                    class="file-row-name"
-                    href="{{ chapitre.support_pdf.url }}"
-                    target="_blank"
-                    rel="noopener"
-                  >
-                    {{ chapitre.support_pdf.name|cut:"documents/" }}
-                  </a>
-                  <a
-                    class="btn-s btn-line-s btn-sm-s"
-                    href="{{ chapitre.support_pdf.url }}"
-                    download
-                  >
-                    <i class="bi bi-download me-1"></i>
-                    Télécharger le PDF
-                  </a>
-                </div>
-                {% else %}
-                <div class="chapter-state p-3 mt-3 text-secondary">
-                  <i class="bi bi-file-earmark-pdf me-2"></i>
-                  Aucun support PDF associé à ce chapitre.
-                </div>
-                {% endif %}
-              </section>
-              <section class="s-card s-card-pad">
-                <h2 class="s-card-title mb-3">Modifier le chapitre</h2>
-                <p class="small text-secondary">
-                  Modifiez les informations du chapitre et son état de publication.
-                </p>
-                <form
-                  method="post"
-                  action="{% url 'admin_chapitre_detail' formation_id chapitre.pk %}"
-                  enctype="multipart/form-data"
-                  class="chapter-editor"
-                >
-                  {% csrf_token %}
-                  <div class="row g-3">
-                    <div class="col-md-8">
-                      <label class="form-label" for="nom">
-                        Titre du chapitre
-                      </label>
-                      <input
-                        class="form-control"
-                        id="nom"
-                        name="nom"
-                        value="{{ chapitre.nom }}"
-                        maxlength="100"
-                        required
-                      />
-                    </div>
-                    <div class="col-md-4">
-                      <label class="form-label" for="duree">
-                        Durée (minutes)
-                      </label>
-                      <input
-                        class="form-control"
-                        id="duree"
-                        name="duree"
-                        type="number"
-                        min="1"
-                        value="{{ chapitre.duree }}"
-                        required
-                      />
-                    </div>
-                    <div class="col-12">
-                      <label class="form-label" for="description">
-                        Résumé et objectifs
-                      </label>
-                      <textarea
-                        class="form-control"
-                        id="description"
-                        name="description"
-                        rows="4"
-                      >
-{{ chapitre.description }}</textarea>
-                    </div>
-                    <div class="col-12">
-                      <label class="form-label" for="support_video_url">
-                        Lien de la vidéo
-                      </label>
-                      <input
-                        class="form-control"
-                        id="support_video_url"
-                        name="support_video_url"
-                        type="url"
-                        maxlength="500"
-                        value="{{ chapitre.support_video_url|default:'' }}"
-                        placeholder="https://www.youtube.com/watch?v=…"
-                      />
-                      <div class="form-text">
-                        Collez simplement le lien de la vidéo (YouTube, Vimeo, Google Drive, Dailymotion ou fichier .mp4) : il est converti automatiquement et la vidéo se lit directement sur le site.
-                      </div>
-                    </div>
-                    <div class="col-12">
-                      <label class="form-label" for="support_pdf">
-                        Support PDF
-                      </label>
-                      <input
-                        class="form-control"
-                        id="support_pdf"
-                        name="support_pdf"
-                        type="file"
-                        accept="application/pdf"
-                      />
-                      <div class="form-text">
-                        PDF uniquement. {% if chapitre.support_pdf %}Un fichier
-                        est déjà associé à ce chapitre.{% endif %}
-                      </div>
-                      {% if chapitre.support_pdf %}
-                      <div class="form-check mt-2">
-                        <input
-                          class="form-check-input"
-                          id="retirer_support_pdf"
-                          name="retirer_support_pdf"
-                          type="checkbox"
-                          value="1"
-                        />
-                        <label class="form-check-label" for="retirer_support_pdf">
-                          Retirer le PDF actuel
-                        </label>
-                      </div>
-                      {% endif %}
-                    </div>
-                    <div class="col-12">
-                      <div
-                        class="chapter-state p-3 d-flex justify-content-between align-items-center gap-3"
-                      >
-                        <div>
-                          <b>Rendre le chapitre visible</b>
-                          <div class="small text-secondary">
-                            L’étudiant pourra ouvrir la vidéo et le PDF quand
-                            le chapitre est actif.
-                          </div>
-                        </div>
-                        <div class="form-check form-switch">
-                          <input
-                            class="form-check-input"
-                            type="checkbox"
-                            role="switch"
-                            id="est_active"
-                            name="est_active"
-                            value="1"
-                            {% if chapitre.est_active %}checked{% endif %}
-                          />
-                          <label class="visually-hidden" for="est_active">
-                            Chapitre actif
-                          </label>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="d-flex justify-content-end mt-4">
-                    <button class="btn-s btn-primary-s" type="submit">
-                      <i class="bi bi-save me-1"></i>
-                      Enregistrer les modifications
-                    </button>
-                  </div>
-                </form>
-              </section>
-            </div>
-            <aside class="col-xl-4">
-              <section class="s-card s-card-pad mb-4">
-                <p class="eyebrow-s mb-2">Publication</p>
-                <p class="text-secondary small">
-                  L’activation est enregistrée avec le chapitre. Un chapitre
-                  inactif reste masqué côté étudiant.
-                </p>
-                <div class="info-row">
-                  <span>Module</span>
-                  <b>{{ module.titre|default:"—" }}</b>
-                </div>
-                <div class="info-row">
-                  <span>Ordre</span>
-                  <b>{{ chapitre.ordre|default:"—" }}</b>
-                </div>
-                <div class="info-row">
-                  <span>Durée</span>
-                  <b>
-                    {% if chapitre.duree %}{{ chapitre.duree }} min{% else %}—{% endif %}
-                  </b>
-                </div>
-                <div class="info-row">
-                  <span>Mis à jour</span>
-                  <b>{{ chapitre.updated_at|date:"d/m/Y H:i"|default:"—" }}</b>
-                </div>
-              </section>
-              <section class="s-card s-card-pad">
-                <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
-                  <h2 class="s-card-title mb-0">Chapitres de ce module</h2>
-                  <span class="small text-secondary">{{ chapitres|length }}</span>
-                </div>
-                <nav class="chapter-list" aria-label="Chapitres du module">
-                  {% for item in chapitres %}
-                  <a
-                    class="chapter-nav-item {% if item.pk == chapitre.pk %}is-current{% endif %}"
-                    href="{% url 'admin_chapitre_detail' formation_id item.pk %}"
-                    {% if item.pk == chapitre.pk %}aria-current="page"{% endif %}
-                  >
-                    <span class="chapter-nav-number">{{ item.ordre }}</span>
-                    <span class="chapter-nav-title">{{ item.nom }}</span>
-                    <span class="chapter-nav-status {% if module.est_active and item.est_active %}is-active{% else %}is-inactive{% endif %}">
-                      <i class="bi {% if module.est_active and item.est_active %}bi-unlock-fill{% else %}bi-lock-fill{% endif %}" aria-hidden="true"></i>
-                      {% if module.est_active and item.est_active %}Actif{% else %}Inactif{% endif %}
-                    </span>
-                  </a>
-                  {% empty %}
-                  <div class="chapter-state p-3 text-center">
-                    <i class="bi bi-journals text-primary"></i>
-                    <p class="small text-secondary mt-2 mb-0">Aucun chapitre dans ce module.</p>
-                  </div>
-                  {% endfor %}
-                </nav>
-              </section>
-            </aside>
-          </div>
-        </main>
+
+{% block title %}{{ chapitre.nom|default:"Chapitre" }} · {{ formation.nom }}{% endblock %}
+{% block meta %}<meta name="robots" content="noindex, nofollow" />{% endblock %}
+
+{% block breadcrumb %}
+<li><a href="{% url 'admin_formations' %}">Formations</a></li>
+<li><a href="{% url 'admin_formation_detail' formation_id %}">{{ formation.nom }}</a></li>
+<li aria-current="page">{{ chapitre.nom }}</li>
+{% endblock %}
+
+{% block page_overline %}<p class="sa-overline">{{ module.titre }}</p>{% endblock %}
+{% block page_title %}{{ chapitre.nom }}{% endblock %}
+{% block page_lead %}<p>Modifiez le contenu, puis activez le chapitre quand il est prêt pour les étudiants.</p>{% endblock %}
+{% block page_actions %}
+<a class="sa-btn sa-btn--secondary" href="{% url 'admin_formation_detail' formation_id %}"><i class="bi bi-arrow-left" aria-hidden="true"></i>Retour à la formation</a>
+{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+  <div class="col-xl-8 sa-stack">
+    <section class="sa-card" aria-labelledby="titre-ressources">
+      <div class="sa-card__head">
+        <h2 class="sa-card__title" id="titre-ressources">Ressources du chapitre</h2>
+        {% if chapitre.est_active %}
+        <span class="sa-badge sa-badge--brand"><i class="bi bi-unlock" aria-hidden="true"></i>Actif</span>
+        {% else %}
+        <span class="sa-badge"><i class="bi bi-lock" aria-hidden="true"></i>Inactif</span>
+        {% endif %}
       </div>
-    </div>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="{% static 'js/espace.js' %}" defer></script>
-      {% include "partials/form_validation_scripts.html" %}
-</body>
-</html>
+
+      {% if chapitre.support_video_url %}
+      {% include "partials/video_player.html" with video=chapitre.video titre=chapitre.nom %}
+      {% else %}
+      <div class="sa-empty">
+        <span class="sa-empty__icon" aria-hidden="true"><i class="bi bi-camera-video"></i></span>
+        <h3 class="sa-empty__title">Aucune vidéo</h3>
+        <p class="sa-empty__text">Aucune vidéo n’est encore renseignée.</p>
+      </div>
+      {% endif %}
+
+      {% if chapitre.support_pdf %}
+      <ul class="sa-list">
+        <li class="sa-list__item">
+          <span class="sa-card__icon" aria-hidden="true"><i class="bi bi-file-earmark-pdf"></i></span>
+          <div class="sa-list__body">
+            <span class="sa-list__title">Support PDF</span>
+            <a class="sa-list__meta sa-link" href="{{ chapitre.support_pdf.url }}" target="_blank" rel="noopener">{{ chapitre.support_pdf.name|cut:"documents/" }}</a>
+          </div>
+          <a class="sa-btn sa-btn--secondary sa-btn--sm sa-list__action" href="{{ chapitre.support_pdf.url }}" download><i class="bi bi-download" aria-hidden="true"></i>Télécharger le PDF</a>
+        </li>
+      </ul>
+      {% else %}
+      <p class="sa-caption"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> Aucun support PDF associé à ce chapitre.</p>
+      {% endif %}
+    </section>
+
+    <section class="sa-card" aria-labelledby="titre-modifier">
+      <h2 class="sa-card__title" id="titre-modifier">Modifier le chapitre</h2>
+      <form method="post" action="{% url 'admin_chapitre_detail' formation_id chapitre.pk %}" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="sa-field-row">
+          <div class="sa-field">
+            <label class="sa-label" for="nom">Titre du chapitre</label>
+            <input class="sa-input" id="nom" name="nom" type="text" value="{{ chapitre.nom }}" maxlength="100" aria-describedby="nom-error" required />
+            <p class="sa-error" id="nom-error" hidden></p>
+          </div>
+          <div class="sa-field">
+            <label class="sa-label" for="duree">Durée (minutes)</label>
+            <input class="sa-input" id="duree" name="duree" type="number" min="1" value="{{ chapitre.duree }}" aria-describedby="duree-error" required />
+            <p class="sa-error" id="duree-error" hidden></p>
+          </div>
+        </div>
+        <div class="sa-field">
+          <label class="sa-label" for="description">Résumé et objectifs</label>
+          <textarea class="sa-textarea" id="description" name="description" rows="4">{{ chapitre.description }}</textarea>
+        </div>
+        <div class="sa-field">
+          <label class="sa-label" for="support_video_url">Lien de la vidéo</label>
+          <input class="sa-input" id="support_video_url" name="support_video_url" type="url" maxlength="500" value="{{ chapitre.support_video_url|default:'' }}" placeholder="https://www.youtube.com/watch?v=…" aria-describedby="support_video_url-help support_video_url-error" />
+          <p class="sa-help" id="support_video_url-help">YouTube, Vimeo, Google Drive, Dailymotion ou fichier .mp4 : le lien est converti et la vidéo se lit sur le site.</p>
+          <p class="sa-error" id="support_video_url-error" hidden></p>
+        </div>
+        <div class="sa-field">
+          <label class="sa-label" for="support_pdf">Support PDF</label>
+          <input class="sa-input" id="support_pdf" name="support_pdf" type="file" accept="application/pdf" aria-describedby="support_pdf-help" />
+          <p class="sa-help" id="support_pdf-help">PDF uniquement.{% if chapitre.support_pdf %} Un fichier est déjà associé à ce chapitre.{% endif %}</p>
+          {% if chapitre.support_pdf %}
+          <label class="sa-check" for="retirer_support_pdf">
+            <input type="checkbox" id="retirer_support_pdf" name="retirer_support_pdf" value="1" />
+            <span>Retirer le PDF actuel</span>
+          </label>
+          {% endif %}
+        </div>
+        <div class="sa-field">
+          <label class="sa-check" for="est_active">
+            <input type="checkbox" id="est_active" name="est_active" value="1"{% if chapitre.est_active %} checked{% endif %} />
+            <span><strong>Rendre le chapitre visible</strong><br /><span class="sa-caption">L’étudiant peut ouvrir la vidéo et le PDF quand le chapitre est actif.</span></span>
+          </label>
+        </div>
+        <div class="sa-card__actions">
+          <button class="sa-btn" type="submit"><i class="bi bi-check-lg" aria-hidden="true"></i>Enregistrer les modifications</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <aside class="col-xl-4 sa-stack">
+    <section class="sa-card" aria-labelledby="titre-publication">
+      <h2 class="sa-card__title" id="titre-publication">Publication</h2>
+      <p class="sa-small sa-text-secondary">L’activation est enregistrée avec le chapitre. Un chapitre inactif reste masqué côté étudiant.</p>
+      <dl class="sa-details">
+        <div><dt>Module</dt><dd>{{ module.titre|default:"—" }}</dd></div>
+        <div><dt>Ordre</dt><dd>{{ chapitre.ordre|default:"—" }}</dd></div>
+        <div><dt>Durée</dt><dd>{% if chapitre.duree %}{{ chapitre.duree }} min{% else %}—{% endif %}</dd></div>
+        <div><dt>Mis à jour</dt><dd>{{ chapitre.updated_at|date:"d/m/Y H:i"|default:"—" }}</dd></div>
+      </dl>
+    </section>
+
+    <section class="sa-card" aria-labelledby="titre-chapitres">
+      <div class="sa-card__head">
+        <h2 class="sa-card__title" id="titre-chapitres">Chapitres de ce module</h2>
+        <span class="sa-caption">{{ chapitres|length }}</span>
+      </div>
+      {% if chapitres %}
+      <nav aria-labelledby="titre-chapitres">
+        <ul class="sa-list sa-list--links">
+          {% for item in chapitres %}
+          <li class="sa-list__item">
+            <a class="sa-list__link" href="{% url 'admin_chapitre_detail' formation_id item.pk %}"{% if item.pk == chapitre.pk %} aria-current="page"{% endif %}>
+              <span class="sa-list__body">
+                <span>{{ item.ordre }}. {{ item.nom }}</span>
+                <span class="sa-list__meta">{% if module.est_active and item.est_active %}Actif{% else %}Inactif{% endif %}</span>
+              </span>
+              <i class="bi {% if module.est_active and item.est_active %}bi-unlock{% else %}bi-lock{% endif %}" aria-hidden="true"></i>
+            </a>
+          </li>
+          {% endfor %}
+        </ul>
+      </nav>
+      {% else %}
+      <p class="sa-caption">Aucun chapitre dans ce module.</p>
+      {% endif %}
+    </section>
+  </aside>
+</div>
+{% endblock %}

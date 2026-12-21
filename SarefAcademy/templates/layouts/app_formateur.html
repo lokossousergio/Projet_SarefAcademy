@@ -1,0 +1,32 @@
+{% extends "layouts/app.html" %}
+{% comment %}
+  Espace formateur. Les pages de templates/formateur/ étendent ce layout.
+  Contexte attendu : formateur (prenom, nom), fourni par les vues @formateur_requis.
+{% endcomment %}
+{% block app_home %}{% url 'formateur_dashboard' %}{% endblock %}
+{% block app_home_mobile %}{% url 'formateur_dashboard' %}{% endblock %}
+{% block app_espace %}Espace formateur{% endblock %}
+{% block app_espace_initiale %}F{% endblock %}
+{% block app_espace_sub %}Espace pédagogique{% endblock %}
+{% block app_espace_label %}Menu de l'espace formateur{% endblock %}
+{% block app_espace_crumb %}Espace formateur{% endblock %}
+{% block app_nav %}{% include "partials/app/nav_formateur.html" %}{% endblock %}
+
+{% block app_search %}
+<form class="sa-sidebar__search" method="get" action="{% url 'formateur_etudiants' %}" role="search">
+  <label class="sa-visually-hidden" for="recherche-globale">Rechercher un de mes étudiants</label>
+  <i class="bi bi-search" aria-hidden="true"></i>
+  <input class="sa-input" type="search" id="recherche-globale" name="q" placeholder="Rechercher…" autocomplete="off" value="{{ request.GET.q|default:'' }}" />
+  <kbd class="sa-sidebar__kbd" aria-hidden="true">/</kbd>
+</form>
+<button type="button" class="sa-sidebar__rail-search" data-sa-sidebar-search aria-label="Rechercher un étudiant" title="Rechercher (/)">
+  <i class="bi bi-search" aria-hidden="true"></i>
+</button>
+{% endblock %}
+
+{% block app_user %}
+{% url 'deconnexion-formateur' as url_deconnexion %}
+{% url 'formateur_profil' as url_profil %}
+{% include "partials/app/profil.html" with nom=formateur.prenom|default:"Formateur"|add:" "|add:formateur.nom role="Formateur" initiale=formateur.prenom|first|upper|default:"F" %}
+{% endblock %}
+

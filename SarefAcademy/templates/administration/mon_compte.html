@@ -1,198 +1,178 @@
-{% load static %}
+{% extends "layouts/app_admin.html" %}
 {% comment %}
-  Vue : admin_mon_compte — /administration/mon-compte/
-  Variables envoyées par la vue :
+  Vue : views.admin_mon_compte · URL : /administration/mon-compte/ (name="admin_mon_compte") · @admin_requis
+  Contexte :
     infos           : {username, first_name, last_name, email} du compte connecté
+                      (ou la saisie refusée, reprise de la session)
     administrateurs : tous les comptes administrateurs
-  Formulaire (POST, champ action) : infos, mot_de_passe, ajouter_admin.
+  POST (champ action) :
+    infos         : first_name, last_name, username, email
+    mot_de_passe  : old_password, new_password1, new_password2 (PasswordChangeForm de Django)
+    ajouter_admin : nouveau_first_name, nouveau_last_name, nouveau_username, nouveau_email,
+                    nouveau_password1, nouveau_password2, mot_de_passe_actuel
+  Les règles de format (nom d'utilisateur, mots de passe, confirmation) sont lues
+  par static/js/form_validation.js d'après le name des champs.
 {% endcomment %}
-<!doctype html>
-<html lang="fr">
-  <head>
-    <link rel="icon" type="image/x-icon" href="{% static 'images/favicon.ico' %}" />
-    <link rel="icon" type="image/png" sizes="48x48" href="{% static 'images/favicon-48x48.png' %}" />
-    <link rel="icon" type="image/png" sizes="192x192" href="{% static 'images/favicon-192x192.png' %}" />
-    <link rel="apple-touch-icon" sizes="180x180" href="{% static 'images/apple-touch-icon.png' %}" />
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#335cec" />
-    <title>Mon compte | SAREF Academy</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
-    <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-      rel="stylesheet"
-    />
-    <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
-      rel="stylesheet"
-    />
-    <link rel="stylesheet" href="{% static 'css/espace.css' %}" />
-  </head>
-  <body class="espace espace-admin">
-    {% include "partials/feedback_modal.html" %}
-    <div class="app">
-      {% include 'partials/sidebar_admin.html' %}
-      <div class="app-col">
-        {% include 'partials/admin_topbar.html' %}
-        <main class="app-main">
-          <div class="page-head">
-            <div>
-              <h1 class="page-title">Mon compte</h1>
-              <p class="page-sub">
-                Modifiez vos informations de connexion administrateur.
-              </p>
-            </div>
+{% block title %}Mon compte{% endblock %}
+{% block meta %}<meta name="robots" content="noindex, nofollow" />{% endblock %}
+
+{% block breadcrumb %}<li aria-current="page">Mon compte</li>{% endblock %}
+
+{% block page_overline %}<p class="sa-overline">Administration</p>{% endblock %}
+{% block page_title %}Mon compte{% endblock %}
+{% block page_lead %}<p>Modifiez vos informations de connexion et gérez les comptes administrateurs.</p>{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-7 sa-stack">
+    {# Informations du compte ---------------------------------------------- #}
+    <section class="sa-card" aria-labelledby="titre-infos">
+      <h2 class="sa-card__title" id="titre-infos">Informations du compte</h2>
+      <form method="post" action="{% url 'admin_mon_compte' %}">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="infos" />
+        <div class="sa-field-row">
+          <div class="sa-field">
+            <label class="sa-label" for="first_name">Prénom <span class="sa-label__optional">(facultatif)</span></label>
+            <input class="sa-input" id="first_name" name="first_name" type="text" maxlength="150" autocomplete="given-name" value="{{ infos.first_name }}" aria-describedby="first_name-error" />
+            <p class="sa-error" id="first_name-error" hidden></p>
           </div>
-
-          <div class="row g-3">
-            <div class="col-lg-7">
-              <form method="post" action="{% url 'admin_mon_compte' %}" class="s-card s-card-pad">
-                {% csrf_token %}
-                <input type="hidden" name="action" value="infos" />
-                <h2 class="s-card-title">Informations du compte</h2>
-                <div class="row g-3">
-                  <div class="col-md-6">
-                    <label class="s-label" for="first_name">Prénom</label>
-                    <input id="first_name" name="first_name" type="text" class="s-input" maxlength="150" value="{{ infos.first_name }}" />
-                  </div>
-                  <div class="col-md-6">
-                    <label class="s-label" for="last_name">Nom</label>
-                    <input id="last_name" name="last_name" type="text" class="s-input" maxlength="150" value="{{ infos.last_name }}" />
-                  </div>
-                  <div class="col-md-6">
-                    <label class="s-label" for="username">
-                      Nom d’utilisateur <span class="t-red">*</span>
-                    </label>
-                    <input id="username" name="username" type="text" class="s-input" maxlength="150" value="{{ infos.username }}" required />
-                  </div>
-                  <div class="col-md-6">
-                    <label class="s-label" for="email">Adresse e-mail</label>
-                    <input id="email" name="email" type="email" class="s-input" value="{{ infos.email }}" />
-                  </div>
-                </div>
-                <p class="small text-muted mt-3 mb-0">
-                  Vous pouvez vous connecter avec le nom d’utilisateur ou l’adresse e-mail.
-                  Dernière connexion :
-                  {{ request.user.last_login|date:"d/m/Y à H:i"|default:"—" }}
-                </p>
-                <button class="btn-s btn-primary-s mt-3" type="submit">
-                  Enregistrer
-                </button>
-              </form>
-            </div>
-
-            <div class="col-lg-5">
-              <form method="post" action="{% url 'admin_mon_compte' %}" class="s-card s-card-pad">
-                {% csrf_token %}
-                <input type="hidden" name="action" value="mot_de_passe" />
-                <h2 class="s-card-title">Mot de passe</h2>
-                <div class="row g-3">
-                  <div class="col-12">
-                    <label class="s-label" for="old_password">
-                      Mot de passe actuel <span class="t-red">*</span>
-                    </label>
-                    <input id="old_password" name="old_password" type="password" class="s-input" autocomplete="current-password" required />
-                  </div>
-                  <div class="col-12">
-                    <label class="s-label" for="new_password1">
-                      Nouveau mot de passe <span class="t-red">*</span>
-                    </label>
-                    <input id="new_password1" name="new_password1" type="password" class="s-input" autocomplete="new-password" required />
-                  </div>
-                  <div class="col-12">
-                    <label class="s-label" for="new_password2">
-                      Confirmation <span class="t-red">*</span>
-                    </label>
-                    <input id="new_password2" name="new_password2" type="password" class="s-input" autocomplete="new-password" required />
-                  </div>
-                </div>
-                <button class="btn-s btn-primary-s mt-3" type="submit">
-                  Changer le mot de passe
-                </button>
-              </form>
-            </div>
-
-            <div class="col-lg-7">
-              <form method="post" action="{% url 'admin_mon_compte' %}" class="s-card s-card-pad" autocomplete="off">
-                {% csrf_token %}
-                <input type="hidden" name="action" value="ajouter_admin" />
-                <h2 class="s-card-title">Ajouter un administrateur</h2>
-                <div class="row g-3">
-                  <div class="col-md-6">
-                    <label class="s-label" for="nouveau_first_name">Prénom</label>
-                    <input id="nouveau_first_name" name="nouveau_first_name" type="text" class="s-input" maxlength="150" />
-                  </div>
-                  <div class="col-md-6">
-                    <label class="s-label" for="nouveau_last_name">Nom</label>
-                    <input id="nouveau_last_name" name="nouveau_last_name" type="text" class="s-input" maxlength="150" />
-                  </div>
-                  <div class="col-md-6">
-                    <label class="s-label" for="nouveau_username">
-                      Nom d’utilisateur <span class="t-red">*</span>
-                    </label>
-                    <input id="nouveau_username" name="nouveau_username" type="text" class="s-input" maxlength="150" required />
-                  </div>
-                  <div class="col-md-6">
-                    <label class="s-label" for="nouveau_email">Adresse e-mail</label>
-                    <input id="nouveau_email" name="nouveau_email" type="email" class="s-input" />
-                  </div>
-                  <div class="col-md-6">
-                    <label class="s-label" for="nouveau_password1">
-                      Mot de passe <span class="t-red">*</span>
-                    </label>
-                    <input id="nouveau_password1" name="nouveau_password1" type="password" class="s-input" autocomplete="new-password" required />
-                  </div>
-                  <div class="col-md-6">
-                    <label class="s-label" for="nouveau_password2">
-                      Confirmation <span class="t-red">*</span>
-                    </label>
-                    <input id="nouveau_password2" name="nouveau_password2" type="password" class="s-input" autocomplete="new-password" required />
-                  </div>
-                  <div class="col-12">
-                    <hr class="my-1" />
-                    <label class="s-label" for="mot_de_passe_actuel">
-                      Votre mot de passe actuel <span class="t-red">*</span>
-                    </label>
-                    <input id="mot_de_passe_actuel" name="mot_de_passe_actuel" type="password" class="s-input" autocomplete="current-password" required />
-                    <p class="small text-muted mt-1 mb-0">
-                      Pour des raisons de sécurité, saisissez votre propre mot de passe pour valider la création.
-                    </p>
-                  </div>
-                </div>
-                <button class="btn-s btn-primary-s mt-3" type="submit">
-                  <i class="bi bi-person-plus me-1"></i>
-                  Créer l’administrateur
-                </button>
-              </form>
-            </div>
-
-            <div class="col-lg-5">
-              <section class="s-card s-card-pad">
-                <h2 class="s-card-title">Administrateurs</h2>
-                <ul class="list-unstyled mb-0">
-                  {% for admin in administrateurs %}
-                  <li class="d-flex align-items-center gap-2 py-2 {% if not forloop.last %}border-bottom{% endif %}">
-                    <i class="bi bi-shield-lock text-primary"></i>
-                    <div>
-                      <b class="d-block small">{{ admin.get_full_name|default:admin.username }}{% if admin.pk == request.user.pk %} (vous){% endif %}</b>
-                      <small class="text-muted">{{ admin.username }}{% if admin.email %} · {{ admin.email }}{% endif %}</small>
-                    </div>
-                  </li>
-                  {% endfor %}
-                </ul>
-              </section>
-            </div>
+          <div class="sa-field">
+            <label class="sa-label" for="last_name">Nom <span class="sa-label__optional">(facultatif)</span></label>
+            <input class="sa-input" id="last_name" name="last_name" type="text" maxlength="150" autocomplete="family-name" value="{{ infos.last_name }}" aria-describedby="last_name-error" />
+            <p class="sa-error" id="last_name-error" hidden></p>
           </div>
-        </main>
-      </div>
-    </div>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="{% static 'js/espace.js' %}" defer></script>
-      {% include "partials/form_validation_scripts.html" %}
-</body>
-</html>
+        </div>
+        <div class="sa-field-row">
+          <div class="sa-field">
+            <label class="sa-label" for="username">Nom d’utilisateur</label>
+            <input class="sa-input" id="username" name="username" type="text" maxlength="150" autocomplete="username" value="{{ infos.username }}" aria-describedby="username-error" required />
+            <p class="sa-error" id="username-error" hidden></p>
+          </div>
+          <div class="sa-field">
+            <label class="sa-label" for="email">Adresse e-mail <span class="sa-label__optional">(facultatif)</span></label>
+            <input class="sa-input" id="email" name="email" type="email" autocomplete="email" value="{{ infos.email }}" aria-describedby="email-error" />
+            <p class="sa-error" id="email-error" hidden></p>
+          </div>
+        </div>
+        <p class="sa-help mt-3">
+          Connectez-vous avec le nom d’utilisateur ou l’adresse e-mail.
+          Dernière connexion : {{ request.user.last_login|date:"d/m/Y à H:i"|default:"—" }}
+        </p>
+        <div class="sa-card__actions">
+          <button class="sa-btn" type="submit"><i class="bi bi-check2" aria-hidden="true"></i>Enregistrer</button>
+        </div>
+      </form>
+    </section>
+
+    {# Ajouter un administrateur ------------------------------------------- #}
+    <section class="sa-card" aria-labelledby="titre-ajout">
+      <h2 class="sa-card__title" id="titre-ajout">Ajouter un administrateur</h2>
+      <form method="post" action="{% url 'admin_mon_compte' %}" autocomplete="off">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="ajouter_admin" />
+        <div class="sa-field-row">
+          <div class="sa-field">
+            <label class="sa-label" for="nouveau_first_name">Prénom <span class="sa-label__optional">(facultatif)</span></label>
+            <input class="sa-input" id="nouveau_first_name" name="nouveau_first_name" type="text" maxlength="150" aria-describedby="nouveau_first_name-error" />
+            <p class="sa-error" id="nouveau_first_name-error" hidden></p>
+          </div>
+          <div class="sa-field">
+            <label class="sa-label" for="nouveau_last_name">Nom <span class="sa-label__optional">(facultatif)</span></label>
+            <input class="sa-input" id="nouveau_last_name" name="nouveau_last_name" type="text" maxlength="150" aria-describedby="nouveau_last_name-error" />
+            <p class="sa-error" id="nouveau_last_name-error" hidden></p>
+          </div>
+        </div>
+        <div class="sa-field-row">
+          <div class="sa-field">
+            <label class="sa-label" for="nouveau_username">Nom d’utilisateur</label>
+            <input class="sa-input" id="nouveau_username" name="nouveau_username" type="text" maxlength="150" aria-describedby="nouveau_username-error" required />
+            <p class="sa-error" id="nouveau_username-error" hidden></p>
+          </div>
+          <div class="sa-field">
+            <label class="sa-label" for="nouveau_email">Adresse e-mail <span class="sa-label__optional">(facultatif)</span></label>
+            <input class="sa-input" id="nouveau_email" name="nouveau_email" type="email" aria-describedby="nouveau_email-error" />
+            <p class="sa-error" id="nouveau_email-error" hidden></p>
+          </div>
+        </div>
+        <div class="sa-field-row">
+          <div class="sa-field">
+            <label class="sa-label" for="nouveau_password1">Mot de passe</label>
+            <div class="sa-input-group">
+              <input class="sa-input" id="nouveau_password1" name="nouveau_password1" type="password" autocomplete="new-password" aria-describedby="nouveau_password1-error" required />
+              <button class="sa-input-group__action" type="button" data-toggle-password="#nouveau_password1" aria-label="Afficher le mot de passe"><i class="bi bi-eye" aria-hidden="true"></i></button>
+            </div>
+            <p class="sa-error" id="nouveau_password1-error" hidden></p>
+          </div>
+          <div class="sa-field">
+            <label class="sa-label" for="nouveau_password2">Confirmation</label>
+            <input class="sa-input" id="nouveau_password2" name="nouveau_password2" type="password" autocomplete="new-password" aria-describedby="nouveau_password2-error" required />
+            <p class="sa-error" id="nouveau_password2-error" hidden></p>
+          </div>
+        </div>
+        <div class="sa-field">
+          <label class="sa-label" for="mot_de_passe_actuel">Votre mot de passe actuel</label>
+          <div class="sa-input-group">
+            <input class="sa-input" id="mot_de_passe_actuel" name="mot_de_passe_actuel" type="password" autocomplete="current-password" aria-describedby="mot_de_passe_actuel-aide mot_de_passe_actuel-error" required />
+            <button class="sa-input-group__action" type="button" data-toggle-password="#mot_de_passe_actuel" aria-label="Afficher le mot de passe"><i class="bi bi-eye" aria-hidden="true"></i></button>
+          </div>
+          <p class="sa-help" id="mot_de_passe_actuel-aide">Par sécurité, saisissez votre propre mot de passe pour valider la création.</p>
+          <p class="sa-error" id="mot_de_passe_actuel-error" hidden></p>
+        </div>
+        <div class="sa-card__actions">
+          <button class="sa-btn" type="submit"><i class="bi bi-person-plus" aria-hidden="true"></i>Créer l’administrateur</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <div class="col-lg-5 sa-stack">
+    {# Mot de passe -------------------------------------------------------- #}
+    <section class="sa-card" aria-labelledby="titre-mdp">
+      <h2 class="sa-card__title" id="titre-mdp">Mot de passe</h2>
+      <form method="post" action="{% url 'admin_mon_compte' %}">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="mot_de_passe" />
+        <div class="sa-field">
+          <label class="sa-label" for="old_password">Mot de passe actuel</label>
+          <div class="sa-input-group">
+            <input class="sa-input" id="old_password" name="old_password" type="password" autocomplete="current-password" aria-describedby="old_password-error" required />
+            <button class="sa-input-group__action" type="button" data-toggle-password="#old_password" aria-label="Afficher le mot de passe"><i class="bi bi-eye" aria-hidden="true"></i></button>
+          </div>
+          <p class="sa-error" id="old_password-error" hidden></p>
+        </div>
+        <div class="sa-field">
+          <label class="sa-label" for="new_password1">Nouveau mot de passe</label>
+          <input class="sa-input" id="new_password1" name="new_password1" type="password" autocomplete="new-password" aria-describedby="new_password1-error" required />
+          <p class="sa-error" id="new_password1-error" hidden></p>
+        </div>
+        <div class="sa-field">
+          <label class="sa-label" for="new_password2">Confirmation</label>
+          <input class="sa-input" id="new_password2" name="new_password2" type="password" autocomplete="new-password" aria-describedby="new_password2-error" required />
+          <p class="sa-error" id="new_password2-error" hidden></p>
+        </div>
+        <div class="sa-card__actions">
+          <button class="sa-btn" type="submit"><i class="bi bi-shield-lock" aria-hidden="true"></i>Changer le mot de passe</button>
+        </div>
+      </form>
+    </section>
+
+    {# Administrateurs ----------------------------------------------------- #}
+    <section class="sa-card" aria-labelledby="titre-admins">
+      <h2 class="sa-card__title" id="titre-admins">Administrateurs</h2>
+      <ul class="sa-list">
+        {% for admin in administrateurs %}
+        <li class="sa-list__item">
+          <span class="sa-card__icon" aria-hidden="true"><i class="bi bi-shield-lock"></i></span>
+          <div class="sa-list__body">
+            <span class="sa-list__title">{{ admin.get_full_name|default:admin.username }}</span>
+            <span class="sa-list__meta">{{ admin.username }}{% if admin.email %} · {{ admin.email }}{% endif %}</span>
+          </div>
+          {% if admin.pk == request.user.pk %}<span class="sa-badge sa-badge--brand sa-list__action">Vous</span>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+  </div>
+</div>
+{% endblock %}

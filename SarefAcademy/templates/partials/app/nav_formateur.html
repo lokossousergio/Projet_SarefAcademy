@@ -1,0 +1,11 @@
+{% comment %}
+  Menu de l'espace formateur (layouts/app_formateur.html).
+{% endcomment %}
+{% with page=request.resolver_match.url_name %}
+<p class="sa-nav__caption">Enseigner</p>
+<ul class="sa-nav">
+  <li><a class="sa-nav__item" href="{% url 'formateur_dashboard' %}" {% if page == 'formateur_dashboard' %}aria-current="page"{% endif %}><i class="bi bi-grid-1x2" aria-hidden="true"></i>Tableau de bord</a></li>
+  <li><a class="sa-nav__item" href="{% url 'formateur_formations' %}" {% if page == 'formateur_formations' or page == 'formateur_formation_detail' or page == 'formateur_chapitre_detail' %}aria-current="page"{% endif %}><i class="bi bi-mortarboard" aria-hidden="true"></i>Mes formations et cours</a></li>
+  <li><a class="sa-nav__item" href="{% url 'formateur_etudiants' %}" {% if page == 'formateur_etudiants' %}aria-current="page"{% endif %}><i class="bi bi-people" aria-hidden="true"></i>Mes étudiants</a></li>
+</ul>
+{% endwith %}

@@ -1,0 +1,113 @@
+/* =============================================================================
+   SAREF Academy — Design system · Pont Bootstrap 5.3
+   Aligne les variables et classes Bootstrap sur les tokens de la charte, pour
+   que le code existant (.btn-primary, .form-control, .card, .badge...) prenne
+   l'apparence de la marque pendant la migration vers les composants .sa-*.
+   À charger après bootstrap.min.css et tokens.css.
+   ============================================================================= */
+
+:root {
+  --bs-primary: var(--sa-blue-500);
+  --bs-primary-rgb: 49, 91, 234;
+  --bs-success: var(--sa-green-700);
+  --bs-success-rgb: 21, 128, 61;
+  --bs-danger: var(--sa-danger);
+  --bs-danger-rgb: 185, 28, 28;
+  --bs-warning: var(--sa-warning-strong);
+  --bs-info: var(--sa-turquoise-500);
+  --bs-dark: var(--sa-navy-900);
+  --bs-dark-rgb: 17, 24, 39;
+
+  --bs-body-font-family: var(--sa-font-body);
+  --bs-body-color: var(--sa-text);
+  --bs-body-color-rgb: 17, 24, 39;
+  --bs-body-bg: var(--sa-bg);
+  --bs-secondary-color: var(--sa-text-secondary);
+  --bs-heading-color: var(--sa-text);
+
+  --bs-link-color: var(--sa-link);
+  --bs-link-color-rgb: 38, 72, 207;
+  --bs-link-hover-color: var(--sa-link-hover);
+  --bs-link-hover-color-rgb: 26, 48, 135;
+
+  --bs-border-color: var(--sa-border);
+  --bs-border-radius: var(--sa-radius-md);
+  --bs-border-radius-sm: var(--sa-radius-sm);
+  --bs-border-radius-lg: var(--sa-radius-lg);
+  --bs-border-radius-xl: var(--sa-radius-xl);
+  --bs-border-radius-pill: var(--sa-radius-pill);
+
+  --bs-focus-ring-color: rgb(49 91 234 / 0.25);
+  --bs-form-invalid-color: var(--sa-danger);
+  --bs-form-invalid-border-color: var(--sa-danger-strong);
+  --bs-form-valid-color: var(--sa-success);
+  --bs-form-valid-border-color: var(--sa-green-500);
+}
+
+.text-secondary { color: var(--sa-text-secondary) !important; }
+.text-primary { color: var(--sa-primary) !important; }
+.bg-primary { background-color: var(--sa-primary) !important; }
+
+/* --- Boutons ---------------------------------------------------------------- */
+.btn {
+  --bs-btn-font-family: var(--sa-font-body);
+  --bs-btn-font-weight: var(--sa-weight-semibold);
+  --bs-btn-border-radius: var(--sa-radius-pill);
+  --bs-btn-padding-x: var(--sa-space-5);
+  --bs-btn-focus-box-shadow: var(--sa-ring);
+}
+.btn-lg { --bs-btn-border-radius: var(--sa-radius-pill); }
+.btn-primary {
+  --bs-btn-bg: var(--sa-blue-500);
+  --bs-btn-border-color: var(--sa-blue-500);
+  --bs-btn-hover-bg: var(--sa-blue-600);
+  --bs-btn-hover-border-color: var(--sa-blue-600);
+  --bs-btn-active-bg: var(--sa-blue-700);
+  --bs-btn-active-border-color: var(--sa-blue-700);
+  --bs-btn-disabled-bg: var(--sa-blue-500);
+  --bs-btn-disabled-border-color: var(--sa-blue-500);
+  --bs-btn-focus-shadow-rgb: 49, 91, 234;
+}
+.btn-outline-primary {
+  --bs-btn-color: var(--sa-blue-600);
+  --bs-btn-border-color: var(--sa-blue-200);
+  --bs-btn-hover-color: var(--sa-blue-600);
+  --bs-btn-hover-bg: var(--sa-blue-50);
+  --bs-btn-hover-border-color: var(--sa-blue-200);
+  --bs-btn-active-color: var(--sa-blue-700);
+  --bs-btn-active-bg: var(--sa-blue-100);
+  --bs-btn-active-border-color: var(--sa-blue-200);
+}
+
+/* --- Formulaires ------------------------------------------------------------ */
+.form-label { font-size: var(--sa-text-sm); font-weight: var(--sa-weight-semibold); }
+.form-control,
+.form-select {
+  min-height: 3rem;
+  border-color: var(--sa-border-strong);
+  border-radius: var(--sa-radius-md);
+  font-size: var(--sa-text-base);
+}
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--sa-primary);
+  box-shadow: var(--sa-ring);
+}
+.form-check-input:checked {
+  background-color: var(--sa-primary);
+  border-color: var(--sa-primary);
+}
+.invalid-feedback { font-weight: var(--sa-weight-medium); }
+
+/* --- Cartes, badges, tableaux ---------------------------------------------- */
+.card {
+  --bs-card-border-color: var(--sa-border);
+  --bs-card-border-radius: var(--sa-radius-lg);
+  --bs-card-inner-border-radius: calc(var(--sa-radius-lg) - 1px);
+}
+.badge { font-family: var(--sa-font-body); font-weight: var(--sa-weight-semibold); border-radius: var(--sa-radius-pill); }
+.table { --bs-table-color: var(--sa-text); --bs-table-border-color: var(--sa-border); }
+
+/* --- Modales ---------------------------------------------------------------- */
+.modal { --bs-modal-border-radius: var(--sa-radius-xl); --bs-modal-border-color: transparent; }
+.modal-backdrop { --bs-backdrop-bg: var(--sa-navy-950); --bs-backdrop-opacity: 0.55; }

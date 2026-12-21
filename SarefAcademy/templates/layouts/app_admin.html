@@ -1,0 +1,32 @@
+{% extends "layouts/app.html" %}
+{% comment %}
+  Administration. Les pages de templates/administration/ étendent ce layout.
+  Contexte : request.user (superuser, vues @admin_requis).
+{% endcomment %}
+{% block app_home %}{% url 'admin_dashboard' %}{% endblock %}
+{% block app_home_mobile %}{% url 'admin_dashboard' %}{% endblock %}
+{% block app_espace %}Administration{% endblock %}
+{% block app_espace_initiale %}A{% endblock %}
+{% block app_espace_sub %}Pilotage SAREF Academy{% endblock %}
+{% block app_espace_label %}Menu de l'administration{% endblock %}
+{% block app_espace_crumb %}Administration{% endblock %}
+{% block app_nav %}{% include "partials/app/nav_admin.html" %}{% endblock %}
+
+{% block app_search %}
+<form class="sa-sidebar__search" method="get" action="{% url 'admin_etudiants' %}" role="search">
+  <label class="sa-visually-hidden" for="recherche-globale">Rechercher un étudiant</label>
+  <i class="bi bi-search" aria-hidden="true"></i>
+  <input class="sa-input" type="search" id="recherche-globale" name="q" placeholder="Rechercher…" autocomplete="off" value="{{ request.GET.q|default:'' }}" />
+  <kbd class="sa-sidebar__kbd" aria-hidden="true">/</kbd>
+</form>
+<button type="button" class="sa-sidebar__rail-search" data-sa-sidebar-search aria-label="Rechercher un étudiant" title="Rechercher (/)">
+  <i class="bi bi-search" aria-hidden="true"></i>
+</button>
+{% endblock %}
+
+{% block app_user %}
+{% url 'deconnexion-admin' as url_deconnexion %}
+{% url 'admin_mon_compte' as url_profil %}
+{% include "partials/app/profil.html" with nom=request.user.get_full_name|default:"Administration" role="Administrateur" initiale=request.user.first_name|first|upper|default:"A" %}
+{% endblock %}
+

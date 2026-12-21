@@ -1,0 +1,167 @@
+/* =============================================================================
+   SAREF Academy — Design system · Base
+   Styles globaux des éléments HTML. Chargé après Bootstrap et tokens.css.
+   ============================================================================= */
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--sa-font-body);
+  font-size: var(--sa-text-base);
+  line-height: var(--sa-leading-normal);
+  color: var(--sa-text);
+  background: var(--sa-bg);
+  font-feature-settings: var(--sa-font-features);
+  letter-spacing: var(--sa-tracking-ui);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* --- Titres : Poppins SemiBold --------------------------------------------- */
+h1, h2, h3, h4, h5, h6,
+.sa-h1, .sa-h2, .sa-h3, .sa-h4, .sa-h5 {
+  font-family: var(--sa-font-display);
+  font-weight: var(--sa-weight-semibold);
+  line-height: var(--sa-leading-snug);
+  letter-spacing: var(--sa-tracking-tight);
+  color: inherit;
+  margin: 0 0 var(--sa-space-3);
+  text-wrap: balance;
+}
+h1, .sa-h1 { font-size: var(--sa-title-1); line-height: 1.05; font-weight: var(--sa-weight-semibold); letter-spacing: var(--sa-tracking-display); }
+h2, .sa-h2 { font-size: var(--sa-title-2); line-height: 1.1; letter-spacing: var(--sa-tracking-display); }
+h3, .sa-h3 { font-size: var(--sa-title-3); }
+h4, .sa-h4 { font-size: var(--sa-title-4); letter-spacing: -0.01em; }
+h5, .sa-h5, h6 { font-size: var(--sa-title-5); letter-spacing: 0; }
+
+p { margin: 0 0 var(--sa-space-4); text-wrap: pretty; }
+
+/* Chapô : texte d'introduction sous un titre */
+.sa-lead {
+  font-size: var(--sa-text-md);
+  line-height: 1.65;
+  color: var(--sa-text-secondary);
+  max-width: 40rem;
+}
+
+/* Chiffres clés : Poppins (charte p. 35) */
+.sa-figure {
+  font-family: var(--sa-font-display);
+  font-weight: var(--sa-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--sa-tracking-tight);
+}
+
+small, .sa-small { font-size: var(--sa-text-sm); }
+.sa-caption { font-size: var(--sa-text-caption); color: var(--sa-text-secondary); }
+.sa-text-secondary { color: var(--sa-text-secondary); }
+.sa-text-muted { color: var(--sa-text-muted); }
+.sa-text-brand { color: var(--sa-primary); }
+.sa-text-danger { color: var(--sa-danger); }
+
+/* Code en ligne : couleur tokenisée (Bootstrap impose sinon un rose hors charte) */
+code { color: var(--sa-blue-700); }
+pre code { color: inherit; }
+
+/* --- Liens ------------------------------------------------------------------- */
+a {
+  color: var(--sa-link);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  transition: color var(--sa-duration-fast) var(--sa-ease);
+}
+a:hover { color: var(--sa-link-hover); }
+
+.sa-link {
+  font-weight: var(--sa-weight-semibold);
+  color: var(--sa-link);
+  text-decoration: none;
+}
+.sa-link:hover { text-decoration: underline; }
+
+/* --- Focus visible : toujours présent au clavier -------------------------- */
+:focus-visible {
+  outline: 2px solid var(--sa-focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+:focus:not(:focus-visible) { outline: none; }
+
+::selection {
+  background: var(--sa-blue-100);
+  color: var(--sa-navy-900);
+}
+
+img, svg, video { max-width: 100%; height: auto; }
+
+hr {
+  border: 0;
+  border-top: var(--sa-border-width) solid var(--sa-border);
+  opacity: 1;
+  margin: var(--sa-space-6) 0;
+}
+
+/* --- Accessibilité --------------------------------------------------------- */
+.sa-visually-hidden {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0);
+  white-space: nowrap; border: 0;
+}
+
+/* Lien d'évitement : premier élément focusable de chaque page */
+.sa-skip-link {
+  position: absolute;
+  top: var(--sa-space-3);
+  left: var(--sa-space-3);
+  z-index: var(--sa-z-toast);
+  padding: var(--sa-space-3) var(--sa-space-5);
+  border-radius: var(--sa-radius-pill);
+  background: var(--sa-navy-900);
+  color: var(--sa-white);
+  font-weight: var(--sa-weight-semibold);
+  text-decoration: none;
+  transform: translateY(-200%);
+  transition: transform var(--sa-duration) var(--sa-ease);
+}
+.sa-skip-link:focus { transform: translateY(0); color: var(--sa-white); }
+
+/* L'attribut hidden l'emporte toujours sur le display d'un composant (flex, grid). */
+[hidden] { display: none !important; }
+
+/* --- Mise en page ---------------------------------------------------------- */
+.sa-container {
+  width: 100%;
+  max-width: calc(var(--sa-container) + 2 * var(--sa-gutter));
+  margin-inline: auto;
+  padding-inline: var(--sa-gutter);
+}
+.sa-container--narrow { max-width: calc(var(--sa-container-narrow) + 2 * var(--sa-gutter)); }
+
+.sa-section { padding-block: var(--sa-section-y); }
+.sa-section--white { background: var(--sa-surface); }
+.sa-section--navy { background: var(--sa-navy-900); color: var(--sa-text-inverse); }
+
+.sa-stack > * + * { margin-top: var(--sa-space-4); }
+.sa-stack-sm > * + * { margin-top: var(--sa-space-2); }
+.sa-stack-lg > * + * { margin-top: var(--sa-space-8); }
+
+.sa-cluster {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sa-space-3);
+}
+
+/* Grille 12 colonnes (charte p. 43) */
+.sa-grid {
+  display: grid;
+  gap: var(--sa-space-6);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--sa-grid-min, 16rem)), 1fr));
+}

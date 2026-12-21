@@ -1,0 +1,1205 @@
+/* ==========================================================================
+   SAREF Academy — layout des espaces connectés (templates/layouts/app.html)
+   Structure et composants repris de la référence Coursewell (LMS admin
+   dashboard, Dribbble) ; seules les couleurs et les polices viennent de la
+   charte : le vert de la référence devient le Saref Blue. Menu latéral en
+   carte blanche flottante (espace, recherche, groupes de liens, lien actif
+   bordé de bleu, profil en bas) ; pas de barre de haut : le contenu commence
+   directement par le fil d'Ariane et le titre de la page. Sous 992 px : le
+   menu devient un panneau coulissant (offcanvas Bootstrap) et une barre
+   mobile (logo + menu) reste en haut.
+   ========================================================================== */
+
+.sa-shell {
+  --sa-sidebar-w: 16rem;
+  --sa-sidebar-gap: var(--sa-space-3);
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--sa-bg);
+}
+
+/* 1. MENU LATÉRAL ========================================================= */
+.sa-sidebar {
+  --bs-offcanvas-width: 17.5rem;
+  --bs-offcanvas-bg: var(--sa-surface);
+  --bs-offcanvas-border-color: var(--sa-border);
+  background: var(--sa-surface);
+}
+
+.sa-sidebar__inner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sa-space-3);
+  height: 100%;
+  padding: var(--sa-space-5) var(--sa-space-4) var(--sa-space-4);
+}
+
+.sa-sidebar__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--sa-control-h);
+  padding-inline: var(--sa-space-1);
+}
+.sa-sidebar__head .sa-logo { min-height: var(--sa-control-h); }
+.sa-sidebar__head .sa-logo img { height: 1.875rem; }
+.sa-sidebar__head .sa-sidebar__logo-mark { display: none; }
+.sa-sidebar__head-actions { display: flex; align-items: center; gap: var(--sa-space-1); }
+.sa-sidebar__collapse { color: var(--sa-text-muted); }
+
+/* Sélecteur d'espace : pastille claire avec un point d'état et le nom
+   de l'espace (façon « Espace guichet » de la référence Minuta). */
+.sa-workspace {
+  display: flex;
+  align-items: center;
+  gap: var(--sa-space-2);
+  min-height: 2.5rem;
+  padding: var(--sa-space-2) var(--sa-space-4);
+  border: var(--sa-border-width) solid transparent;
+  border-radius: var(--sa-radius-pill);
+  background: var(--sa-gray-50);
+  color: var(--sa-text);
+  text-decoration: none;
+  transition: background-color var(--sa-duration-fast) var(--sa-ease);
+}
+.sa-workspace:hover {
+  background: var(--sa-gray-100);
+  color: var(--sa-text);
+}
+.sa-workspace__mark {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--sa-success);
+  font-size: 0;
+  line-height: 0;
+}
+.sa-workspace__text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.25;
+}
+.sa-workspace__name {
+  font-size: var(--sa-text-sm);
+  font-weight: var(--sa-weight-semibold);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.sa-workspace__sub { display: none; }
+.sa-workspace > .bi {
+  flex: none;
+  color: var(--sa-text-muted);
+  font-size: 0.8rem;
+}
+
+/* Recherche globale, dans le menu (remplace l'ancienne barre du haut) */
+.sa-sidebar__search {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.sa-sidebar__search > .bi {
+  position: absolute;
+  top: 50%;
+  left: var(--sa-space-3);
+  translate: 0 -50%;
+  color: var(--sa-text-muted);
+  font-size: 0.9rem;
+  pointer-events: none;
+}
+.sa-sidebar__search .sa-input {
+  padding-block: 0;
+  padding-left: 2.25rem;
+  padding-right: 2rem;
+  border-color: var(--sa-gray-200);
+  border-radius: var(--sa-radius-sm);
+  background: var(--sa-gray-50);
+}
+.sa-sidebar__search .sa-input:hover { border-color: var(--sa-border-strong); }
+.sa-sidebar__search .sa-input:focus {
+  background: var(--sa-surface);
+  border-color: var(--sa-primary);
+}
+.sa-sidebar__kbd {
+  position: absolute;
+  top: 50%;
+  right: var(--sa-space-2);
+  translate: 0 -50%;
+  padding: 0.0625rem 0.4375rem;
+  border: var(--sa-border-width) solid var(--sa-gray-200);
+  border-radius: var(--sa-radius-xs);
+  background: var(--sa-surface);
+  color: var(--sa-text-muted);
+  font-family: var(--sa-font-body);
+  font-size: var(--sa-text-xs);
+  line-height: 1.4;
+  pointer-events: none;
+}
+/* En mode rail, la recherche devient une icône qui déplie le menu */
+.sa-sidebar__rail-search { display: none; }
+
+.sa-sidebar__nav { display: grid; gap: 0; min-height: 0; overflow-y: auto; }
+
+.sa-sidebar__foot {
+  display: grid;
+  gap: var(--sa-space-3);
+  margin-top: auto;
+  padding-top: var(--sa-space-3);
+}
+
+/* Liens du menu */
+.sa-nav {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sa-nav__caption {
+  margin: var(--sa-space-5) 0 var(--sa-space-2);
+  padding-inline: var(--sa-space-3);
+  font-size: var(--sa-text-xs);
+  font-weight: var(--sa-weight-medium);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--sa-text-muted);
+}
+.sa-nav__caption:first-child { margin-top: 0; }
+
+.sa-nav__item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--sa-space-3);
+  min-height: 2.25rem;
+  padding: 0 var(--sa-space-3);
+  border: var(--sa-border-width) solid transparent;
+  border-radius: var(--sa-radius-sm);
+  font-size: var(--sa-text-sm);
+  font-weight: var(--sa-weight-medium);
+  color: var(--sa-gray-700);
+  text-decoration: none;
+  transition: background-color var(--sa-duration-fast) var(--sa-ease),
+              border-color var(--sa-duration-fast) var(--sa-ease),
+              color var(--sa-duration-fast) var(--sa-ease);
+}
+.sa-nav__item .bi {
+  font-size: 1rem;
+  line-height: 1;
+  color: var(--sa-gray-600);
+}
+.sa-nav__item:hover {
+  background: var(--sa-gray-50);
+  color: var(--sa-text);
+}
+.sa-nav__item[aria-current="page"] {
+  background: var(--sa-surface);
+  border-color: var(--sa-primary);
+  color: var(--sa-primary);
+  font-weight: var(--sa-weight-semibold);
+  box-shadow: var(--sa-shadow-xs);
+}
+.sa-nav__item[aria-current="page"] .bi { color: var(--sa-primary); }
+/* Compteur d'éléments à traiter, aligné à droite du lien (bleu plein) */
+.sa-nav__count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  margin-left: auto;
+  padding: 0 0.375rem;
+  border-radius: var(--sa-radius-pill);
+  background: var(--sa-attention-strong);
+  color: var(--sa-white);
+  font-size: var(--sa-text-2xs);
+  font-weight: var(--sa-weight-bold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.sa-nav__count--neutral { background: var(--sa-gray-100); color: var(--sa-text-secondary); }
+@media (pointer: coarse), (max-width: 575.98px) {
+  .sa-nav__item { min-height: 2.75rem; } /* cible tactile 44 px */
+}
+
+/* Profil en bas du menu */
+.sa-profile {
+  display: flex;
+  align-items: center;
+  gap: var(--sa-space-3);
+  padding-left: var(--sa-space-1);
+}
+.sa-profile__text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.3;
+}
+.sa-profile__name,
+.sa-profile__role {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.sa-profile__name {
+  font-size: var(--sa-text-sm);
+  font-weight: var(--sa-weight-semibold);
+  color: var(--sa-text);
+}
+.sa-profile__role {
+  font-size: var(--sa-text-xs);
+  color: var(--sa-text-secondary);
+}
+.sa-profile form { margin: 0; }
+/* Carte profil en bas du menu (avatar, nom, rôle, déconnexion) */
+.sa-profile--card {
+  padding: var(--sa-space-3) 0 0;
+  border: 0;
+  border-top: var(--sa-border-width) solid var(--sa-border);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.sa-sidebar .sa-avatar { border-radius: var(--sa-radius-sm); }
+.sa-profile form .sa-btn { color: var(--sa-text-secondary); }
+
+/* 2. ZONE PRINCIPALE ====================================================== */
+.sa-shell__main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--sa-bg);
+}
+
+.sa-mobilebar {
+  position: sticky;
+  top: 0;
+  z-index: var(--sa-z-sticky);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 3.5rem;
+  padding: 0 var(--sa-space-4);
+  border-bottom: var(--sa-border-width) solid var(--sa-border);
+  background: var(--sa-surface);
+}
+.sa-mobilebar .sa-logo img { height: 1.75rem; width: auto; }
+
+/* Fil d'Ariane discret au-dessus du titre de page */
+.sa-page__crumbs { margin-bottom: var(--sa-space-3); }
+.sa-page__crumbs ol { font-size: var(--sa-text-xs); color: var(--sa-text-muted); }
+.sa-page__crumbs [aria-current="page"] { color: var(--sa-text-secondary); font-weight: var(--sa-weight-medium); }
+
+/* Avatars à initiales : neutres en mode application (les photos restent telles quelles) */
+.sa-app .sa-avatar { background: var(--sa-gray-200); color: var(--sa-text); }
+.sa-app .sa-avatar--attention { background: var(--sa-attention-bg); color: var(--sa-attention); }
+
+.sa-shell__content { flex: 1; outline: none; }
+
+.sa-page {
+  width: 100%;
+  max-width: 90rem;
+  margin-inline: auto;
+  padding: var(--sa-space-5) var(--sa-space-4) var(--sa-space-12);
+}
+
+/* En-tête de page : titre et chapô à gauche, actions à droite (façon
+   « Overview » de Coursewell). L'overline reste dans le gabarit mais n'est
+   plus affiché dans les espaces connectés. */
+.sa-page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sa-space-4);
+  margin-bottom: var(--sa-space-5);
+}
+.sa-page-header__text { min-width: 0; }
+.sa-app .sa-page-header__text .sa-overline { display: none; }
+.sa-page-header__title {
+  margin: 0;
+  font-size: clamp(1.5rem, 1.25rem + 0.7vw, 1.875rem);
+  font-weight: var(--sa-weight-semibold);
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.sa-page-header__text p:not(.sa-overline) {
+  max-width: 46rem;
+  margin: var(--sa-space-1) 0 0;
+  font-size: var(--sa-text-sm);
+  color: var(--sa-text-secondary);
+}
+.sa-page-header__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sa-space-2);
+}
+.sa-page-header__actions:empty { display: none; }
+
+/* Sur mobile, le fil d'Ariane est réduit à son dernier niveau. */
+@media (max-width: 575.98px) {
+  .sa-page__crumbs li:not(:last-child) { display: none; }
+  .sa-page__crumbs li::before { display: none; }
+  .sa-page-header__actions { width: 100%; }
+  .sa-page-header__actions .sa-btn { flex: 1 1 auto; }
+}
+
+/* 3. DESKTOP (≥ 992 px) : menu en carte flottante blanche + contenu sur fond gris */
+@media (min-width: 992px) {
+  .sa-shell {
+    display: grid;
+    grid-template-columns: calc(var(--sa-sidebar-w) + var(--sa-sidebar-gap) * 2) minmax(0, 1fr);
+    transition: grid-template-columns var(--sa-duration-base) var(--sa-ease);
+  }
+
+  /* Le menu devient une carte blanche détachée des bords (comme la référence),
+     avec marge autour, coins arrondis et filet fin. */
+  .sa-sidebar {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100dvh;
+    padding: var(--sa-sidebar-gap);
+    border-right: 0;
+    background: transparent;
+  }
+  .sa-sidebar__inner {
+    height: 100%;
+    padding: var(--sa-space-4) var(--sa-space-3) var(--sa-space-3);
+    border: var(--sa-border-width) solid var(--sa-border);
+    border-radius: var(--sa-radius-lg);
+    background: var(--sa-surface);
+    box-shadow: var(--sa-shadow-xs);
+  }
+  .sa-mobilebar { display: none; }
+  .sa-sidebar__close { display: none; } /* le profil est en bas du menu */
+
+  .sa-page { padding: var(--sa-space-6) var(--sa-space-8) var(--sa-space-16); }
+
+  /* --- Sidebar repliable (rail d'icônes) --- */
+  .sa-shell.sa-shell--collapsed { --sa-sidebar-w: 4.5rem; }
+  .sa-shell--collapsed .sa-sidebar__inner { padding-inline: var(--sa-space-2); align-items: stretch; }
+  .sa-shell--collapsed .sa-sidebar__head {
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--sa-space-2);
+    padding-inline: 0;
+  }
+  .sa-shell--collapsed .sa-sidebar__logo-full { display: none; }
+  .sa-shell--collapsed .sa-sidebar__head .sa-sidebar__logo-mark { display: block; height: 2rem; width: 2rem; }
+  .sa-shell--collapsed .sa-workspace,
+  .sa-shell--collapsed .sa-sidebar__search { display: none; }
+  .sa-shell--collapsed .sa-sidebar__rail-search {
+    display: inline-grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    margin-inline: auto;
+    border: 0;
+    border-radius: var(--sa-radius-sm);
+    background: transparent;
+    color: var(--sa-text-secondary);
+    font-size: 1.15rem;
+    cursor: pointer;
+    transition: background-color var(--sa-duration-fast) var(--sa-ease),
+                color var(--sa-duration-fast) var(--sa-ease);
+  }
+  .sa-shell--collapsed .sa-sidebar__rail-search:hover {
+    background: var(--sa-gray-50);
+    color: var(--sa-text);
+  }
+  .sa-shell--collapsed .sa-nav__count { display: none; }
+  .sa-shell--collapsed .sa-nav__caption {
+    position: relative;
+    margin: var(--sa-space-4) 0 var(--sa-space-1);
+    padding: 0;
+    font-size: 0;
+    line-height: 0;
+    color: transparent;
+    text-align: center;
+  }
+  .sa-shell--collapsed .sa-nav__caption::after {
+    content: "";
+    display: block;
+    height: 1px;
+    margin-inline: var(--sa-space-2);
+    background: var(--sa-border);
+  }
+  .sa-shell--collapsed .sa-nav__item {
+    justify-content: center;
+    gap: 0;
+    width: 2.5rem;
+    min-height: 2.5rem;
+    margin-inline: auto;
+    padding-inline: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    font-size: 0; /* masque le texte, icône conservée */
+  }
+  .sa-shell--collapsed .sa-nav__item .bi { font-size: 1.15rem; }
+  .sa-shell--collapsed .sa-sidebar__foot { align-items: stretch; }
+  .sa-shell--collapsed .sa-profile__card,
+  .sa-shell--collapsed .sa-profile--card { padding-top: var(--sa-space-3); }
+  .sa-shell--collapsed .sa-profile__text,
+  .sa-shell--collapsed .sa-profile__more { display: none; }
+  .sa-shell--collapsed .sa-profile__toggle { justify-content: center; padding-inline: var(--sa-space-1); }
+  .sa-shell--collapsed .sa-profile--card .sa-menu {
+    --bs-dropdown-min-width: 12.5rem;
+    min-width: 12.5rem;
+    left: calc(100% + var(--sa-space-2)) !important;
+    right: auto !important;
+    bottom: 0 !important;
+    top: auto !important;
+    transform: none !important;
+  }
+  .sa-shell--collapsed .sa-tip { display: none; }
+  .sa-shell--collapsed .sa-nav__item { font-size: 0; }
+}
+
+@media (max-width: 991.98px) {
+  .sa-sidebar__collapse,
+  .sa-sidebar__rail-search { display: none !important; }
+  .sa-sidebar__head .sa-sidebar__logo-mark { display: none; }
+  .sa-page__crumbs { margin-bottom: var(--sa-space-2); }
+}
+
+/* 4. HABILLAGE COURSEWELL DES COMPOSANTS EN MODE APPLICATION ==============
+   Ne s'applique qu'aux espaces connectés (body.sa-app) : le site public garde
+   son style par défaut. Toutes les valeurs viennent des tokens --sa-*.
+   ========================================================================== */
+
+/* 4.1 Rythme vertical */
+.sa-app .sa-stack > * + * { margin-top: var(--sa-space-5); }
+
+/* 4.2 Cartes : blanches, sans bordure, ombre douce, coins de 18 px */
+.sa-app .sa-card,
+.sa-app .sa-stat,
+.sa-app .sa-chart,
+.sa-app .sa-table-wrap {
+  border: var(--sa-border-width) solid var(--sa-border);
+  border-radius: var(--sa-radius-lg);
+  background: var(--sa-surface);
+  box-shadow: var(--sa-shadow-card);
+}
+.sa-app .sa-card,
+.sa-app .sa-chart { padding: var(--sa-card-padding); }
+.sa-app .sa-stat { padding: var(--sa-space-5); gap: var(--sa-space-2); }
+.sa-app .sa-card--interactive:hover {
+  border-color: var(--sa-border-strong);
+  box-shadow: var(--sa-shadow-md);
+}
+.sa-app .sa-card--brand,
+.sa-app .sa-card--navy { box-shadow: var(--sa-shadow-card); }
+.sa-app .sa-card__head { align-items: flex-start; }
+.sa-app .sa-card__title { font-size: var(--sa-title-5); font-weight: var(--sa-weight-semibold); }
+.sa-app .sa-card__icon {
+  border: var(--sa-border-width) solid var(--sa-border);
+  border-radius: var(--sa-radius-sm);
+  background: var(--sa-gray-50);
+  color: var(--sa-text-secondary);
+}
+.sa-app .sa-card__icon--turquoise { background: var(--sa-turquoise-50); color: var(--sa-turquoise-700); border-color: transparent; }
+.sa-app .sa-card__icon--green { background: var(--sa-green-50); color: var(--sa-green-700); border-color: transparent; }
+
+/* 4.3 Chiffres clés (KPI) : icône encadrée, grand chiffre, sparkline */
+.sa-app .sa-stat__head { gap: var(--sa-space-2); }
+.sa-app .sa-stat__icon {
+  width: 2.25rem;
+  height: 2.25rem;
+  border: var(--sa-border-width) solid var(--sa-border);
+  border-radius: var(--sa-radius-sm);
+  background: var(--sa-surface);
+  color: var(--sa-text-secondary);
+  font-size: 0.95rem;
+}
+.sa-app .sa-stat__icon--warning { background: var(--sa-attention-bg); border-color: transparent; color: var(--sa-attention); }
+.sa-app .sa-stat__body { align-items: center; }
+.sa-app .sa-stat__label { font-weight: var(--sa-weight-medium); color: var(--sa-text-secondary); }
+.sa-app .sa-stat__value { font-size: 1.75rem; font-weight: var(--sa-weight-semibold); letter-spacing: -0.02em; }
+.sa-app .sa-stat__meta { font-size: var(--sa-text-xs); color: var(--sa-text-muted); }
+.sa-app .sa-spark__line { stroke: var(--sa-data-strong); stroke-width: 1.5; }
+.sa-app .sa-spark__dot { fill: var(--sa-data-strong); }
+.sa-app .sa-spark--attention .sa-spark__line { stroke: var(--sa-attention-strong); }
+.sa-app .sa-spark--attention .sa-spark__dot { fill: var(--sa-attention-strong); }
+
+/* Puce de tendance sous un chiffre clé : flèche + variation, puis période.
+   <span class="sa-trend sa-trend--up"><i class="bi bi-arrow-up-right"></i>+5,4 %</span> */
+.sa-trend {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.0625rem 0.375rem;
+  border: var(--sa-border-width) solid var(--sa-border);
+  border-radius: var(--sa-radius-xs);
+  background: var(--sa-surface);
+  color: var(--sa-text);
+  font-size: var(--sa-text-xs);
+  font-weight: var(--sa-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+.sa-trend--down { border-color: var(--sa-attention-border); color: var(--sa-attention); }
+
+/* 4.4 Graphiques : barres grises, la valeur phare en navy, seconde série en
+   bleu pâle (phare : Saref Blue), légende à points, info-bulle blanche */
+.sa-app .sa-chart { --sa-chart-fill: var(--sa-data-muted); gap: var(--sa-space-3); }
+.sa-app .sa-chart__bar--2,
+.sa-app .sa-chart__swatch--2 { fill: var(--sa-data-soft); background: var(--sa-data-soft); }
+.sa-app .sa-chart__swatch--1 { background: var(--sa-data-muted); }
+.sa-app .sa-chart__bar--1 { fill: var(--sa-chart-fill); }
+.sa-app .sa-chart__mark.is-max .sa-chart__bar--1 { fill: var(--sa-data-strong); }
+.sa-app .sa-chart__mark.is-max .sa-chart__bar--2 { fill: var(--sa-attention-strong); }
+.sa-app .sa-chart__mark.is-active .sa-chart__hit { fill: var(--sa-gray-50); }
+.sa-app .sa-chart__grid { stroke: var(--sa-gray-100); stroke-dasharray: 0; }
+.sa-app .sa-chart__base { stroke: var(--sa-gray-200); }
+.sa-app .sa-chart__hbar { background: var(--sa-data-strong); }
+.sa-app .sa-chart__track { border-radius: var(--sa-radius-pill); background: var(--sa-data-track); }
+/* Tons d'état : validé = navy, en attente = Saref Blue, refusé = gris moyen,
+   sans décision = gris clair (la légende chiffrée porte le sens). */
+.sa-app .sa-chart__mark--success, .sa-app .sa-chart__hbar--success, .sa-app .sa-chart__seg--success { --sa-chart-fill: var(--sa-data-strong); }
+.sa-app .sa-chart__mark--warning, .sa-app .sa-chart__hbar--warning, .sa-app .sa-chart__seg--warning { --sa-chart-fill: var(--sa-attention-strong); }
+.sa-app .sa-chart__mark--danger, .sa-app .sa-chart__hbar--danger, .sa-app .sa-chart__seg--danger { --sa-chart-fill: var(--sa-data-mid); }
+.sa-app .sa-chart__mark--neutral, .sa-app .sa-chart__hbar--neutral, .sa-app .sa-chart__seg--neutral { --sa-chart-fill: var(--sa-data-muted); }
+.sa-app .sa-chart__hbar[class*="--"] { background: var(--sa-chart-fill); }
+.sa-app .sa-chart__stack { height: 2rem; }
+.sa-app .sa-chart__head { gap: 2px; }
+.sa-app .sa-chart__title { font-size: var(--sa-title-5); font-weight: var(--sa-weight-semibold); }
+.sa-app .sa-chart__sub { font-size: var(--sa-text-caption); }
+.sa-app .sa-chart__swatch { width: 0.5rem; height: 0.5rem; border-radius: 50%; }
+.sa-app .sa-chart__legend-label { color: var(--sa-text-secondary); }
+.sa-app .sa-chart__tip {
+  border: var(--sa-border-width) solid var(--sa-border);
+  border-radius: var(--sa-radius-md);
+  background: var(--sa-surface);
+  color: var(--sa-text);
+  box-shadow: var(--sa-shadow-md);
+}
+/* Info-bulle : période en titre, une ligne par série */
+.sa-app .sa-chart__tip { gap: var(--sa-space-2); min-width: 11rem; padding: var(--sa-space-3); }
+.sa-app .sa-chart__tip-label { color: var(--sa-text); font-size: var(--sa-text-caption); font-weight: var(--sa-weight-semibold); }
+.sa-app .sa-chart__tip-rows { display: grid; gap: var(--sa-space-1); }
+.sa-app .sa-chart__tip-row { display: flex; align-items: center; gap: var(--sa-space-2); font-size: var(--sa-text-xs); }
+.sa-app .sa-chart__tip-series { flex: 1; color: var(--sa-text-secondary); }
+.sa-app .sa-chart__tip-value { color: var(--sa-text); font-size: var(--sa-text-xs); font-weight: var(--sa-weight-semibold); font-variant-numeric: tabular-nums; }
+
+/* Chiffres-résumés au-dessus des colonnes : grand nombre, puis libellé */
+.sa-app .sa-chart__legend--series {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sa-space-4) var(--sa-space-10);
+}
+.sa-app .sa-chart__legend--series li {
+  grid-template-columns: auto 1fr;
+  grid-template-areas: "valeur valeur" "point libelle";
+  row-gap: 0.125rem;
+}
+.sa-app .sa-chart__legend--series .sa-chart__legend-value {
+  grid-area: valeur;
+  font-family: var(--sa-font-display);
+  font-size: var(--sa-text-xl);
+  font-weight: var(--sa-weight-semibold);
+  letter-spacing: var(--sa-tracking-tight);
+  line-height: 1.2;
+}
+.sa-app .sa-chart__legend--series .sa-chart__swatch { grid-area: point; }
+.sa-app .sa-chart__legend--series .sa-chart__legend-label { grid-area: libelle; font-size: var(--sa-text-caption); }
+.sa-app .sa-chart__legend-peak .sa-chart__legend-label { grid-column: 1 / -1; }
+.sa-app .sa-chart .sa-table-wrap {
+  padding-inline: 0;
+  border: var(--sa-border-width) solid var(--sa-border);
+  border-radius: var(--sa-radius-md);
+  box-shadow: none;
+}
+.sa-app .sa-chart .sa-table thead th:first-child { border-radius: var(--sa-radius-sm) 0 0 var(--sa-radius-sm); }
+
+/* 4.5 Tableaux : bande d'en-tête grise arrondie, casse phrase, lignes
+   simplement séparées par un filet, actions en bouton contouré */
+.sa-app .sa-table-wrap { padding-inline: var(--sa-space-3); }
+.sa-app .sa-table { border-collapse: separate; border-spacing: 0; font-size: var(--sa-text-sm); }
+.sa-app .sa-table thead th {
+  padding: 0.625rem var(--sa-space-4);
+  border-bottom: 0;
+  background: var(--sa-gray-100);
+  color: var(--sa-text-secondary);
+  font-size: var(--sa-text-caption);
+  font-weight: var(--sa-weight-medium);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.sa-app .sa-table thead th:first-child { border-radius: var(--sa-radius-sm) 0 0 var(--sa-radius-sm); }
+.sa-app .sa-table thead th:last-child { border-radius: 0 var(--sa-radius-sm) var(--sa-radius-sm) 0; }
+.sa-app .sa-table td {
+  padding: var(--sa-space-4);
+  border-bottom: var(--sa-border-width) solid var(--sa-border);
+  vertical-align: middle;
+}
+.sa-app .sa-table tbody th {
+  padding: var(--sa-space-3) var(--sa-space-4);
+  border-bottom: var(--sa-border-width) solid var(--sa-border);
+  background: transparent;
+  color: var(--sa-text);
+  font-size: var(--sa-text-sm);
+  font-weight: var(--sa-weight-regular);
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: normal;
+}
+.sa-app .sa-table tbody tr:last-child td,
+.sa-app .sa-table tbody tr:last-child th { border-bottom: 0; }
+.sa-app .sa-table tbody tr:hover { background: transparent; }
+.sa-app .sa-table tbody tr:hover td { background: var(--sa-gray-50); }
+.sa-app .sa-table tbody tr:hover td:first-child { border-radius: var(--sa-radius-sm) 0 0 var(--sa-radius-sm); }
+.sa-app .sa-table tbody tr:hover td:last-child { border-radius: 0 var(--sa-radius-sm) var(--sa-radius-sm) 0; }
+.sa-app .sa-table-foot {
+  margin: var(--sa-space-2) 0 var(--sa-space-3);
+  padding: var(--sa-space-3) var(--sa-space-4);
+  border-radius: var(--sa-radius-sm);
+  background: var(--sa-gray-100);
+  color: var(--sa-text-secondary);
+  font-size: var(--sa-text-caption);
+}
+/* Cellule « personne » : avatar + nom + ligne secondaire */
+.sa-person { display: flex; align-items: center; gap: var(--sa-space-3); min-width: 0; }
+.sa-person .sa-avatar { flex: none; }
+.sa-person__text { display: grid; min-width: 0; line-height: 1.3; }
+.sa-person__name { font-weight: var(--sa-weight-semibold); color: var(--sa-text); }
+.sa-person__name a { color: inherit; text-decoration: none; }
+.sa-person__name a:hover { color: var(--sa-link); text-decoration: underline; }
+.sa-person__sub { overflow: hidden; color: var(--sa-text-secondary); font-size: var(--sa-text-xs); text-overflow: ellipsis; white-space: nowrap; }
+.sa-app .sa-pagination a,
+.sa-app .sa-pagination span { border-radius: var(--sa-radius-sm); font-size: var(--sa-text-caption); }
+.sa-app .sa-pagination [aria-current="page"] { background: var(--sa-gray-100); color: var(--sa-text); }
+.sa-app .sa-pagination a:hover { background: var(--sa-gray-50); }
+
+/* 4.6 Onglets et filtres segmentés : piste grise, pastille active blanche */
+.sa-app .sa-tabs {
+  border-radius: var(--sa-radius-md);
+  padding: var(--sa-space-1);
+  background: var(--sa-gray-100);
+}
+.sa-app .sa-tabs__item {
+  min-height: 2rem;
+  padding: 0 var(--sa-space-3);
+  border-radius: var(--sa-radius-sm);
+  color: var(--sa-text-secondary);
+  font-weight: var(--sa-weight-medium);
+}
+@media (pointer: coarse), (max-width: 575.98px) {
+  .sa-app .sa-tabs__item { min-height: 2.75rem; } /* cible tactile 44 px */
+}
+.sa-app .sa-tabs__item:hover { color: var(--sa-text); }
+.sa-app .sa-tabs__item[aria-selected="true"],
+.sa-app .sa-tabs__item[aria-pressed="true"],
+.sa-app .sa-tabs__item[aria-current="page"],
+.sa-app .sa-tabs__item.is-active {
+  background: var(--sa-surface);
+  color: var(--sa-text);
+  font-weight: var(--sa-weight-semibold);
+  box-shadow: var(--sa-shadow-sm);
+}
+.sa-app .sa-tabs__count {
+  min-width: 1.4rem;
+  padding: 0 0.4rem;
+  background: var(--sa-gray-200);
+  color: var(--sa-text-secondary);
+  font-size: var(--sa-text-xs);
+  font-weight: var(--sa-weight-medium);
+}
+.sa-app .sa-tabs__item[aria-selected="true"] .sa-tabs__count,
+.sa-app .sa-tabs__item[aria-pressed="true"] .sa-tabs__count,
+.sa-app .sa-tabs__item[aria-current="page"] .sa-tabs__count,
+.sa-app .sa-tabs__item.is-active .sa-tabs__count {
+  background: var(--sa-primary);
+  color: var(--sa-white);
+}
+
+/* 4.7 Boutons : secondaires contourés neutres (blanc, filet gris, texte navy) */
+.sa-app .sa-btn { font-weight: var(--sa-weight-semibold); }
+.sa-app .sa-btn--secondary {
+  --_bg: var(--sa-surface);
+  --_bg-hover: var(--sa-gray-50);
+  --_bg-active: var(--sa-gray-100);
+  --_fg: var(--sa-text);
+  --_border: var(--sa-gray-200);
+  --_shadow: var(--sa-shadow-xs);
+}
+.sa-app .sa-btn--ghost {
+  --_bg: transparent;
+  --_bg-hover: var(--sa-gray-100);
+  --_bg-active: var(--sa-gray-200);
+  --_fg: var(--sa-text-secondary);
+  --_shadow: none;
+}
+.sa-app .sa-btn--danger-soft { --_fg: var(--sa-danger); }
+
+/* 4.8 Badges et pastilles : coins doux, texte medium */
+.sa-app .sa-badge {
+  padding: 0.2rem 0.55rem;
+  font-weight: var(--sa-weight-medium);
+  line-height: 1.45;
+}
+
+/* 4.9 Champs : filet gris doux, coins de 10 px */
+.sa-app .sa-input,
+.sa-app .sa-select,
+.sa-app .sa-textarea { border-color: var(--sa-gray-200); }
+.sa-app .sa-input:hover,
+.sa-app .sa-select:hover,
+.sa-app .sa-textarea:hover { border-color: var(--sa-gray-300); }
+
+/* 4.10 Listes, panneaux « À traiter », progression */
+.sa-app .sa-list__item { padding: var(--sa-space-3) 0; }
+.sa-app .sa-list__title { font-weight: var(--sa-weight-semibold); }
+.sa-app .sa-list__item .sa-card__icon {
+  border: var(--sa-border-width) solid var(--sa-border);
+  border-radius: var(--sa-radius-sm);
+  background: var(--sa-gray-50);
+  color: var(--sa-text-secondary);
+}
+.sa-app .sa-list__link { border-radius: var(--sa-radius-sm); min-height: 2.5rem; }
+.sa-app .sa-list__link:hover { background: var(--sa-gray-50); }
+.sa-app .sa-todo__count {
+  background: var(--sa-attention-bg);
+  color: var(--sa-attention);
+  border-radius: var(--sa-radius-pill);
+  font-weight: var(--sa-weight-semibold);
+}
+.sa-app .sa-progress {
+  height: 0.4375rem;
+  background: var(--sa-gray-100);
+}
+.sa-app .sa-progress::before {
+  border-radius: var(--sa-radius-pill);
+  background: var(--sa-data-strong);
+}
+.sa-app .sa-progress::after { display: none; }
+/* Jauges : navy = au niveau, gris = moyen, bleu = en retard (à suivre) */
+.sa-app .sa-progress--mid::before { background: var(--sa-data-mid); }
+.sa-app .sa-progress--attention::before { background: var(--sa-attention-strong); }
+.sa-app .sa-meter:has(.sa-progress--attention) b { color: var(--sa-attention); }
+/* Repère « attendu » : trait vertical à --target (ex. moyenne, objectif de la semaine) */
+.sa-app .sa-progress[style*="--target"]::after {
+  display: block;
+  top: -0.1875rem;
+  left: var(--target);
+  width: 2px;
+  height: calc(100% + 0.375rem);
+  border: 0;
+  border-radius: 1px;
+  background: var(--sa-data-strong);
+  box-shadow: none;
+  translate: -50% 0;
+}
+.sa-app .sa-progress-label { font-size: var(--sa-text-sm); }
+.sa-app .sa-meter b { font-weight: var(--sa-weight-semibold); }
+
+/* 4.11 Accordéons et états vides */
+.sa-app .sa-accordion { box-shadow: var(--sa-shadow-xs); }
+.sa-app .sa-empty__icon { border-radius: var(--sa-radius-lg); }
+
+/* 4.12 Cartes cliquables et médias */
+.sa-app .sa-card__media { border-radius: var(--sa-radius-lg) var(--sa-radius-lg) 0 0; }
+
+/* 5. LECTEUR VIDÉO (partials/video_player.html) =========================== */
+.sa-shell .video-player {
+  overflow: hidden;
+  border-radius: var(--sa-radius-md);
+  background: var(--sa-navy-950);
+}
+
+/* 6. TABLEAU DE BORD (grille de la référence) ==============================
+   KPI en haut, analyse au milieu (graphique + panneau latéral), listes en bas.
+   <div class="sa-dash">
+     <div class="sa-dash__kpis">… 4 × .sa-stat--kpi …</div>
+     <div class="sa-dash__main">graphique · panneau</div>
+     <section class="sa-card">liste / tableau</section>
+     <div class="sa-dash__pair">deux cartes</div>
+   </div>
+   ========================================================================== */
+.sa-dash { display: grid; gap: var(--sa-space-5); min-width: 0; }
+.sa-dash > *,
+.sa-dash__kpis > *,
+.sa-dash__main > *,
+.sa-dash__pair > * { min-width: 0; margin: 0; }
+.sa-dash__kpis { display: grid; gap: var(--sa-space-4); grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
+.sa-dash__main,
+.sa-dash__pair { display: grid; gap: var(--sa-space-5); }
+@media (min-width: 1200px) {
+  .sa-dash__kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .sa-dash__main { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+}
+@media (min-width: 992px) {
+  .sa-dash__pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* En-tête de carte : titre + pastille sur la même ligne, sous-titre gris,
+   bouton contouré à droite */
+.sa-app .sa-card { display: grid; gap: var(--sa-space-4); align-content: start; }
+.sa-app .sa-card > * { margin: 0; }
+.sa-app .sa-card__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sa-space-2);
+  margin: 0;
+}
+.sa-app .sa-card__head .sa-caption { margin: var(--sa-space-1) 0 0; }
+.sa-app .sa-card__head > .sa-btn { flex: none; }
+.sa-app .sa-tabs { justify-self: start; }
+
+/* Tableau posé dans une carte : pas de seconde carte autour */
+.sa-app .sa-table-wrap--flush {
+  padding-inline: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.sa-app .sa-card > .sa-table-foot { margin: 0; }
+
+/* Icône d'objet encadrée (formation, devoir, document) + texte */
+.sa-item { display: flex; align-items: center; gap: var(--sa-space-3); min-width: 0; }
+.sa-item__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: var(--sa-border-width) solid var(--sa-border);
+  border-radius: var(--sa-radius-sm);
+  background: var(--sa-gray-50);
+  color: var(--sa-text-secondary);
+  font-size: 1rem;
+}
+.sa-person__sub .bi { font-size: 0.85em; }
+
+/* Liste en lignes (une ou deux colonnes) : icône, texte, jauge */
+.sa-rows { display: grid; margin: 0; padding: 0; list-style: none; column-gap: var(--sa-space-10); }
+@media (min-width: 992px) {
+  .sa-rows--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.sa-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(7rem, 12rem);
+  align-items: center;
+  gap: var(--sa-space-3);
+  padding: var(--sa-space-3) 0;
+  border-bottom: var(--sa-border-width) solid var(--sa-border);
+}
+.sa-row .sa-meter { min-width: 0; }
+.sa-row__link { text-decoration: none; }
+.sa-row__link:hover { color: var(--sa-link); text-decoration: underline; }
+@media (max-width: 575.98px) {
+  .sa-row { grid-template-columns: auto minmax(0, 1fr); }
+  .sa-row .sa-meter { grid-column: 1 / -1; }
+}
+
+/* Panneau « À traiter » : tâches en cartes, la première mise en avant
+   (équivalent de la carte de session en cours de la référence) */
+.sa-tasks { display: grid; gap: var(--sa-space-3); margin: 0; padding: 0; list-style: none; }
+.sa-task {
+  display: grid;
+  gap: var(--sa-space-1);
+  padding: var(--sa-space-3) var(--sa-space-4);
+  border: var(--sa-border-width) solid var(--sa-border);
+  border-radius: var(--sa-radius-md);
+  background: var(--sa-surface);
+  color: var(--sa-text);
+  text-decoration: none;
+  transition: border-color var(--sa-duration-fast) var(--sa-ease), box-shadow var(--sa-duration-fast) var(--sa-ease);
+}
+.sa-task:hover { border-color: var(--sa-border-strong); box-shadow: var(--sa-shadow-sm); color: var(--sa-text); }
+.sa-task--highlight {
+  gap: var(--sa-space-2);
+  padding: var(--sa-space-4);
+  border-color: var(--sa-blue-100);
+  background: linear-gradient(160deg, var(--sa-blue-50) 0%, var(--sa-surface) 100%);
+}
+.sa-task--highlight:hover { border-color: var(--sa-blue-200); }
+.sa-task__kicker {
+  justify-self: start;
+  padding: 0.125rem var(--sa-space-2);
+  border-radius: var(--sa-radius-xs);
+  background: var(--sa-surface);
+  color: var(--sa-blue-700);
+  font-size: var(--sa-text-xs);
+  font-weight: var(--sa-weight-semibold);
+  box-shadow: var(--sa-shadow-xs);
+}
+.sa-task__title { font-family: var(--sa-font-display); font-size: var(--sa-text-base); font-weight: var(--sa-weight-semibold); }
+.sa-task__meta { display: flex; align-items: center; gap: var(--sa-space-2); color: var(--sa-text-secondary); font-size: var(--sa-text-caption); }
+.sa-task__cta { justify-self: start; margin-top: var(--sa-space-1); }
+/* Ligne avec bouton d'action à droite */
+.sa-row--action { grid-template-columns: auto minmax(0, 1fr) minmax(7rem, 12rem) auto; }
+@media (max-width: 575.98px) {
+  .sa-row--action { grid-template-columns: auto minmax(0, 1fr); }
+  .sa-row--action > .sa-btn { grid-column: 1 / -1; justify-self: start; }
+}
+/* Graphique posé dans un panneau : pas de seconde carte */
+.sa-app .sa-panel .sa-chart { padding: 0; border: 0; box-shadow: none; }
+
+/* 7. LISTES (modèle « All students » / « All courses » de la référence) ======
+   Une seule carte : titre + compteurs + sous-titre, barre de filtres
+   (onglets segmentés à gauche, menus et recherche à droite), tableau à
+   bandeau gris, pied (pagination) en bande grise.
+   <section class="sa-card sa-card--list"> head · form.sa-toolbar · .sa-table-wrap--flush
+   ========================================================================== */
+.sa-app .sa-card--list { gap: var(--sa-space-4); }
+.sa-app .sa-card--list .sa-toolbar { gap: var(--sa-space-2); }
+.sa-app .sa-card--list .sa-toolbar .sa-select,
+.sa-app .sa-card--list .sa-toolbar .sa-input { min-height: 2.25rem; }
+.sa-app .sa-card--list .sa-toolbar .sa-select { font-weight: var(--sa-weight-medium); }
+.sa-app .sa-card--list .sa-table-wrap--flush .sa-table-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sa-space-3);
+  margin: var(--sa-space-3) 0 0;
+  border: 0;
+}
+.sa-app .sa-card--list .sa-table-wrap--flush > .sa-table-foot { margin-top: var(--sa-space-3); }
+/* Bouton d'action rond « … » ou icône seule en bout de ligne */
+.sa-app .sa-btn--round {
+  width: 2.25rem;
+  min-width: 2.25rem;
+  padding: 0;
+  border-radius: 50%;
+}
+
+/* Légende à points centrée sous le tracé (comme la référence) */
+.sa-app .sa-chart__keys {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sa-space-2) var(--sa-space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--sa-text-caption);
+}
+.sa-app .sa-chart__keys[hidden] { display: none; }
+.sa-app .sa-chart__keys li { display: inline-flex; align-items: center; gap: var(--sa-space-2); }
+.sa-app .sa-chart__legend--series li:not(.sa-chart__legend-peak) { grid-template-areas: "valeur" "libelle"; grid-template-columns: 1fr; }
+
+/* Panneau latéral façon « Live this week » : la tâche mise en avant en carte,
+   les suivantes en lignes séparées par un filet */
+.sa-app .sa-tasks { gap: 0; }
+.sa-app .sa-tasks > li + li { border-top: var(--sa-border-width) solid var(--sa-border); }
+.sa-app .sa-tasks > li:first-child:has(.sa-task--highlight) { margin-bottom: var(--sa-space-2); }
+.sa-app .sa-tasks > li:first-child:has(.sa-task--highlight) + li { border-top: 0; }
+.sa-app .sa-task:not(.sa-task--highlight) {
+  grid-template-columns: auto 1fr;
+  column-gap: var(--sa-space-3);
+  padding: var(--sa-space-3) 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.sa-app .sa-task:not(.sa-task--highlight):hover { box-shadow: none; }
+.sa-app .sa-task:not(.sa-task--highlight):hover .sa-task__title { color: var(--sa-link); }
+.sa-app .sa-task:not(.sa-task--highlight) .sa-task__title { grid-column: 2; font-size: var(--sa-text-sm); }
+.sa-app .sa-task:not(.sa-task--highlight) .sa-task__meta { grid-column: 2; }
+.sa-app .sa-task__time {
+  grid-row: span 2;
+  align-self: start;
+  min-width: 3rem;
+  color: var(--sa-text);
+  font-size: var(--sa-text-caption);
+  font-weight: var(--sa-weight-semibold);
+}
+.sa-app .sa-task__time small { display: block; color: var(--sa-text-muted); font-weight: var(--sa-weight-regular); }
+
+/* 8. GRAPHIQUES COMME LA RÉFÉRENCE =========================================
+   Colonnes en blocs à relief (face, dessus plus clair, côté plus sombre),
+   barres horizontales fines avec repère de moyenne, barre segmentée à
+   relief et légende en lignes chiffrées. */
+.sa-app .sa-chart__bar-side { filter: brightness(0.82); }
+.sa-app .sa-chart__bar-top { filter: brightness(1.12); }
+.sa-app .sa-chart__mark.is-max .sa-chart__bar--1.sa-chart__bar-top { filter: brightness(2.4); }
+.sa-app .sa-chart__mark.is-max .sa-chart__bar--1.sa-chart__bar-side { filter: brightness(1.6); }
+.sa-app .sa-chart__mark.is-active .sa-chart__bar { opacity: 0.92; }
+
+/* Barres horizontales (« Completion by course ») */
+.sa-app .sa-chart__bars { gap: 0; }
+.sa-app .sa-chart__row {
+  grid-template-columns: minmax(0, 1fr) minmax(6rem, 2fr) auto;
+  padding: var(--sa-space-3) var(--sa-space-2);
+  border-radius: 0;
+  border-bottom: var(--sa-border-width) solid var(--sa-border);
+}
+.sa-app .sa-chart__row:last-child { border-bottom: 0; }
+.sa-app .sa-chart__label { font-weight: var(--sa-weight-semibold); }
+.sa-app .sa-chart__track { position: relative; height: 0.375rem; }
+.sa-app .sa-chart__hbar { border-radius: var(--sa-radius-pill); }
+.sa-app .sa-chart__target {
+  position: absolute;
+  top: -0.25rem;
+  bottom: -0.25rem;
+  left: var(--target);
+  width: 2px;
+  border-radius: 1px;
+  background: var(--sa-data-strong);
+  translate: -50% 0;
+}
+.sa-app .sa-chart__num { min-width: 3.5rem; }
+.sa-app .sa-chart__note { margin-top: var(--sa-space-2); color: var(--sa-text-muted); font-size: var(--sa-text-xs); }
+
+/* Barre segmentée à relief (« Week 4 ») + légende en lignes */
+.sa-app .sa-chart__stack { gap: 0; height: 2.25rem; }
+.sa-app .sa-chart__seg { position: relative; box-shadow: inset 0 0.375rem 0 rgb(255 255 255 / 0.18), inset -0.25rem 0 0 rgb(17 24 39 / 0.12); }
+.sa-app .sa-chart__seg:first-child { border-radius: var(--sa-radius-xs) 0 0 var(--sa-radius-xs); }
+.sa-app .sa-chart__seg:last-child { border-radius: 0 var(--sa-radius-xs) var(--sa-radius-xs) 0; }
+.sa-app .sa-chart__legend--rows { display: grid; grid-template-columns: 1fr; gap: 0; }
+.sa-app .sa-chart__legend--rows li {
+  grid-template-columns: auto 1fr auto 2.5rem;
+  column-gap: var(--sa-space-3);
+  padding: var(--sa-space-2) 0;
+  border-bottom: var(--sa-border-width) solid var(--sa-border);
+}
+.sa-app .sa-chart__legend--rows li:last-child { border-bottom: 0; }
+.sa-app .sa-chart__legend--rows .sa-chart__legend-label { color: var(--sa-text); }
+.sa-app .sa-chart__legend--rows .sa-chart__legend-part { color: var(--sa-text-muted); font-size: var(--sa-text-xs); font-variant-numeric: tabular-nums; }
+.sa-app .sa-chart__legend--rows .sa-chart__legend-value { grid-column: auto; text-align: right; }
+
+/* Tableau seul (hors carte) : marge autour de la bande d'en-tête grise */
+.sa-app .sa-table-wrap:not(.sa-table-wrap--flush) { padding: var(--sa-space-3) var(--sa-space-3) var(--sa-space-2); }
+/* Titre simple en tête de carte (sans .sa-card__head) */
+.sa-app .sa-card > .sa-card__title:first-child + .sa-table-wrap--flush { margin-top: 0; }
+
+/* Miniature de cours dans un tableau (« All courses ») */
+.sa-thumb {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 3rem;
+  height: 2.25rem;
+  overflow: hidden;
+  border: var(--sa-border-width) solid var(--sa-border);
+  border-radius: var(--sa-radius-sm);
+  background: var(--sa-gray-100);
+  color: var(--sa-text-secondary);
+}
+.sa-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.sa-cluster--end { justify-content: flex-end; flex-wrap: nowrap; }
+
+/* 9. COMPTE ================================================================
+   Carte profil cliquable (seul accès au profil) qui ouvre un menu vers le
+   haut, et carte d'astuce au-dessus. */
+.sa-profile--card { position: relative; padding: var(--sa-space-3) 0 0; }
+.sa-profile__toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--sa-space-3);
+  width: 100%;
+  min-height: 3.25rem;
+  padding: var(--sa-space-2) var(--sa-space-3);
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: var(--sa-text);
+  text-align: left;
+  cursor: pointer;
+}
+.sa-profile__toggle:hover { background: var(--sa-gray-50); }
+.sa-profile__toggle:focus-visible { outline: 2px solid var(--sa-focus); outline-offset: 2px; }
+.sa-profile__more { margin-left: auto; color: var(--sa-text-muted); }
+
+.sa-menu {
+  --bs-dropdown-min-width: 100%;
+  padding: var(--sa-space-1);
+  border: var(--sa-border-width) solid var(--sa-border);
+  border-radius: var(--sa-radius-md);
+  background: var(--sa-surface);
+  box-shadow: var(--sa-shadow-lg);
+}
+.sa-menu form { margin: 0; }
+.sa-menu__item {
+  display: flex;
+  align-items: center;
+  gap: var(--sa-space-2);
+  width: 100%;
+  min-height: 2.25rem;
+  padding: 0 var(--sa-space-3);
+  border: 0;
+  border-radius: var(--sa-radius-sm);
+  background: none;
+  color: var(--sa-text);
+  font-size: var(--sa-text-sm);
+  font-weight: var(--sa-weight-medium);
+  text-align: left;
+  text-decoration: none;
+}
+.sa-menu__item .bi { color: var(--sa-text-secondary); }
+.sa-menu__item:hover,
+.sa-menu__item:focus-visible { background: var(--sa-gray-100); color: var(--sa-text); outline: none; }
+.sa-menu__item--danger,
+.sa-menu__item--danger .bi { color: var(--sa-danger); }
+.sa-menu__sep { margin: var(--sa-space-1) 0; border: 0; border-top: var(--sa-border-width) solid var(--sa-border); opacity: 1; }
+@media (pointer: coarse), (max-width: 575.98px) {
+  .sa-menu__item { min-height: 2.75rem; }
+}
+
+/* Carte d'astuce (bas du menu) */
+.sa-tip {
+  display: grid;
+  gap: var(--sa-space-1);
+  padding: var(--sa-space-3);
+  border-radius: var(--sa-radius-md);
+  background: linear-gradient(160deg, var(--sa-blue-50) 0%, var(--sa-gray-50) 100%);
+  border: var(--sa-border-width) solid var(--sa-blue-100);
+}
+.sa-tip__icon {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-bottom: var(--sa-space-1);
+  border-radius: var(--sa-radius-sm);
+  background: var(--sa-surface);
+  color: var(--sa-primary);
+  box-shadow: var(--sa-shadow-xs);
+}
+.sa-tip__title { margin: 0; font-size: var(--sa-text-sm); font-weight: var(--sa-weight-semibold); color: var(--sa-text); }
+.sa-tip__text { margin: 0; font-size: var(--sa-text-xs); color: var(--sa-text-secondary); line-height: 1.45; }
+.sa-tip kbd {
+  padding: 0 0.3rem;
+  border: var(--sa-border-width) solid var(--sa-gray-200);
+  border-radius: var(--sa-radius-xs);
+  background: var(--sa-surface);
+  color: var(--sa-text);
+  font-family: var(--sa-font-body);
+  font-size: var(--sa-text-2xs);
+}
+.sa-tip__link { display: inline-flex; align-items: center; gap: var(--sa-space-1); margin-top: var(--sa-space-1); font-size: var(--sa-text-xs); font-weight: var(--sa-weight-semibold); color: var(--sa-link); text-decoration: none; }
+.sa-tip__link:hover { text-decoration: underline; }
+
+/* Bandeau de carte : icône, texte, action (résultat final, annonce) */
+.sa-app .sa-banner {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--sa-space-4);
+}
+@media (min-width: 768px) {
+  .sa-app .sa-banner { grid-template-columns: auto minmax(0, 1fr) auto; }
+}
+.sa-app .sa-banner > .sa-btn { grid-column: 1 / -1; justify-self: start; }
+@media (min-width: 768px) { .sa-app .sa-banner > .sa-btn { grid-column: auto; } }
+.sa-banner__body { display: grid; gap: var(--sa-space-1); }
+.sa-banner__body > * { margin: 0; }
+.sa-banner__icon {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--sa-radius-md);
+  background: var(--sa-gray-100);
+  color: var(--sa-text-secondary);
+  font-size: var(--sa-text-xl);
+}
+.sa-banner__icon--success { background: var(--sa-success-bg); color: var(--sa-success); }
+.sa-banner__icon--danger { background: var(--sa-danger-bg); color: var(--sa-danger); }

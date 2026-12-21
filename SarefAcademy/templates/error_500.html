@@ -1,5 +1,22 @@
+{% extends "layouts/erreur.html" %}
 {% comment %}
-  Vue : handel500 — erreur du serveur (affichée quand DEBUG = False).
-  Aucune variable : tout le design est dans partials/page_erreur.html.
+  Vue : views.handel500 — erreur du serveur (affichée quand DEBUG = False).
+  Contexte : aucune variable, rendue SANS request ni base. POST : aucun.
 {% endcomment %}
-{% include "partials/page_erreur.html" with code="500" titre="Un souci technique de notre côté" texte="Ce n’est pas de votre faute : une erreur est survenue sur nos serveurs. Réessayez dans quelques instants." icone="bi-hdd-network" erreur_serveur=True %}
+{% block title %}Erreur du serveur{% endblock %}
+{% block description %}Une erreur est survenue sur nos serveurs.{% endblock %}
+
+{% block code %}500{% endblock %}
+{% block titre %}Un souci technique de notre côté{% endblock %}
+{% block texte %}Ce n’est pas de votre faute : une erreur est survenue sur nos serveurs. Réessayez dans quelques instants.{% endblock %}
+
+{% block actions %}
+<button class="sa-btn sa-btn--lg sa-btn--inverse" type="button" data-recharger>Réessayer</button>
+<a class="sa-btn sa-btn--lg sa-btn--inverse-outline" href="{% url 'index' %}">Retour à l’accueil</a>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.querySelector("[data-recharger]").addEventListener("click", function () { window.location.reload(); });
+</script>
+{% endblock %}

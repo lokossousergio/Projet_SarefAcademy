@@ -46,7 +46,7 @@ from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.core.validators import validate_email
 from django.db import IntegrityError, transaction
-from django.db.models import Count, F, Q
+from django.db.models import Count, F, Q, Sum
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
@@ -55,6 +55,7 @@ from django.utils import timezone
 from django.utils.crypto import constant_time_compare, salted_hmac
 from django.utils.http import url_has_allowed_host_and_scheme
 
+from . import graphiques
 from .emails import EnvoiEmailErreur, envoyer_email
 from .phone_numbers import normaliser_telephone
 from .models import (
@@ -603,6 +604,94 @@ def _calculer_progressions(inscriptions):
         total = max(prevus, nb_modules.get(inscription.formation_id, 0))
         inscription.modules_total = total
         inscription.progression = round(inscription.modules_termines * 100 / total) if total else 0
+    return inscriptions
+
+
+def _ajouter_suivi_chapitres(inscriptions):
+    """Ajoute le suivi des chapitres et le point de reprise de chaque inscription.
+
+    À appeler après _calculer_progressions (qui fournit modules_total) et avec des
+    inscriptions dont la formation est chargée. Une seule requête pour les modules.
+
+    Attributs ajoutés :
+      - nb_chapitres_total / nb_chapitres_termines / nb_chapitres_restants :
+        comptes sur les chapitres publiés des modules publiés ;
+      - module_reprendre / chapitre_reprendre : premier chapitre publié non
+        terminé, dans l'ordre des modules et des chapitres (ou None) ;
+      - repartition_modules : liste de points {libelle, valeur, ton} pour la
+        barre segmentée Terminé / En cours / À faire ;
+      - derniere_activite : date du dernier chapitre terminé (ou None).
+    """
+    inscriptions = list(inscriptions)
+    if not inscriptions:
+        return inscriptions
+
+    ids_formations = {i.formation_id for i in inscriptions}
+    modules_par_formation = {}
+    for module in (
+        Modules.objects.filter(formation_id__in=ids_formations)
+        .prefetch_related("chapitres").order_by("formation_id", "ordre", "pk")
+    ):
+        modules_par_formation.setdefault(module.formation_id, []).append(module)
+
+    ids_inscriptions = [i.pk for i in inscriptions]
+    faits_par_inscription = {}
+    derniere_par_inscription = {}
+    for inscription_id, chapitre_id, quand in ChapitreTermine.objects.filter(
+        candidats_id__in=ids_inscriptions
+    ).values_list("candidats_id", "chapitre_id", "date"):
+        faits_par_inscription.setdefault(inscription_id, set()).add(chapitre_id)
+        if inscription_id not in derniere_par_inscription or quand > derniere_par_inscription[inscription_id]:
+            derniere_par_inscription[inscription_id] = quand
+
+    for inscription in inscriptions:
+        faits = faits_par_inscription.get(inscription.pk, set())
+        modules_actifs = [
+            m for m in modules_par_formation.get(inscription.formation_id, []) if m.est_active
+        ]
+        chapitres_publies = []
+        termines = 0
+        en_cours = 0
+        module_reprendre = None
+        chapitre_reprendre = None
+
+        for module in modules_actifs:
+            chapitres = list(module.chapitres.all())
+            visibles = [c for c in chapitres if c.est_active]
+            chapitres_publies.extend(visibles)
+            if not visibles:
+                continue
+            module_complet = (
+                all(c.est_active for c in chapitres)
+                and all(c.pk in faits for c in chapitres)
+            )
+            if module_complet:
+                termines += 1
+            elif any(c.pk in faits for c in visibles):
+                en_cours += 1
+            if chapitre_reprendre is None:
+                for chapitre in visibles:
+                    if chapitre.pk not in faits:
+                        chapitre_reprendre = chapitre
+                        module_reprendre = module
+                        break
+
+        total = len(chapitres_publies)
+        nb_termines = len([c for c in chapitres_publies if c.pk in faits])
+        modules_total = getattr(inscription, "modules_total", None) or len(modules_actifs)
+        a_faire = max(modules_total - termines - en_cours, 0)
+
+        inscription.nb_chapitres_total = total
+        inscription.nb_chapitres_termines = nb_termines
+        inscription.nb_chapitres_restants = max(total - nb_termines, 0)
+        inscription.module_reprendre = module_reprendre
+        inscription.chapitre_reprendre = chapitre_reprendre
+        inscription.repartition_modules = [
+            {"libelle": "Terminé", "valeur": termines, "ton": "success"},
+            {"libelle": "En cours", "valeur": en_cours, "ton": ""},
+            {"libelle": "À faire", "valeur": a_faire, "ton": "neutral"},
+        ]
+        inscription.derniere_activite = derniere_par_inscription.get(inscription.pk)
     return inscriptions
 
 
@@ -1428,10 +1517,100 @@ def verifier_code_etudiant(request):
 def formateur_dashboard(request):
     formateur = request.formateur
     formations = formateur.formations.prefetch_related("modules")
+    # Graphiques (lecture seule) : étudiants de la vague en cours dans ses formations.
+    vague_courante = _vague_courante()
+    inscriptions = []
+    if vague_courante:
+        inscriptions = _calculer_progressions(
+            Candidats.objects.filter(
+                configVague=vague_courante, statut="accepte",
+                formation__in=formateur.formations.all(), etudiant__supprime_le__isnull=True,
+            ).select_related("formation")
+        )
     return render(request, "formateur/dashboard.html", {
+        "vague_courante": vague_courante,
+        "graph_progression": graphiques.progression_par_formation(inscriptions),
+        "graph_effectifs": graphiques.effectifs_par_formation(inscriptions),
         "formateur": formateur,
         "formations": formations,
         "nb_formations": formations.count(),
+        "stats_formateur": {
+            "etudiants": len(inscriptions),
+            "progression_moyenne": round(sum(i.progression for i in inscriptions) / len(inscriptions)) if inscriptions else 0,
+            "termines": len([i for i in inscriptions if i.progression >= 100]),
+        },
+    })
+
+
+def _formateur_modifier_profil(request, formateur):
+    """Action « modifier_profil » : coordonnées du formateur connecté.
+
+    Les formations, l'activation du compte et le mot de passe restent gérés
+    par l'administration : le formateur ne modifie que ses informations.
+    """
+    donnees = {
+        "prenom": request.POST.get("prenom", "").strip(),
+        "nom": request.POST.get("nom", "").strip(),
+        "email": request.POST.get("email", "").strip().lower(),
+        "telephone": request.POST.get("telephone", "").strip(),
+    }
+    telephone, erreur_telephone = normaliser_telephone(
+        donnees["telephone"], request.POST.get("telephone_region", "BJ")
+    )
+    if not all(donnees.values()):
+        messages.error(request, "Le prénom, le nom, l’adresse e-mail et le téléphone sont obligatoires.")
+        return False
+    if not nom_personne_valide(donnees["prenom"]) or not nom_personne_valide(donnees["nom"]):
+        messages.error(request, "Le prénom et le nom doivent contenir au moins 2 caractères (lettres, espaces, apostrophes ou tirets).")
+        return False
+    if erreur_telephone:
+        messages.error(request, erreur_telephone)
+        return False
+    try:
+        validate_email(donnees["email"])
+    except ValidationError:
+        messages.error(request, "Saisissez une adresse e-mail valide.")
+        return False
+    if _email_deja_pris(donnees["email"], formateur):
+        messages.error(request, "Cette adresse e-mail est déjà utilisée par un autre compte.")
+        return False
+
+    try:
+        with transaction.atomic():
+            formateur.prenom = donnees["prenom"]
+            formateur.nom = donnees["nom"]
+            formateur.email = donnees["email"]
+            formateur.telephone = telephone
+            user = formateur.user
+            if user is not None:
+                # L'adresse e-mail sert aussi d'identifiant de connexion.
+                user.username = donnees["email"]
+                user.email = donnees["email"]
+                user.save(update_fields=["username", "email"])
+            formateur.save()
+    except IntegrityError:
+        messages.error(request, "Impossible d’enregistrer le profil : cette adresse e-mail est déjà utilisée.")
+        return False
+
+    messages.success(request, "Vos informations ont été mises à jour.")
+    return True
+
+
+@formateur_requis
+def formateur_profil(request):
+    """Profil du formateur connecté : coordination et formations assignées.
+
+    POST (champ action) : modifier_profil (prenom, nom, email, telephone,
+    telephone_region). Le mot de passe reste défini par l'administration.
+    """
+    formateur = request.formateur
+    if request.method == "POST":
+        if request.POST.get("action") == "modifier_profil":
+            _formateur_modifier_profil(request, formateur)
+        return redirect("formateur_profil")
+    return render(request, "formateur/profil.html", {
+        "formateur": formateur,
+        "formations": formateur.formations.order_by("nom"),
     })
 
 
@@ -1602,12 +1781,30 @@ def _candidatures_de(etudiant):
 def etudiant_dashboard(request):
     etudiant = request.etudiant
     candidatures = _candidatures_de(etudiant)
+    # Formations en cours : accès ouvert et pas encore de résultat final.
+    candidatures_acceptees = [c for c in candidatures if c.a_acces and not c.dernier_resultat]
+    _calculer_progressions(candidatures_acceptees)
+    _ajouter_suivi_chapitres(candidatures_acceptees)
+    parcours_principal = candidatures_acceptees[0] if candidatures_acceptees else None
+
+    # Activité des 7 derniers jours : affichée seulement s'il y a des chapitres terminés.
+    debut_semaine = timezone.now() - timedelta(days=7)
+    termines_semaine = ChapitreTermine.objects.filter(
+        candidats__etudiant=etudiant, candidats__statut="accepte", date__gte=debut_semaine,
+    )
+    nb_activite_semaine = termines_semaine.count()
+    graph_activite_semaine = (
+        graphiques.par_jour(termines_semaine, "date", 7) if nb_activite_semaine else []
+    )
+
     return render(request, "etudiant/dashboard.html", {
         "etudiant": etudiant,
         "candidatures": candidatures,
-        # Formations en cours : accès ouvert et pas encore de résultat final.
-        "candidatures_acceptees": [c for c in candidatures if c.a_acces and not c.dernier_resultat],
+        "candidatures_acceptees": candidatures_acceptees,
+        "parcours_principal": parcours_principal,
         "candidature_en_attente": _candidature_en_attente(etudiant),
+        "nb_activite_semaine": nb_activite_semaine,
+        "graph_activite_semaine": graph_activite_semaine,
     })
 
 
@@ -2126,28 +2323,132 @@ def admin_configuration_vague(request):
     })
 
 
+def _suite_valeurs(points):
+    """Valeurs d'une série, séparées par des virgules (pour dessiner une sparkline)."""
+    return ",".join(str(point["valeur"]) for point in points)
+
+
 @admin_requis
 def admin_dashboard(request):
+    """Tableau de bord : chiffres clés, activité mensuelle, complétion et à traiter.
+
+    Toutes les données sont calculées en lecture seule à partir des
+    candidatures, chapitres terminés et paiements enregistrés.
+    """
     vague_courante = _vague_courante()
-    nb_candidatures = 0
-    nb_etudiants = 0
-    candidatures_recentes = Candidats.objects.none()
+    toutes = _sans_attentes_supprimees(Candidats.objects.all())
     if vague_courante:
         candidatures = _sans_attentes_supprimees(Candidats.objects.filter(configVague=vague_courante))
-        nb_candidatures = candidatures.count()
-        nb_etudiants = len(set(candidatures.values_list("etudiant_id", flat=True)))
-        candidatures_recentes = candidatures.select_related("etudiant", "formation").order_by("-date_candidature")[:5]
+        perimetre = candidatures
+        libelle_perimetre = vague_courante.nom
+    else:
+        candidatures = toutes
+        perimetre = toutes
+        libelle_perimetre = "Toutes les vagues"
+
+    nb_candidatures = perimetre.count()
+    nb_etudiants = len(set(perimetre.values_list("etudiant_id", flat=True)))
+    candidatures_recentes = (
+        perimetre.select_related("etudiant", "formation").order_by("-date_candidature")[:5]
+    )
+
+    # Inscriptions acceptées (hors comptes supprimés) : progression et finances.
+    inscriptions = _ajouter_finances(
+        _calculer_progressions(
+            perimetre.filter(statut="accepte", etudiant__supprime_le__isnull=True)
+            .select_related("formation")
+        )
+    )
+    nb_inscriptions_a_encaisser = len([i for i in inscriptions if i.finances["reste"] > 0])
+    reste_a_encaisser = sum((i.finances["reste"] for i in inscriptions), Decimal("0"))
+
+    # Complétion par formation : effectif, progression moyenne, formation terminée.
+    par_formation = {}
+    for inscription in inscriptions:
+        ligne = par_formation.setdefault(inscription.formation_id, {
+            "formation": inscription.formation, "nb": 0, "somme": 0, "termines": 0,
+        })
+        ligne["nb"] += 1
+        ligne["somme"] += inscription.progression
+        if inscription.progression >= 100:
+            ligne["termines"] += 1
+    completion_formations = [
+        {
+            "formation": ligne["formation"],
+            "nb": ligne["nb"],
+            "progression_moyenne": round(ligne["somme"] / ligne["nb"]),
+            "termines": ligne["termines"],
+            "part_termines": round(ligne["termines"] * 100 / ligne["nb"]),
+        }
+        for ligne in par_formation.values()
+    ]
+    completion_formations.sort(key=lambda ligne: (-ligne["nb"], ligne["formation"].nom))
+
+    # Activité des 7 derniers jours : même définition que la liste des étudiants
+    # (compte créé ou chapitre terminé cette semaine-là).
+    maintenant = timezone.localtime()
+    une_semaine = timezone.now() - timedelta(days=7)
+    debut_mois = timezone.make_aware(datetime(maintenant.year, maintenant.month, 1))
+    termines = ChapitreTermine.objects.filter(candidats__etudiant__supprime_le__isnull=True)
+    nb_etudiants_actifs = Etudiants.actifs.filter(
+        Q(date_inscription__gte=une_semaine) | Q(candidats__chapitres_termines__date__gte=une_semaine)
+    ).distinct().count()
+    # Série quotidienne (7 jours) des étudiants actifs : compte créé ou chapitre terminé.
+    jours_semaine = [maintenant.date() - timedelta(days=i) for i in range(6, -1, -1)]
+    actifs_par_jour = {jour: set() for jour in jours_semaine}
+    for quand, etudiant_id in Etudiants.actifs.filter(
+        date_inscription__gte=une_semaine
+    ).values_list("date_inscription", "id"):
+        jour = timezone.localtime(quand).date()
+        if jour in actifs_par_jour:
+            actifs_par_jour[jour].add(etudiant_id)
+    for quand, etudiant_id in termines.filter(date__gte=une_semaine).values_list(
+        "date", "candidats__etudiant_id"
+    ):
+        jour = timezone.localtime(quand).date()
+        if jour in actifs_par_jour and etudiant_id:
+            actifs_par_jour[jour].add(etudiant_id)
+    spark_etudiants_actifs = ",".join(str(len(actifs_par_jour[jour])) for jour in jours_semaine)
+    graph_chapitres_mois = graphiques.par_mois(termines, "date")
+    nb_chapitres_ce_mois = termines.filter(date__gte=debut_mois).count()
+
+    # Encaissements : vague en cours, ou toutes les vagues s'il n'y en a pas.
+    paiements = Paiement.objects.filter(annule_le__isnull=True)
+    if vague_courante:
+        paiements = paiements.filter(configVague=vague_courante)
+    encaisse = paiements.aggregate(total=Sum("montant"))["total"] or Decimal("0")
+    graph_encaissement = graphiques.par_mois(paiements, "date", champ_somme="montant")
+
+    # Graphiques (lecture seule) : évolution, statuts, formations.
+    graph_mois = graphiques.par_mois(toutes, "date_candidature")
+    graph_duo = graphiques.deux_series_par_mois(toutes, "date_candidature", termines, "date")
 
     return render(request, "administration/dashboard.html", {
+        "graph_duo": graph_duo,
+        "graph_statuts": graphiques.statuts_candidatures(perimetre),
+        "graph_formations": graphiques.par_formation(perimetre),
+        "completion_formations": completion_formations,
         "vague_courante": vague_courante,
+        "libelle_perimetre": libelle_perimetre,
         "nb_candidatures": nb_candidatures,
         # Inclut les candidatures en attente des vagues en suivi, encore à traiter.
         "nb_candidatures_attente": _candidatures_a_gerer(vague_courante).filter(statut="en_attente").count(),
         "nb_etudiants": nb_etudiants,
+        "nb_etudiants_actifs": nb_etudiants_actifs,
+        "nb_chapitres_termines": termines.count(),
+        "nb_chapitres_ce_mois": nb_chapitres_ce_mois,
+        "nb_inscriptions_a_encaisser": nb_inscriptions_a_encaisser,
+        "reste_a_encaisser": reste_a_encaisser,
+        "encaisse": encaisse,
         "candidatures_recentes": candidatures_recentes,
         "nb_formations": Formation.objects.count(),
         "nb_formations_actives": Formation.objects.filter(statut="active").count(),
         "nb_formateurs_actifs": Formateurs.objects.filter(actif=True).count(),
+        # Séries des sparklines (valeurs séparées par des virgules).
+        "spark_candidatures": _suite_valeurs(graph_mois),
+        "spark_etudiants_actifs": spark_etudiants_actifs,
+        "spark_chapitres": _suite_valeurs(graph_chapitres_mois),
+        "spark_encaissement": _suite_valeurs(graph_encaissement),
     })
 
 
@@ -2685,15 +2986,27 @@ def admin_etudiant_detail(request, pk):
             messages.success(request, f"L’accès de {etudiant.prenom} {etudiant.nom} a été rétabli.")
         return redirect("admin_etudiant_detail", pk=etudiant.pk)
 
-    candidatures = etudiant.candidats.select_related("formation", "configVague").order_by("-date_candidature")
+    parcours = _ajouter_suivi_chapitres(_calculer_progressions(list(
+        etudiant.candidats.filter(statut="accepte").select_related("formation")
+    )))
+    candidatures = list(etudiant.candidats.select_related("formation", "configVague").order_by("-date_candidature"))
     # Même calcul que Finance et l'espace étudiant : seulement les inscriptions acceptées.
-    inscriptions = _ajouter_finances(candidatures.filter(statut="accepte"))
+    inscriptions = _ajouter_resultats(parcours)
+    inscriptions_en_cours = [i for i in inscriptions if i.dernier_resultat is None]
+    suivi_par_pk = {i.pk: i for i in inscriptions}
+    for candidature in candidatures:
+        candidature.suivi = suivi_par_pk.get(candidature.pk)
+    derniere_activite = (
+        ChapitreTermine.objects.filter(candidats__etudiant=etudiant)
+        .select_related("chapitre").order_by("-date").first()
+    )
     return render(request, "administration/etudiant_detail.html", {
         "etudiant": etudiant,
         "est_bloque": etudiant.est_bloque,
         "candidatures": candidatures,
-        "nb_candidatures": candidatures.count(),
+        "nb_candidatures": len(candidatures),
         "nb_acceptees": len(inscriptions),
+        "inscriptions": inscriptions,
         "paiements": Paiement.objects.filter(candidats__etudiant=etudiant)
                      .select_related("formation", "candidats").order_by("-date", "-pk"),
         "total_paye": sum((i.finances["total_paye"] for i in inscriptions), Decimal("0")),
@@ -2701,6 +3014,8 @@ def admin_etudiant_detail(request, pk):
         "reste_a_payer": sum((i.finances["reste"] for i in inscriptions), Decimal("0")),
         # Inscriptions non soldées, y compris dans une vague archivée.
         "inscriptions_a_payer": [i for i in inscriptions if i.finances["reste"] > 0],
+        "derniere_activite": derniere_activite,
+        "chapitres_restants": sum(i.nb_chapitres_restants for i in inscriptions_en_cours),
         "whatsapp_url": _lien_whatsapp(etudiant.telephone, indicatif_par_defaut="229") or "#",
     })
 
@@ -2818,12 +3133,23 @@ def _recherche_dans(inscriptions, q):
     return resultat
 
 
+# Périodes proposées pour les encaissements de Finance (valeur => libellé).
+PERIODES_FINANCE = (
+    ("1", "1 mois"),
+    ("3", "3 mois"),
+    ("6", "6 mois"),
+    ("12", "12 mois"),
+    ("tout", "Tout"),
+)
+
+
 @admin_requis
 def admin_finance(request):
     """Paiements des apprenants d'une vague.
 
     GET : indicateurs, tarifs et liste des inscriptions avec payé / reste.
           Filtres : ?formation=<id>, ?statut=solde|partiel|aucun, ?q=<recherche>.
+          Période des encaissements (graphiques) : ?periode=1|3|6|12|tout.
     POST : enregistrement d'un paiement (possible même si la vague est archivée).
     """
     vague = _vague_selectionnee(request)
@@ -2860,10 +3186,33 @@ def admin_finance(request):
         "total": len(inscriptions),
         "encaisse": sum((i.finances["total_paye"] for i in inscriptions), Decimal("0")),
         "reste": sum((i.finances["reste"] for i in inscriptions), Decimal("0")),
+        "attendu": sum((i.finances["prix"] for i in inscriptions), Decimal("0")),
         "solde": len([i for i in inscriptions if i.statut_finance == "solde"]),
         "partiel": len([i for i in inscriptions if i.statut_finance == "partiel"]),
         "aucun": len([i for i in inscriptions if i.statut_finance == "aucun"]),
     }
+    # Part de l'objectif déjà encaissée (jamais au-delà de 100 %).
+    stats["taux_encaissement"] = (
+        min(round(stats["encaisse"] * 100 / stats["attendu"]), 100) if stats["attendu"] else 0
+    )
+    stats["taux_solde"] = round(stats["solde"] * 100 / stats["total"]) if stats["total"] else 0
+
+    # Détail par statut : effectif, part des inscriptions, montants encaissé et restant.
+    detail_situation = []
+    for statut, libelle, ton in (
+        ("solde", "Soldées", "success"),
+        ("partiel", "Paiement partiel", "brand"),
+        ("aucun", "Aucun paiement", "danger"),
+    ):
+        lignes = [i for i in inscriptions if i.statut_finance == statut]
+        detail_situation.append({
+            "libelle": libelle,
+            "ton": ton,
+            "nb": len(lignes),
+            "part": round(len(lignes) * 100 / stats["total"]) if stats["total"] else 0,
+            "encaisse": sum((i.finances["total_paye"] for i in lignes), Decimal("0")),
+            "reste": sum((i.finances["reste"] for i in lignes), Decimal("0")),
+        })
 
     # Tarif et nombre d'inscrits de chaque formation de la vague.
     tarifs = []
@@ -2886,7 +3235,38 @@ def admin_finance(request):
     liste = _recherche_dans(liste, q)
     page_obj = Paginator(liste, 20).get_page(request.GET.get("page"))
 
+    # Graphiques (lecture seule) : situation des inscriptions, encaissements de la vague.
+    paiements_vague = Paiement.objects.filter(configVague=vague) if vague else Paiement.objects.none()
+    graph_situation = [
+        {"libelle": "Soldées", "valeur": stats["solde"], "ton": "success"},
+        {"libelle": "Paiement partiel", "valeur": stats["partiel"], "ton": "warning"},
+        {"libelle": "Aucun paiement", "valeur": stats["aucun"], "ton": "neutral"},
+    ]
+
+    # Période des encaissements : 1, 3, 6 ou 12 derniers mois, ou tout l'historique.
+    periode = request.GET.get("periode", "6")
+    if periode not in dict(PERIODES_FINANCE):
+        periode = "6"
+    paiements_valides = paiements_vague.filter(annule_le__isnull=True)
+    if periode == "tout":
+        nb_mois = None
+        paiements_periode = paiements_valides
+        libelle_periode = "toutes périodes"
+    else:
+        nb_mois = int(periode)
+        paiements_periode = paiements_valides.filter(date__gte=graphiques.debut_periode(nb_mois))
+        libelle_periode = f"{nb_mois} dernier{'s' if nb_mois > 1 else ''} mois"
+
     return render(request, "administration/finance.html", {
+        "graph_situation": graph_situation,
+        "graph_encaisse_mois": graphiques.par_mois(
+            paiements_valides, "date", nb_mois=nb_mois, champ_somme="montant"
+        ),
+        "graph_modes": graphiques.paiements_par_mode(paiements_periode, Paiement.MODE_CHOICES),
+        "detail_situation": detail_situation,
+        "periodes": PERIODES_FINANCE,
+        "periode": periode,
+        "libelle_periode": libelle_periode,
         "vague": vague,
         "est_archivee": bool(vague) and _est_archivee(vague),
         "inscriptions": page_obj,
@@ -3047,6 +3427,13 @@ def admin_resultats(request):
     page_obj = Paginator(liste, 20).get_page(request.GET.get("page"))
 
     return render(request, "administration/resultats.html", {
+        # Graphique (lecture seule) : répartition des résultats de la vague.
+        "graph_resultats": [
+            {"libelle": "Admis", "valeur": stats["admis"], "ton": "success"},
+            {"libelle": "Non admis", "valeur": stats["non_admis"], "ton": "danger"},
+            {"libelle": "Abandon", "valeur": stats["abandon"], "ton": "neutral"},
+            {"libelle": "À saisir", "valeur": stats["attente"], "ton": "warning"},
+        ],
         "vague": vague,
         "est_archivee": est_archivee,
         "inscriptions": page_obj,
@@ -3651,9 +4038,13 @@ def admin_formateur_detail(request, pk):
         _modifier_formateur(request, formateur)
         return redirect("admin_formateur_detail", pk=pk)
 
+    nb_etudiants = Candidats.objects.filter(
+        formation__in=formateur.formations.all(), statut="accepte", etudiant__supprime_le__isnull=True,
+    ).values("etudiant_id").distinct().count()
     return render(request, "administration/formateur_detail.html", {
         "formateur": formateur,
         "formations": Formation.objects.order_by("nom"),
+        "nb_etudiants": nb_etudiants,
         "form_data": request.session.pop(f"formateur_profile_data_{pk}", None),
         "access_to_share": request.session.pop(f"formateur_profile_access_{pk}", None),
     })
@@ -4006,6 +4397,7 @@ def admin_vague_inscription(request, pk, candidat_pk):
 
     _calculer_progressions([candidat])
     _ajouter_resultats([candidat])  # ajoute aussi candidat.finances
+    _ajouter_suivi_chapitres([candidat])
     # ?payer=<id> (depuis la fiche étudiant) : ouvre directement la fenêtre de paiement.
     ouvrir_paiement = request.GET.get("payer") == str(candidat.pk) and not candidat.finances["solde"]
 

@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% load static %}
+{% comment %}
+  Layout des espaces connectés (étudiant, formateur, administration).
+  Mode application du design system : <body class="sa-app"> (dense, façon Linear / shadcn).
+
+  Ne pas l'étendre directement depuis une page : utiliser la déclinaison de l'espace,
+  qui remplit la navigation et le profil :
+    layouts/app_etudiant.html · layouts/app_formateur.html · layouts/app_admin.html
+
+  Blocs remplis par la déclinaison d'espace :
+    app_home     URL de l'accueil de l'espace (lien du logo)
+    app_espace, app_espace_initiale, app_espace_sub, app_espace_label, app_espace_crumb
+                 espace affiché dans le sélecteur du menu (« Administration »,
+                 « A », « Pilotage ») : nom, initiale, sous-titre, menu, fil d'Ariane
+    app_nav      liens du menu (partials/app/nav_*.html)
+    app_nav_foot carte d'astuce en bas du menu (.sa-tip), facultatif
+    app_user     carte profil : seul accès au profil, menu avec déconnexion
+    app_home_mobile  URL du logo de la barre mobile (sous 992 px)
+    app_search   recherche de la barre latérale (formulaire GET), facultatif
+
+  Blocs pour la page :
+    title           titre de l'onglet
+    breadcrumb      fil d'Ariane affiché au-dessus du titre (<li>…</li>), facultatif
+    page_overline   petit titre au-dessus du titre, facultatif
+    page_title      titre de la page : la seule <h1>
+    page_lead       phrase d'introduction, facultatif
+    page_actions    boutons alignés sur le titre (un seul bouton plein), facultatif
+    content         contenu de la page
+    styles / scripts  comme base.html
+
+  Une page sans en-tête (ex. lecteur de chapitre) redéfinit page_header à vide
+  et porte elle-même sa <h1>.
+  Le fil d'Ariane commence par le nom de l'espace ; la page ajoute ses niveaux,
+  le dernier avec aria-current="page".
+{% endcomment %}
+
+{% block body_class %}sa-app{% endblock %}
+
+{% block layout_styles %}
+<link rel="stylesheet" href="{% static 'ds/layouts/app.css' %}" />
+{% endblock %}
+
+{% block body %}
+<div class="sa-shell">
+  <header class="sa-mobilebar">
+    <a class="sa-logo sa-logo--sm" href="{% block app_home_mobile %}{% url 'index' %}{% endblock %}">
+      <img src="{% static 'brand/saref-academy-logo.svg' %}" alt="SAREF Academy, accueil de l'espace" width="89" height="32" />
+    </a>
+    <button
+      type="button"
+      class="sa-btn sa-btn--ghost sa-btn--icon"
+      data-bs-toggle="offcanvas"
+      data-bs-target="#sa-sidebar"
+      aria-controls="sa-sidebar"
+      aria-label="Ouvrir le menu"
+    >
+      <i class="bi bi-list" aria-hidden="true"></i>
+    </button>
+  </header>
+
+  <aside
+    class="sa-sidebar offcanvas-lg offcanvas-start"
+    id="sa-sidebar"
+    tabindex="-1"
+    aria-label="{% block app_espace_label %}Menu de l'espace{% endblock %}"
+  >
+    <div class="sa-sidebar__inner">
+      <div class="sa-sidebar__head">
+        <a class="sa-logo sa-logo--sm" href="{% block app_home %}{% url 'index' %}{% endblock %}">
+          <img class="sa-sidebar__logo-full" src="{% static 'brand/saref-academy-logo.svg' %}" alt="SAREF Academy, accueil de l'espace" width="89" height="32" />
+          <img class="sa-sidebar__logo-mark" src="{% static 'brand/saref-academy-symbole.svg' %}" alt="SAREF Academy" width="32" height="32" />
+        </a>
+        <div class="sa-sidebar__head-actions">
+          <button
+            type="button"
+            class="sa-btn sa-btn--ghost sa-btn--icon sa-sidebar__collapse"
+            data-sa-sidebar-toggle
+            aria-expanded="true"
+            aria-controls="sa-sidebar-nav"
+            aria-label="Replier le menu"
+          >
+            <i class="bi bi-layout-sidebar-inset-reverse" aria-hidden="true"></i>
+          </button>
+          <button
+            type="button"
+            class="sa-btn sa-btn--ghost sa-btn--icon sa-sidebar__close"
+            data-bs-dismiss="offcanvas"
+            data-bs-target="#sa-sidebar"
+            aria-label="Fermer le menu"
+          >
+            <i class="bi bi-x-lg" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+      <div class="sa-workspace">
+        <span class="sa-workspace__mark" aria-hidden="true">{% block app_espace_initiale %}S{% endblock %}</span>
+        <span class="sa-workspace__text">
+          <span class="sa-workspace__name">{% block app_espace %}Mon espace{% endblock %}</span>
+          <span class="sa-workspace__sub">{% block app_espace_sub %}Espace connecté{% endblock %}</span>
+        </span>
+      </div>
+
+      {% block app_search %}{% endblock %}
+
+      <nav class="sa-sidebar__nav" id="sa-sidebar-nav" aria-label="Menu principal">
+        {% block app_nav %}{% endblock %}
+      </nav>
+
+      <div class="sa-sidebar__foot">
+        {% block app_nav_foot %}{% endblock %}
+        {% block app_user %}{% endblock %}
+      </div>
+    </div>
+  </aside>
+
+  <div class="sa-shell__main">
+    <main class="sa-shell__content" id="contenu" tabindex="-1">
+      <div class="sa-page">
+        <nav class="sa-breadcrumb sa-page__crumbs" aria-label="Fil d'Ariane">
+          <ol>
+            <li><span>{% block app_espace_crumb %}Mon espace{% endblock %}</span></li>
+            {% block breadcrumb %}{% endblock %}
+          </ol>
+        </nav>
+
+        {% block page_header %}
+        <header class="sa-page-header">
+          <div class="sa-page-header__text">
+            {% block page_overline %}{% endblock %}
+            <h1 class="sa-page-header__title">{% block page_title %}{% endblock %}</h1>
+            {% block page_lead %}{% endblock %}
+          </div>
+          <div class="sa-page-header__actions">
+            {% block page_actions %}{% endblock %}
+          </div>
+        </header>
+        {% endblock %}
+
+        {% block content %}{% endblock %}
+      </div>
+    </main>
+  </div>
+</div>
+{% endblock %}

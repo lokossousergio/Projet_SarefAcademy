@@ -1,0 +1,1418 @@
+/* =============================================================================
+   SAREF Academy — Design system · Composants
+   Préfixe .sa-* (BEM léger : .sa-bloc, .sa-bloc__element, .sa-bloc--variante).
+   Les composants n'utilisent que des tokens (tokens.css). Aucune valeur en dur.
+   Référence visuelle : /design-system/ (en DEBUG ou pour un administrateur).
+
+   Sommaire
+    1. Logo            8. Alerte            15. Fil d'Ariane
+    2. Overline        9. État vide         16. Avatar
+    3. Bouton         10. Chiffre clé       17. Séparateur
+    4. Champs         11. Progression       18. Motif de marque
+    5. Case / radio   12. Étapes            19. Spinner
+    6. Carte          13. Tableau
+    7. Badge          14. Onglets / filtres
+   ============================================================================= */
+
+/* 1. LOGO ===================================================================
+   Toujours le fichier officiel (jamais recomposé en texte) — charte p. 14.
+   La zone de protection (x) est assurée par le padding du parent.        */
+.sa-logo {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  min-height: var(--sa-logo-height);
+  line-height: 0;
+  text-decoration: none;
+}
+.sa-logo img {
+  display: block;
+  height: var(--sa-logo-height);
+  width: auto;
+}
+.sa-logo--sm img { height: var(--sa-logo-height-sm); }
+.sa-logo--symbol img { height: 2.25rem; }
+
+/* 2. OVERLINE ===============================================================
+   Petit titre au-dessus d'une section. Le point vert reprend le concept du
+   logo : l'objectif atteint.                                              */
+.sa-overline {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sa-space-2);
+  margin: 0 0 var(--sa-space-3);
+  font-family: var(--sa-font-body);
+  font-size: var(--sa-text-xs);
+  font-weight: var(--sa-weight-semibold);
+  letter-spacing: var(--sa-tracking-overline);
+  text-transform: uppercase;
+  color: var(--sa-primary);
+}
+.sa-overline::before {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--sa-green-500);
+  flex-shrink: 0;
+}
+.sa-overline--pill {
+  padding: var(--sa-space-1) var(--sa-space-3);
+  border-radius: var(--sa-radius-pill);
+  background: var(--sa-surface);
+  border: var(--sa-border-width) solid var(--sa-border-brand);
+}
+.sa-overline--inverse { color: var(--sa-blue-200); }
+
+/* 3. BOUTON =================================================================
+   Variantes : primary (1 par écran), secondary, ghost, inverse, danger.
+   Tailles : sm, md (défaut), lg. Modificateurs : --block, --icon.
+   États : :hover, :active, :focus-visible, :disabled / [aria-disabled],
+           [aria-busy="true"] (chargement).                                */
+.sa-btn {
+  --_bg: var(--sa-primary);
+  --_bg-hover: var(--sa-primary-hover);
+  --_bg-active: var(--sa-primary-active);
+  --_fg: var(--sa-white);
+  --_border: transparent;
+  --_shadow: var(--sa-shadow-inset);
+
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sa-space-2);
+  min-height: var(--sa-control-h); /* 44 px par défaut : cible tactile minimale */
+  padding: 0 var(--sa-control-px);
+  border: var(--sa-border-width) solid var(--_border);
+  border-radius: var(--sa-control-radius);
+  background: var(--_bg);
+  color: var(--_fg);
+  font-family: var(--sa-font-body);
+  font-size: var(--sa-control-font);
+  font-weight: var(--sa-weight-semibold);
+  letter-spacing: var(--sa-tracking-ui);
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  box-shadow: var(--_shadow);
+  transition:
+    background-color var(--sa-duration) var(--sa-ease),
+    border-color var(--sa-duration) var(--sa-ease),
+    color var(--sa-duration) var(--sa-ease),
+    box-shadow var(--sa-duration) var(--sa-ease),
+    transform var(--sa-duration-fast) var(--sa-ease);
+}
+.sa-btn:hover { background: var(--_bg-hover); color: var(--_fg); }
+.sa-btn:active { background: var(--_bg-active); transform: scale(0.98); }
+.sa-btn:focus-visible { outline: 2px solid var(--sa-focus); outline-offset: 3px; }
+.sa-btn > .bi { font-size: 1.1em; line-height: 1; }
+
+.sa-btn--secondary {
+  --_bg: var(--sa-surface);
+  --_bg-hover: var(--sa-blue-50);
+  --_bg-active: var(--sa-blue-100);
+  --_fg: var(--sa-blue-600);
+  --_border: var(--sa-blue-200);
+  --_shadow: none;
+}
+.sa-btn--ghost {
+  --_bg: transparent;
+  --_bg-hover: var(--sa-blue-50);
+  --_bg-active: var(--sa-blue-100);
+  --_fg: var(--sa-blue-600);
+  --_shadow: none;
+}
+/* Sur fond bleu ou navy */
+.sa-btn--inverse {
+  --_bg: var(--sa-white);
+  --_bg-hover: var(--sa-blue-50);
+  --_bg-active: var(--sa-blue-100);
+  --_fg: var(--sa-blue-600);
+  --_shadow: var(--sa-shadow-sm);
+}
+.sa-btn--inverse-outline {
+  --_bg: transparent;
+  --_bg-hover: rgb(255 255 255 / 0.12);
+  --_bg-active: rgb(255 255 255 / 0.2);
+  --_fg: var(--sa-white);
+  --_border: rgb(255 255 255 / 0.55);
+  --_shadow: none;
+}
+.sa-btn--danger {
+  --_bg: var(--sa-danger);
+  --_bg-hover: #991b1b;
+  --_bg-active: #7f1d1d;
+  --_shadow: none;
+}
+.sa-btn--danger-soft {
+  --_bg: var(--sa-danger-bg);
+  --_bg-hover: #fee2e2;
+  --_bg-active: var(--sa-danger-border);
+  --_fg: var(--sa-danger);
+  --_shadow: none;
+}
+
+.sa-btn--sm { min-height: 2.25rem; padding: 0 var(--sa-space-4); font-size: var(--sa-text-sm); }
+.sa-btn--lg { min-height: 3.25rem; padding: 0 var(--sa-space-8); font-size: var(--sa-text-base); }
+.sa-btn--block { display: flex; width: 100%; }
+.sa-btn--icon { padding: 0; width: var(--sa-control-h); }
+.sa-btn--icon.sa-btn--sm { width: 2.25rem; }
+
+.sa-btn:disabled,
+.sa-btn[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+  pointer-events: none;
+}
+
+/* Chargement : le texte reste lu par les lecteurs d'écran */
+.sa-btn[aria-busy="true"] { color: transparent; pointer-events: none; }
+.sa-btn[aria-busy="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 1.15rem;
+  height: 1.15rem;
+  border: 2px solid var(--_fg);
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: sa-spin 0.7s linear infinite;
+}
+
+/* 4. CHAMPS =================================================================
+   .sa-field > .sa-label + (.sa-input | .sa-select | .sa-textarea)
+            + .sa-help + .sa-error
+   Erreur : aria-invalid="true" sur le champ (ou .is-invalid, compat. Bootstrap)
+   et aria-describedby vers le message.                                    */
+.sa-field { display: grid; align-content: start; gap: var(--sa-space-2); }
+.sa-field + .sa-field { margin-top: var(--sa-space-5); }
+
+.sa-label {
+  font-size: var(--sa-text-sm);
+  font-weight: var(--sa-weight-medium);
+  color: var(--sa-text);
+}
+.sa-label__optional { font-weight: var(--sa-weight-regular); color: var(--sa-text-muted); }
+
+.sa-input,
+.sa-select,
+.sa-textarea {
+  display: block;
+  width: 100%;
+  min-height: var(--sa-control-h);
+  padding: var(--sa-space-2) var(--sa-space-4);
+  border: var(--sa-border-width) solid var(--sa-border-strong);
+  border-radius: var(--sa-field-radius);
+  background: var(--sa-surface);
+  color: var(--sa-text);
+  font-family: var(--sa-font-body);
+  font-size: var(--sa-field-font); /* 16 px sur mobile : évite le zoom auto sur iOS */
+  line-height: 1.4;
+  transition: border-color var(--sa-duration) var(--sa-ease), box-shadow var(--sa-duration) var(--sa-ease);
+  appearance: none;
+}
+.sa-textarea { min-height: 7.5rem; resize: vertical; }
+/* Aperçu d'un message écrit par script (identifiants à envoyer sur WhatsApp) :
+   retours à la ligne conservés. <div class="sa-message-preview" aria-live="polite"></div> */
+.sa-message-preview {
+  min-height: 6rem;
+  margin: 0;
+  padding: var(--sa-space-3) var(--sa-space-4);
+  border: var(--sa-border-width) solid var(--sa-border);
+  border-radius: var(--sa-field-radius);
+  background: var(--sa-surface-muted);
+  color: var(--sa-text);
+  font-size: var(--sa-text-sm);
+  line-height: var(--sa-leading-normal);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.sa-select {
+  padding-right: var(--sa-space-10);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%235b6170' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right var(--sa-space-4) center;
+  background-size: 1rem;
+}
+.sa-input::placeholder,
+.sa-textarea::placeholder { color: var(--sa-gray-400); }
+
+.sa-input:hover,
+.sa-select:hover,
+.sa-textarea:hover { border-color: rgb(17 24 39 / 0.28); }
+
+.sa-input:focus,
+.sa-select:focus,
+.sa-textarea:focus {
+  outline: none;
+  border-color: var(--sa-primary);
+  box-shadow: var(--sa-ring);
+}
+
+.sa-input:disabled,
+.sa-select:disabled,
+.sa-textarea:disabled {
+  background: var(--sa-gray-100);
+  color: var(--sa-text-muted);
+  cursor: not-allowed;
+}
+/* Lecture seule (fiche consultable puis modifiable) : fond neutre, texte lisible */
+.sa-input[type="file"] { padding-block: var(--sa-space-2); cursor: pointer; }
+.sa-input[type="file"]::file-selector-button {
+  margin-right: var(--sa-space-3);
+  padding: var(--sa-space-1) var(--sa-space-3);
+  border: var(--sa-border-width) solid var(--sa-border-strong);
+  border-radius: var(--sa-radius-sm);
+  background: var(--sa-surface);
+  color: var(--sa-text);
+  font: inherit;
+  font-weight: var(--sa-weight-medium);
+  cursor: pointer;
+}
+.sa-input[type="file"]::file-selector-button:hover { background: var(--sa-surface-muted); }
+
+/* Zone de dépôt de fichier (glisser-déposer) : le vrai input recouvre la zone. */
+.sa-dropzone {
+  position: relative;
+  display: grid;
+  place-items: center;
+  gap: var(--sa-space-2);
+  min-height: 8.5rem;
+  padding: var(--sa-space-5);
+  border: 1.5px dashed var(--sa-border-strong);
+  border-radius: var(--sa-radius-md);
+  background: var(--sa-gray-50);
+  text-align: center;
+  transition: border-color var(--sa-duration-fast) var(--sa-ease), background-color var(--sa-duration-fast) var(--sa-ease), box-shadow var(--sa-duration-fast) var(--sa-ease);
+}
+.sa-dropzone:hover,
+.sa-dropzone.is-dragover { border-color: var(--sa-primary); background: var(--sa-primary-soft); }
+.sa-dropzone.is-dragover { box-shadow: 0 0 0 3px color-mix(in srgb, var(--sa-focus) 25%, transparent); }
+.sa-dropzone__input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; z-index: 2; }
+.sa-dropzone__body { display: grid; justify-items: center; gap: var(--sa-space-1); pointer-events: none; }
+.sa-dropzone__icon { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; margin-bottom: var(--sa-space-1); border-radius: 50%; background: var(--sa-surface); color: var(--sa-primary); font-size: 1.1rem; box-shadow: var(--sa-shadow-xs); }
+.sa-dropzone__text { margin: 0; font-size: var(--sa-text-sm); color: var(--sa-text-secondary); }
+.sa-dropzone__link { color: var(--sa-primary); font-weight: var(--sa-weight-semibold); text-decoration: underline; text-underline-offset: 2px; }
+.sa-dropzone__hint { margin: 0; font-size: var(--sa-text-xs); color: var(--sa-text-muted); }
+.sa-dropzone__file { position: relative; z-index: 1; margin: 0; min-height: 1.2em; font-size: var(--sa-text-xs); font-weight: var(--sa-weight-medium); color: var(--sa-text); word-break: break-word; }
+.sa-dropzone.has-file .sa-dropzone__icon { background: var(--sa-success-bg); color: var(--sa-success); }
+.sa-dropzone:focus-within { box-shadow: 0 0 0 3px color-mix(in srgb, var(--sa-focus) 25%, transparent); border-color: var(--sa-primary); }
+
+.sa-input[readonly],
+.sa-textarea[readonly] {
+  background: var(--sa-surface-muted);
+  border-color: var(--sa-border);
+}
+
+.sa-input[aria-invalid="true"],
+.sa-input.is-invalid,
+.sa-select[aria-invalid="true"],
+.sa-textarea[aria-invalid="true"] {
+  border-color: var(--sa-danger-strong);
+}
+.sa-input[aria-invalid="true"]:focus,
+.sa-input.is-invalid:focus { box-shadow: 0 0 0 4px rgb(220 38 38 / 0.15); }
+
+.sa-help { margin: 0; font-size: var(--sa-text-sm); color: var(--sa-text-secondary); }
+/* Aide sur deux colonnes : consigne à gauche, compteur à droite */
+.sa-help--split { display: flex; justify-content: space-between; gap: var(--sa-space-3); font-variant-numeric: tabular-nums; }
+.sa-error {
+  display: flex;
+  gap: var(--sa-space-1);
+  margin: 0;
+  font-size: var(--sa-text-sm);
+  font-weight: var(--sa-weight-medium);
+  color: var(--sa-danger);
+}
+.sa-error[hidden] { display: none; }
+
+/* Champ + bouton accolé (afficher le mot de passe, copier...) */
+.sa-input-group { position: relative; display: flex; }
+.sa-input-group .sa-input { padding-right: 3.25rem; }
+.sa-input-group__action {
+  position: absolute;
+  top: 50%;
+  right: var(--sa-space-1);
+  translate: 0 -50%;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 0;
+  border-radius: var(--sa-radius-sm);
+  background: transparent;
+  color: var(--sa-text-secondary);
+  cursor: pointer;
+}
+.sa-input-group__action:hover { background: var(--sa-blue-50); color: var(--sa-primary); }
+
+/* Lien secondaire aligné à droite sous un champ (ex. « Mot de passe oublié ? ») */
+.sa-field__aside { margin: 0; text-align: right; font-size: var(--sa-text-sm); }
+
+/* Zone des boutons d'envoi d'un formulaire */
+.sa-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sa-space-3);
+  margin-top: var(--sa-space-8);
+}
+
+/* Ligne de champs côte à côte, qui passe en colonne sur mobile */
+.sa-field-row {
+  display: grid;
+  gap: var(--sa-space-5);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+}
+.sa-field-row > .sa-field + .sa-field { margin-top: 0; }
+.sa-field-row + .sa-field,
+.sa-field + .sa-field-row,
+.sa-field-row + .sa-field-row { margin-top: var(--sa-space-5); }
+
+/* Code à usage unique (6 chiffres) : grand, centré, espacé */
+.sa-input--code {
+  font-family: var(--sa-font-display);
+  font-size: var(--sa-text-xl);
+  font-weight: var(--sa-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.5em;
+  text-align: center;
+  text-indent: 0.5em; /* compense l'espacement après le dernier chiffre */
+}
+
+/* Règles d'un mot de passe, cochées en direct par le script de la page.
+   <ul class="sa-rules"><li id="…"><i class="bi bi-circle"></i>8 caractères</li></ul>
+   .is-valid = règle respectée (vert = « atteint », texte foncé, jamais blanc). */
+.sa-rules {
+  display: grid;
+  gap: var(--sa-space-1);
+  margin: var(--sa-space-2) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--sa-text-sm);
+  color: var(--sa-text-secondary);
+}
+.sa-rules li, .sa-match { display: flex; align-items: center; gap: var(--sa-space-2); }
+.sa-rules li.is-valid, .sa-match.is-valid { color: var(--sa-success); }
+.sa-match:empty { display: none; }
+
+/* 5. CASE À COCHER / RADIO ================================================== */
+.sa-check {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: var(--sa-space-3);
+  min-height: 2.75rem;
+  padding-block: var(--sa-space-2);
+  font-size: var(--sa-text-sm);
+  color: var(--sa-text);
+  cursor: pointer;
+}
+.sa-check input {
+  flex-shrink: 0;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0.05rem 0 0;
+  accent-color: var(--sa-primary);
+  cursor: pointer;
+}
+
+/* Carte de choix : un bouton radio (ou une case) présenté en carte cliquable.
+   <fieldset class="sa-choices"><legend class="sa-label">…</legend>
+     <label class="sa-choice"><input type="radio" name="…" value="…" />
+       <span class="sa-choice__body"><span class="sa-choice__title">…</span>
+       <span class="sa-choice__meta">…</span></span></label>…</fieldset>
+   Choix indisponible : .is-disabled + input disabled. */
+.sa-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: var(--sa-space-3);
+  min-width: 0;
+  margin-inline: 0;
+  margin-bottom: 0; /* margin-top laissé à .sa-stack */
+  padding: 0;
+  border: 0;
+}
+.sa-choices > legend,
+.sa-choices > .sa-help,
+.sa-choices > .sa-error { grid-column: 1 / -1; margin: 0; }
+.sa-choices > legend { float: left; width: 100%; padding: 0; }
+.sa-choice {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sa-space-3);
+  min-height: 3.5rem;
+  padding: var(--sa-space-4);
+  border: var(--sa-border-width) solid var(--sa-border-strong);
+  border-radius: var(--sa-field-radius);
+  background: var(--sa-surface);
+  cursor: pointer;
+  transition: border-color var(--sa-duration-fast) var(--sa-ease), box-shadow var(--sa-duration-fast) var(--sa-ease), background-color var(--sa-duration-fast) var(--sa-ease);
+}
+.sa-choice:hover { border-color: var(--sa-primary); }
+.sa-choice input {
+  flex-shrink: 0;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0.1rem 0 0;
+  accent-color: var(--sa-primary);
+  cursor: pointer;
+}
+.sa-choice:has(input:checked) {
+  border-color: var(--sa-primary);
+  background: var(--sa-primary-soft);
+  box-shadow: 0 0 0 1px var(--sa-primary);
+}
+.sa-choice:has(input:focus-visible) { box-shadow: var(--sa-ring); border-color: var(--sa-primary); }
+.sa-choice__body { display: grid; gap: var(--sa-space-1); min-width: 0; }
+.sa-choice__title { color: var(--sa-text); font-weight: var(--sa-weight-semibold); line-height: var(--sa-leading-snug); }
+.sa-choice__meta { color: var(--sa-text-secondary); font-size: var(--sa-text-sm); }
+.sa-choice.is-disabled { background: var(--sa-surface-muted); border-style: dashed; cursor: not-allowed; }
+.sa-choice.is-disabled:hover { border-color: var(--sa-border-strong); }
+.sa-choice.is-disabled .sa-choice__title { color: var(--sa-text-secondary); }
+.sa-choice.is-disabled input { cursor: not-allowed; }
+
+/* 6. CARTE ================================================================== */
+.sa-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sa-space-3);
+  padding: var(--sa-card-padding);
+  border: var(--sa-border-width) solid var(--sa-border);
+  border-radius: var(--sa-card-radius);
+  background: var(--sa-surface);
+}
+.sa-card--lg { padding: clamp(1.5rem, 1rem + 2vw, 2.5rem); border-radius: var(--sa-radius-xl); }
+.sa-card--elevated { border-color: transparent; box-shadow: var(--sa-shadow-lg); }
+.sa-card--brand {
+  border-color: transparent;
+  background: var(--sa-primary);
+  color: var(--sa-text-inverse);
+}
+.sa-card--navy {
+  border-color: transparent;
+  background: var(--sa-navy-900);
+  color: var(--sa-text-inverse);
+}
+/* Carte cliquable entière : le lien principal porte .sa-card__link */
+.sa-card--interactive {
+  transition: transform var(--sa-duration) var(--sa-ease), box-shadow var(--sa-duration) var(--sa-ease), border-color var(--sa-duration) var(--sa-ease);
+}
+.sa-card--interactive:hover {
+  border-color: var(--sa-border-strong);
+  box-shadow: var(--sa-shadow-md);
+}
+.sa-card__link { color: inherit; text-decoration: none; }
+.sa-card__link::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.sa-card__title {
+  margin: 0;
+  font-family: var(--sa-font-display);
+  font-size: var(--sa-title-5);
+  font-weight: var(--sa-weight-semibold);
+  letter-spacing: -0.01em;
+}
+.sa-card__icon {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--sa-radius-md);
+  background: var(--sa-blue-50);
+  color: var(--sa-primary);
+  font-size: 1.25rem;
+}
+.sa-card__icon--turquoise { background: var(--sa-turquoise-50); color: var(--sa-turquoise-700); }
+.sa-card__icon--green { background: var(--sa-green-50); color: var(--sa-green-700); }
+/* En-tête de carte : titre à gauche, lien « Voir tout » à droite */
+.sa-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sa-space-2) var(--sa-space-4);
+}
+
+/* Couverture en haut de carte (photo ou icône sur fond nuit).
+   <div class="sa-card__media"><img src="…" alt="…"><span class="sa-badge …">…</span></div> */
+.sa-card__media {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  margin: calc(var(--sa-card-padding) * -1) calc(var(--sa-card-padding) * -1) 0;
+  overflow: hidden;
+  border-radius: var(--sa-card-radius) var(--sa-card-radius) 0 0;
+  background: var(--sa-gradient-aurora);
+  color: var(--sa-text-inverse);
+  font-size: 2.25rem;
+}
+.sa-card__media img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.sa-card__media .sa-badge {
+  position: absolute;
+  top: var(--sa-space-3);
+  left: var(--sa-space-3);
+  box-shadow: var(--sa-shadow-sm);
+}
+/* Petites informations en ligne : durée, modules, prix */
+.sa-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sa-space-1) var(--sa-space-4);
+  margin: 0;
+  font-size: var(--sa-text-caption);
+  color: var(--sa-text-secondary);
+}
+.sa-card__meta .bi { margin-right: var(--sa-space-1); color: var(--sa-text-muted); }
+/* Pied de carte collé en bas (cartes de hauteur égale dans une grille) */
+.sa-card__footer {
+  display: grid;
+  gap: var(--sa-space-2);
+  margin-top: auto;
+}
+/* Note d'état à la place d'une action impossible (« Accès bloqué ») */
+.sa-card__note {
+  display: flex;
+  align-items: center;
+  gap: var(--sa-space-2);
+  min-height: var(--sa-control-h);
+  padding: 0 var(--sa-space-3);
+  border-radius: var(--sa-control-radius);
+  background: var(--sa-surface-muted);
+  color: var(--sa-text-secondary);
+  font-size: var(--sa-text-sm);
+  font-weight: var(--sa-weight-medium);
+}
+/* Actions d'une carte, alignées à droite */
+.sa-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--sa-space-2);
+}
+form > .sa-card__actions { margin-top: var(--sa-space-6); }
+/* Dans une carte, l'espacement vient du gap : pas de marge de paragraphe.
+   :where() garde une spécificité faible pour que .sa-empty__text etc. gagnent. */
+:where(.sa-card) p { margin-bottom: 0; }
+/* Citation courte (motivation d'une candidature) */
+.sa-quote {
+  margin: 0;
+  padding-left: var(--sa-space-3);
+  border-left: 2px solid var(--sa-border-strong);
+  color: var(--sa-text-secondary);
+  font-size: var(--sa-text-sm);
+  font-style: italic;
+  overflow-wrap: anywhere;
+}
+
+/* 6 ter. DÉTAILS ============================================================
+   Paires libellé / valeur séparées par un filet.
+   <dl class="sa-details"><div><dt>Durée</dt><dd>6 mois</dd></div></dl>      */
+.sa-details { margin: 0; }
+.sa-details > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sa-space-1) var(--sa-space-4);
+  padding: var(--sa-space-3) 0;
+  border-top: var(--sa-border-width) solid var(--sa-border);
+}
+.sa-details > div:first-child { border-top: 0; padding-top: 0; }
+.sa-details dt { font-weight: var(--sa-weight-regular); color: var(--sa-text-secondary); font-size: var(--sa-text-sm); }
+.sa-details dd { margin: 0; font-weight: var(--sa-weight-semibold); text-align: right; }
+
+/* 6 quater. ACCORDÉON =======================================================
+   Élément natif <details> : ouvert au clavier, sans JavaScript.
+   <details class="sa-accordion"><summary class="sa-accordion__head">…</summary>
+     <div class="sa-accordion__body">…</div></details>                     */
+.sa-accordion {
+  border: var(--sa-border-width) solid var(--sa-border);
+  border-radius: var(--sa-card-radius);
+  background: var(--sa-surface);
+}
+.sa-accordion + .sa-accordion { margin-top: var(--sa-space-2); }
+.sa-accordion__head {
+  display: flex;
+  align-items: center;
+  gap: var(--sa-space-3);
+  min-height: 3.5rem;
+  padding: var(--sa-space-3) var(--sa-space-4);
+  border-radius: inherit;
+  cursor: pointer;
+  list-style: none;
+}
+.sa-accordion__head::-webkit-details-marker { display: none; }
+.sa-accordion__head::after {
+  content: "";
+  flex-shrink: 0;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-left: var(--sa-space-2);
+  border-right: 1.5px solid var(--sa-text-muted);
+  border-bottom: 1.5px solid var(--sa-text-muted);
+  transform: rotate(45deg) translateY(-2px);
+  transition: transform var(--sa-duration) var(--sa-ease);
+}
+.sa-accordion[open] > .sa-accordion__head::after { transform: rotate(225deg) translateY(-2px); }
+.sa-accordion__head:hover { background: var(--sa-surface-muted); }
+.sa-accordion__num {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--sa-radius-sm);
+  background: var(--sa-blue-50);
+  color: var(--sa-primary);
+  font-family: var(--sa-font-display);
+  font-size: var(--sa-text-sm);
+  font-weight: var(--sa-weight-semibold);
+}
+.sa-accordion__title { display: grid; flex: 1; gap: 2px; min-width: 0; }
+.sa-accordion__title b { font-weight: var(--sa-weight-semibold); }
+.sa-accordion__title small { color: var(--sa-text-secondary); font-size: var(--sa-text-caption); }
+.sa-accordion__body {
+  padding: 0 var(--sa-space-4) var(--sa-space-2);
+}
+.sa-accordion__body .sa-list__item:first-child { border-top-color: var(--sa-border); }
+/* Pied d'un panneau : actions sur l'élément (ajouter, modifier, supprimer) */
+.sa-accordion__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sa-space-2);
+  padding-block: var(--sa-space-3) var(--sa-space-2);
+  border-top: var(--sa-border-width) solid var(--sa-border);
+}
+.sa-accordion__foot > div { display: flex; flex-wrap: wrap; gap: var(--sa-space-2); }
+
+/* 6 bis. LISTE ==============================================================
+   Lignes séparées par un filet, dans une carte : icône, texte, action.
+   <ul class="sa-list"><li class="sa-list__item">
+     <span class="sa-card__icon">…</span>
+     <div class="sa-list__body"><b class="sa-list__title">…</b><span class="sa-list__meta">…</span></div>
+     <a class="sa-btn sa-btn--secondary sa-btn--sm sa-list__action">…</a>
+   </li></ul>
+   Variante .sa-list--links : chaque ligne est un lien (<a class="sa-list__link">). */
+.sa-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sa-list__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sa-space-3) var(--sa-space-4);
+  padding: var(--sa-space-3) 0;
+  border-top: var(--sa-border-width) solid var(--sa-border);
+}
+.sa-list__item .sa-card__icon { width: 2.25rem; height: 2.25rem; font-size: 1rem; }
+.sa-list__body {
+  display: grid;
+  flex: 1 1 12rem;
+  gap: var(--sa-space-1);
+  min-width: 0;
+}
+.sa-list__title { font-weight: var(--sa-weight-semibold); color: var(--sa-text); }
+.sa-list__meta { font-size: var(--sa-text-caption); color: var(--sa-text-secondary); }
+.sa-list__action { margin-left: auto; }
+
+.sa-list--links .sa-list__item { padding: var(--sa-space-1) 0; border: 0; }
+.sa-list__link {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--sa-space-3);
+  min-height: var(--sa-control-h);
+  margin-inline: calc(var(--sa-space-2) * -1);
+  padding: 0 var(--sa-space-2);
+  border-radius: var(--sa-radius-sm);
+  color: var(--sa-text);
+  font-weight: var(--sa-weight-medium);
+  text-decoration: none;
+  transition: background-color var(--sa-duration-fast) var(--sa-ease);
+}
+.sa-list__link:hover { background: var(--sa-gray-100); color: var(--sa-text); }
+.sa-list__link .bi { color: var(--sa-text-muted); }
+.sa-list__link .bi:last-child { margin-left: auto; }
+/* Lien de la page en cours (navigation entre éléments d'une même liste) */
+.sa-list__link[aria-current="page"] { background: var(--sa-primary-soft); color: var(--sa-primary); }
+.sa-list__link[aria-current="page"] .bi { color: var(--sa-primary); }
+.sa-list__link .sa-list__body { flex: 1 1 auto; }
+
+/* 7. BADGE ==================================================================
+   Statuts et étiquettes. Toujours un texte, jamais la couleur seule.      */
+.sa-badge {
+  --_bg: var(--sa-gray-100);
+  --_fg: var(--sa-gray-700);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sa-space-1);
+  padding: 0.2rem 0.65rem;
+  border-radius: var(--sa-badge-radius);
+  background: var(--_bg);
+  color: var(--_fg);
+  font-size: var(--sa-text-xs);
+  font-weight: var(--sa-weight-semibold);
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.sa-badge--brand { --_bg: var(--sa-blue-50); --_fg: var(--sa-blue-700); }
+.sa-badge--turquoise { --_bg: var(--sa-turquoise-50); --_fg: var(--sa-turquoise-700); }
+.sa-badge--success { --_bg: var(--sa-success-bg); --_fg: var(--sa-success); }
+.sa-badge--warning { --_bg: var(--sa-warning-bg); --_fg: var(--sa-warning); }
+.sa-badge--danger { --_bg: var(--sa-danger-bg); --_fg: var(--sa-danger); }
+.sa-badge--new { --_bg: var(--sa-navy-900); --_fg: var(--sa-lime); } /* seul usage du jaune lime */
+.sa-badge--dot::before {
+  content: "";
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* 8. ALERTE =================================================================
+   Message inline persistant (≠ modale). role="status" ou role="alert".     */
+.sa-alert {
+  --_bg: var(--sa-info-bg);
+  --_border: var(--sa-info-border);
+  --_fg: var(--sa-info);
+  display: flex;
+  gap: var(--sa-space-3);
+  align-items: flex-start;
+  padding: var(--sa-space-4) var(--sa-space-5);
+  border: var(--sa-border-width) solid var(--_border);
+  border-radius: var(--sa-radius-md);
+  background: var(--_bg);
+  color: var(--sa-text);
+  font-size: var(--sa-text-sm);
+}
+.sa-alert > .bi { flex-shrink: 0; font-size: 1.2rem; line-height: 1.3; color: var(--_fg); }
+.sa-alert__title { margin: 0 0 var(--sa-space-1); font-weight: var(--sa-weight-semibold); color: var(--sa-text); }
+.sa-alert p:last-child { margin-bottom: 0; }
+.sa-alert__actions { margin-top: var(--sa-space-3); }
+.sa-alert--info { --_bg: var(--sa-info-bg); --_border: var(--sa-info-border); --_fg: var(--sa-info); }
+.sa-alert--success { --_bg: var(--sa-success-bg); --_border: var(--sa-success-border); --_fg: var(--sa-success); }
+.sa-alert--warning { --_bg: var(--sa-warning-bg); --_border: var(--sa-warning-border); --_fg: var(--sa-warning); }
+.sa-alert--danger { --_bg: var(--sa-danger-bg); --_border: var(--sa-danger-border); --_fg: var(--sa-danger); }
+
+/* 9. ÉTAT VIDE ==============================================================
+   Une icône, un titre qui dit ce qui manque, une phrase qui dit quoi faire,
+   une seule action.                                                       */
+.sa-empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--sa-space-2);
+  padding: var(--sa-space-10) var(--sa-space-6);
+  text-align: center;
+}
+.sa-empty__icon {
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  margin-bottom: var(--sa-space-2);
+  border-radius: 50%;
+  background: var(--sa-blue-50);
+  color: var(--sa-primary);
+  font-size: 1.5rem;
+}
+.sa-empty__icon--success { background: var(--sa-success-bg); color: var(--sa-success); }
+.sa-empty__icon--danger { background: var(--sa-danger-bg); color: var(--sa-danger); }
+.sa-empty__icon--neutral { background: var(--sa-gray-100); color: var(--sa-text-secondary); }
+.sa-empty__title { margin: 0; font-family: var(--sa-font-display); font-size: var(--sa-title-5); font-weight: var(--sa-weight-semibold); }
+.sa-empty__text { margin: 0 0 var(--sa-space-3); max-width: 28rem; color: var(--sa-text-secondary); font-size: var(--sa-text-sm); }
+/* Plusieurs actions dans un état vide : centrées comme le texte */
+.sa-empty > .sa-cluster { justify-content: center; }
+
+/* 10. CHIFFRE CLÉ =========================================================== */
+.sa-stat {
+  display: grid;
+  gap: var(--sa-space-1);
+  padding: var(--sa-card-padding);
+  border: var(--sa-border-width) solid var(--sa-border);
+  border-radius: var(--sa-card-radius);
+  background: var(--sa-surface);
+}
+.sa-stat__label { font-size: var(--sa-text-sm); font-weight: var(--sa-weight-medium); color: var(--sa-text-secondary); }
+.sa-stat__value {
+  font-family: var(--sa-font-display);
+  font-size: 1.875rem;
+  font-weight: var(--sa-weight-semibold);
+  line-height: 1.15;
+  letter-spacing: var(--sa-tracking-tight);
+  font-variant-numeric: tabular-nums;
+}
+.sa-stat__unit { font-size: 0.55em; font-weight: var(--sa-weight-medium); color: var(--sa-text-secondary); }
+.sa-stat__meta { font-size: var(--sa-text-xs); color: var(--sa-text-muted); }
+.sa-stat__trend--up { color: var(--sa-success); font-weight: var(--sa-weight-semibold); }
+
+/* 11. PROGRESSION ===========================================================
+   Signature de la marque : la barre est le « S » qui avance, le point vert
+   apparaît à l'arrivée (charte p. 12-13).
+   <div class="sa-progress" role="progressbar" aria-valuenow="60"
+        aria-valuemin="0" aria-valuemax="100" style="--value:60%">       */
+.sa-progress {
+  --value: 0%;
+  position: relative;
+  height: 0.5rem;
+  border-radius: var(--sa-radius-pill);
+  background: var(--sa-blue-50);
+}
+.sa-progress::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--value);
+  border-radius: inherit;
+  background: var(--sa-gradient-growth);
+  transition: width var(--sa-duration-slow) var(--sa-ease);
+}
+.sa-progress::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: var(--value);
+  width: 0.875rem;
+  height: 0.875rem;
+  border: 2px solid var(--sa-white);
+  border-radius: 50%;
+  background: var(--sa-green-500);
+  box-shadow: var(--sa-shadow-sm);
+  translate: -50% -50%;
+}
+.sa-progress[aria-valuenow="0"]::after { background: var(--sa-blue-200); }
+.sa-progress-label {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: var(--sa-space-2);
+  font-size: var(--sa-text-sm);
+  font-weight: var(--sa-weight-medium);
+}
+
+/* Progression compacte dans une cellule de tableau : barre + pourcentage.
+   <div class="sa-meter"><div class="sa-progress" …></div><b>60 %</b></div> */
+.sa-meter {
+  display: flex;
+  align-items: center;
+  gap: var(--sa-space-3);
+  min-width: 9rem;
+}
+.sa-meter .sa-progress { flex: 1; min-width: 4rem; height: 0.375rem; }
+.sa-meter .sa-progress::after { width: 0.625rem; height: 0.625rem; border-width: 1.5px; }
+.sa-meter b {
+  flex: none;
+  min-width: 2.75rem;
+  font-size: var(--sa-text-caption);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* 12. ÉTAPES (parcours, formulaire en plusieurs temps) =====================
+   <ol class="sa-steps"><li class="is-done">… <li aria-current="step">…   */
+.sa-steps {
+  display: flex;
+  gap: var(--sa-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: sa-step;
+}
+.sa-steps > li {
+  counter-increment: sa-step;
+  flex: 1;
+  display: grid;
+  gap: var(--sa-space-2);
+  font-size: var(--sa-text-sm);
+  font-weight: var(--sa-weight-medium);
+  color: var(--sa-text-muted);
+}
+.sa-steps > li::before {
+  content: counter(sa-step);
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 2px solid var(--sa-border-strong);
+  border-radius: 50%;
+  background: var(--sa-surface);
+  font-family: var(--sa-font-display);
+  font-weight: var(--sa-weight-semibold);
+}
+.sa-steps > li[aria-current="step"] { color: var(--sa-text); }
+.sa-steps > li[aria-current="step"]::before { border-color: var(--sa-primary); background: var(--sa-primary); color: var(--sa-white); }
+.sa-steps > li.is-done { color: var(--sa-text-secondary); }
+.sa-steps > li.is-done::before { content: "✓"; border-color: var(--sa-green-500); background: var(--sa-green-500); color: var(--sa-navy-900); }
+.sa-steps > li { min-width: 0; }
+/* Petit écran : seul le libellé de l'étape en cours reste visible
+   (les autres restent lus par les lecteurs d'écran). */
+@media (max-width: 575.98px) {
+  .sa-steps > li:not([aria-current="step"]) .sa-steps__label {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap;
+  }
+  .sa-steps > li[aria-current="step"] { flex: 3; }
+}
+
+/* 13. TABLEAU =============================================================== */
+.sa-table-wrap {
+  position: relative; /* garde les textes .sa-visually-hidden dans la zone qui défile */
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  border: var(--sa-border-width) solid var(--sa-border);
+  border-radius: var(--sa-card-radius);
+  background: var(--sa-surface);
+}
+.sa-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--sa-text-sm);
+}
+.sa-table th {
+  padding: var(--sa-space-3) var(--sa-space-4);
+  background: var(--sa-surface-muted);
+  border-bottom: var(--sa-border-width) solid var(--sa-border);
+  font-size: var(--sa-text-xs);
+  font-weight: var(--sa-weight-semibold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-align: left;
+  color: var(--sa-text-secondary);
+  white-space: nowrap;
+}
+.sa-table td {
+  padding: var(--sa-space-4);
+  border-bottom: var(--sa-border-width) solid var(--sa-border);
+  vertical-align: middle;
+}
+.sa-table tbody tr:last-child td { border-bottom: 0; }
+.sa-table tbody tr:hover { background: var(--sa-surface-muted); }
+/* Ligne entièrement cliquable (un script suit data-href ; garder un vrai lien dans la ligne) */
+.sa-table tbody tr[data-href] { cursor: pointer; }
+.sa-table .sa-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Pied de tableau : nombre de lignes affichées + pagination.
+   <div class="sa-table-foot"><span>…</span><nav class="sa-pagination" aria-label="Pagination">…</nav></div> */
+.sa-table-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sa-space-3);
+  padding: var(--sa-space-3) var(--sa-space-4);
+  border-top: var(--sa-border-width) solid var(--sa-border);
+  font-size: var(--sa-text-caption);
+  color: var(--sa-text-secondary);
+}
+.sa-pagination { display: flex; align-items: center; gap: var(--sa-space-1); }
+.sa-pagination a,
+.sa-pagination span {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--sa-control-h);
+  padding: 0 var(--sa-space-3);
+  border-radius: var(--sa-control-radius);
+  font-weight: var(--sa-weight-medium);
+  text-decoration: none;
+}
+.sa-pagination a { color: var(--sa-text); }
+.sa-pagination a:hover { background: var(--sa-gray-100); }
+.sa-pagination [aria-current="page"] { background: var(--sa-primary-soft); color: var(--sa-primary); }
+.sa-pagination [aria-disabled="true"] { color: var(--sa-text-muted); }
+
+/* Barre de filtres au-dessus d'une liste : listes déroulantes + recherche.
+   Sur mobile, chaque contrôle prend toute la largeur. */
+.sa-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sa-space-2);
+}
+.sa-toolbar .sa-select { width: auto; max-width: 100%; }
+.sa-toolbar__end { margin-left: auto; }
+@media (max-width: 575.98px) {
+  .sa-toolbar > * { flex: 1 1 100%; }
+  .sa-toolbar .sa-select { width: 100%; }
+}
+/* Champ de recherche avec loupe */
+.sa-search { position: relative; min-width: min(100%, 16rem); }
+.sa-search > .bi {
+  position: absolute;
+  top: 50%;
+  left: var(--sa-space-3);
+  translate: 0 -50%;
+  color: var(--sa-text-muted);
+  pointer-events: none;
+}
+.sa-search .sa-input { padding-left: calc(var(--sa-space-3) * 2 + 1rem); }
+
+/* 14. ONGLETS / FILTRES (segmentés) ========================================= */
+.sa-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--sa-space-1);
+  padding: var(--sa-space-1);
+  border-radius: var(--sa-radius-pill);
+  background: var(--sa-gray-100);
+}
+.sa-tabs__item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sa-space-2);
+  min-height: 2.25rem;
+  padding: 0 var(--sa-space-4);
+  border: 0;
+  border-radius: var(--sa-radius-pill);
+  background: transparent;
+  color: var(--sa-text-secondary);
+  font-size: var(--sa-text-sm);
+  font-weight: var(--sa-weight-semibold);
+  text-decoration: none;
+  cursor: pointer;
+}
+@media (pointer: coarse), (max-width: 575.98px) { .sa-tabs__item { min-height: 2.75rem; } } /* cible tactile 44 px */
+.sa-tabs__item:hover { color: var(--sa-text); }
+.sa-tabs__item[aria-selected="true"],
+.sa-tabs__item[aria-pressed="true"],
+.sa-tabs__item[aria-current="page"],
+.sa-tabs__item.is-active {
+  background: var(--sa-surface);
+  color: var(--sa-primary);
+  box-shadow: var(--sa-shadow-sm);
+}
+.sa-tabs__count {
+  min-width: 1.4rem;
+  padding: 0 0.35rem;
+  border-radius: var(--sa-radius-pill);
+  background: var(--sa-gray-200);
+  color: var(--sa-text-secondary);
+  font-size: var(--sa-text-xs);
+  text-align: center;
+}
+.sa-tabs__item[aria-selected="true"] .sa-tabs__count,
+.sa-tabs__item[aria-pressed="true"] .sa-tabs__count,
+.sa-tabs__item[aria-current="page"] .sa-tabs__count,
+.sa-tabs__item.is-active .sa-tabs__count { color: var(--sa-blue-700); }
+
+/* 15. FIL D'ARIANE ========================================================== */
+.sa-breadcrumb ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sa-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--sa-text-sm);
+  color: var(--sa-text-secondary);
+}
+.sa-breadcrumb li + li::before { content: "/"; margin-right: var(--sa-space-2); color: var(--sa-gray-400); }
+.sa-breadcrumb a { color: var(--sa-link); text-decoration: none; font-weight: var(--sa-weight-medium); }
+.sa-breadcrumb a:hover { text-decoration: underline; }
+.sa-breadcrumb [aria-current="page"] { color: var(--sa-text); }
+
+/* 16. AVATAR ================================================================ */
+.sa-avatar {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.5rem;
+  height: 2.5rem;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--sa-primary);
+  color: var(--sa-white);
+  font-family: var(--sa-font-display);
+  font-size: var(--sa-text-sm);
+  font-weight: var(--sa-weight-semibold);
+}
+.sa-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.sa-avatar--sm { width: 2rem; height: 2rem; font-size: var(--sa-text-xs); }
+.sa-avatar--lg { width: 4rem; height: 4rem; font-size: var(--sa-text-lg); }
+.sa-avatar--xl { width: 6rem; height: 6rem; font-size: var(--sa-text-xl); box-shadow: 0 0 0 4px var(--sa-surface); }
+/* Avatar modifiable : bouton photo posé en bas à droite (un <label for="…">) */
+.sa-avatar-edit { position: relative; display: inline-block; align-self: flex-start; }
+.sa-avatar-edit__btn {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 2px solid var(--sa-surface);
+  border-radius: 50%;
+  background: var(--sa-primary);
+  color: var(--sa-white);
+  cursor: pointer;
+}
+.sa-avatar-edit__btn:hover { background: var(--sa-primary-hover); }
+.sa-avatar-edit__btn[hidden] { display: none; }
+.sa-avatar-edit input[type="file"]:focus-visible + .sa-avatar-edit__btn { outline: 2px solid var(--sa-focus); outline-offset: 2px; }
+
+/* 17. SÉPARATEUR AVEC TEXTE ================================================= */
+.sa-divider {
+  display: flex;
+  align-items: center;
+  gap: var(--sa-space-4);
+  font-size: var(--sa-text-sm);
+  color: var(--sa-text-muted);
+}
+.sa-divider::before,
+.sa-divider::after { content: ""; flex: 1; height: 1px; background: var(--sa-border); }
+
+/* 18. MOTIF DE MARQUE (charte p. 40) ========================================
+   À poser sur un fond bleu ou navy. Décoratif : aria-hidden sur l'élément. */
+.sa-motif { position: relative; isolation: isolate; overflow: hidden; }
+.sa-motif::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: url("../brand/saref-academy-symbole-blanc.svg");
+  background-size: 88px 88px;
+  background-repeat: repeat;
+  opacity: 0.045;
+  pointer-events: none;
+}
+
+/* Aurore : lueurs bleue et turquoise sur nuit (écran de connexion, heros, bandeaux).
+   Texte blanc ou --sa-text-inverse-muted par-dessus. Une à trois par page. */
+.sa-aurora { background: var(--sa-gradient-aurora); color: var(--sa-text-inverse); }
+.sa-aurora--flip { background: var(--sa-gradient-aurora-flip); }
+
+/* 19. SPINNER =============================================================== */
+.sa-spinner {
+  display: inline-block;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: sa-spin 0.7s linear infinite;
+}
+@keyframes sa-spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .sa-spinner,
+  .sa-btn[aria-busy="true"]::after { animation-duration: 1.6s; }
+  .sa-card--interactive:hover { transform: none; }
+}
+
+/* 20. GRAPHIQUES (static/ds/charts.js, partials/app/graphique.html) =========
+   Une série = bleu SAREF. Couleurs d'état réservées (data-ton) : success
+   (validé), warning (en attente), danger (refusé), neutral (sans décision).
+   Palette d'état validée (daltonisme et vision normale) ; l'ambre est sous
+   3:1 : la légende chiffrée et le tableau sont donc toujours présents.
+   Textes : couleurs de texte uniquement, jamais la couleur de la série. */
+.sa-chart {
+  --sa-chart-fill: var(--sa-primary);
+  position: relative;
+  display: grid;
+  gap: var(--sa-space-4);
+  margin-inline: 0;
+  margin-bottom: 0; /* la marge du haut reste à la pile (.sa-stack) */
+  padding: var(--sa-card-padding);
+  border: var(--sa-border-width) solid var(--sa-border);
+  border-radius: var(--sa-card-radius);
+  background: var(--sa-surface);
+  min-width: 0;
+}
+.sa-chart__head { display: grid; gap: var(--sa-space-1); }
+.sa-chart__title { font-family: var(--sa-font-display); font-size: var(--sa-title-5); font-weight: var(--sa-weight-semibold); color: var(--sa-text); }
+.sa-chart__sub { color: var(--sa-text-secondary); font-size: var(--sa-text-sm); }
+.sa-chart__plot { min-width: 0; }
+.sa-chart__plot svg { display: block; max-width: 100%; height: auto; overflow: visible; }
+.sa-chart__plot[hidden] { display: none; }
+.sa-chart__empty { margin: 0; padding: var(--sa-space-6) 0; color: var(--sa-text-muted); font-size: var(--sa-text-sm); text-align: center; }
+
+/* Tons */
+.sa-chart__mark--success, .sa-chart__hbar--success, .sa-chart__seg--success { --sa-chart-fill: var(--sa-success); }
+.sa-chart__mark--warning, .sa-chart__hbar--warning, .sa-chart__seg--warning { --sa-chart-fill: var(--sa-warning-strong); }
+.sa-chart__mark--danger, .sa-chart__hbar--danger, .sa-chart__seg--danger { --sa-chart-fill: var(--sa-danger); }
+.sa-chart__mark--neutral, .sa-chart__hbar--neutral, .sa-chart__seg--neutral { --sa-chart-fill: var(--sa-gray-400); }
+
+/* Colonnes (SVG) */
+.sa-chart__grid { stroke: var(--sa-gray-100); stroke-width: 1; }
+.sa-chart__base { stroke: var(--sa-gray-300); stroke-width: 1; }
+.sa-chart__tick { fill: var(--sa-text-muted); font-size: var(--sa-text-xs); font-variant-numeric: tabular-nums; }
+.sa-chart__value { fill: var(--sa-text); font-size: var(--sa-text-xs); font-weight: var(--sa-weight-semibold); font-variant-numeric: tabular-nums; }
+.sa-chart__hit { fill: transparent; }
+.sa-chart__bar { fill: var(--sa-chart-fill); transition: opacity var(--sa-duration-fast) var(--sa-ease); }
+.sa-chart__mark { outline: none; cursor: default; }
+.sa-chart__mark.is-active .sa-chart__hit { fill: var(--sa-primary-soft); }
+.sa-chart__mark:focus-visible .sa-chart__hit { stroke: var(--sa-focus); stroke-width: 1.5; }
+
+/* Barres classées (HTML) */
+.sa-chart__bars { display: grid; gap: var(--sa-space-1); }
+.sa-chart__row {
+  display: grid;
+  grid-template-columns: minmax(6rem, 11rem) 1fr auto;
+  align-items: center;
+  gap: var(--sa-space-3);
+  min-height: 2.25rem;
+  padding-inline: var(--sa-space-2);
+  border-radius: var(--sa-radius-xs);
+  font-size: var(--sa-text-sm);
+}
+.sa-chart__row.is-active { background: var(--sa-surface-muted); }
+.sa-chart__row:focus-visible { outline: 2px solid var(--sa-focus); outline-offset: 0; }
+.sa-chart__label { overflow: hidden; color: var(--sa-text); text-overflow: ellipsis; white-space: nowrap; }
+.sa-chart__track { height: 0.75rem; }
+.sa-chart__hbar {
+  width: var(--value, 0%);
+  min-width: 2px;
+  height: 100%;
+  border-radius: 0 var(--sa-radius-xs) var(--sa-radius-xs) 0;
+  background: var(--sa-chart-fill);
+}
+.sa-chart__num { color: var(--sa-text); font-weight: var(--sa-weight-semibold); font-variant-numeric: tabular-nums; text-align: right; }
+@media (max-width: 575.98px) {
+  .sa-chart__row { grid-template-columns: 1fr auto; row-gap: var(--sa-space-1); padding-block: var(--sa-space-1); }
+  .sa-chart__track { grid-column: 1 / -1; grid-row: 2; }
+}
+
+/* Barre segmentée + légende chiffrée (HTML) */
+.sa-chart__stack {
+  display: flex;
+  gap: calc(var(--sa-border-width) * 2);
+  height: 1.5rem;
+}
+.sa-chart__seg {
+  flex: var(--value, 1) 1 0;
+  min-width: 0.375rem;
+  background: var(--sa-chart-fill);
+  outline: none;
+}
+.sa-chart__seg:first-child { border-radius: var(--sa-radius-xs) 0 0 var(--sa-radius-xs); }
+.sa-chart__seg:last-child { border-radius: 0 var(--sa-radius-xs) var(--sa-radius-xs) 0; }
+.sa-chart__seg:only-child { border-radius: var(--sa-radius-xs); }
+.sa-chart__seg.is-active { opacity: 0.8; }
+.sa-chart__seg:focus-visible { box-shadow: 0 0 0 2px var(--sa-surface), 0 0 0 4px var(--sa-focus); }
+.sa-chart__legend {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: var(--sa-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--sa-text-sm);
+}
+.sa-chart__legend li { display: grid; grid-template-columns: auto 1fr; column-gap: var(--sa-space-2); align-items: center; }
+.sa-chart__swatch { width: 0.625rem; height: 0.625rem; border-radius: calc(var(--sa-radius-xs) / 2); background: var(--sa-chart-fill); }
+.sa-chart__legend-label { color: var(--sa-text-secondary); }
+.sa-chart__legend-value { grid-column: 2; color: var(--sa-text); font-weight: var(--sa-weight-semibold); font-variant-numeric: tabular-nums; }
+
+/* Info-bulle : la valeur d'abord, le libellé ensuite */
+.sa-chart__tip {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  gap: 0.125rem;
+  padding: var(--sa-space-2) var(--sa-space-3);
+  border-radius: var(--sa-radius-sm);
+  background: var(--sa-navy-900);
+  color: var(--sa-white);
+  font-size: var(--sa-text-xs);
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+  box-shadow: var(--sa-shadow-md);
+}
+.sa-chart__tip[hidden] { display: none !important; }
+.sa-chart__tip-value { font-size: var(--sa-text-sm); font-weight: var(--sa-weight-semibold); font-variant-numeric: tabular-nums; }
+.sa-chart__tip-label { color: var(--sa-text-inverse-muted); }
+
+/* Tableau des données, refermé sous le graphique */
+.sa-chart__data summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2rem;
+  color: var(--sa-link);
+  font-size: var(--sa-text-sm);
+  font-weight: var(--sa-weight-medium);
+  cursor: pointer;
+}
+.sa-chart__data[open] summary { margin-bottom: var(--sa-space-2); }
+@media (pointer: coarse), (max-width: 575.98px) { .sa-chart__data summary { min-height: 2.75rem; } }
+
+/* Cibles tactiles : 44 px minimum sur mobile et écran tactile */
+@media (pointer: coarse), (max-width: 575.98px) {
+  .sa-btn--sm { min-height: 2.75rem; }
+  .sa-btn--icon.sa-btn--sm { width: 2.75rem; }
+  .sa-input-group__action { width: 2.75rem; height: 2.75rem; }
+  .sa-link,
+  .sa-link.sa-small,
+  .sa-card__link { display: inline-flex; align-items: center; min-height: 2.75rem; }
+  .sa-breadcrumb a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+}
+
+/* 10 bis. CARTE CHIFFRÉE AVEC SPARKLINE (tableaux de bord) ===================
+   Même carte .sa-stat, avec une petite courbe de tendance à droite du chiffre.
+   <svg class="sa-spark" data-spark="0,2,1,4" aria-hidden="true"></svg>
+   La courbe est décorative : la valeur et son texte de contexte restent lisibles. */
+.sa-stat--kpi { align-content: start; gap: var(--sa-space-2); }
+.sa-stat__head { display: flex; align-items: center; gap: var(--sa-space-2); }
+.sa-stat__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--sa-radius-sm);
+  background: var(--sa-surface-muted);
+  color: var(--sa-text-secondary);
+  font-size: 1rem;
+}
+.sa-stat__icon--warning { background: var(--sa-warning-bg); color: var(--sa-warning); }
+.sa-stat__body {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--sa-space-3);
+  min-width: 0;
+}
+.sa-stat__body .sa-stat__value { min-width: 0; overflow-wrap: anywhere; }
+.sa-spark { flex: none; width: 5.5rem; height: 2rem; overflow: visible; }
+.sa-spark__line { fill: none; stroke: var(--sa-primary); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.sa-spark__dot { fill: var(--sa-primary); }
+
+/* 12 bis. GRAPHIQUES À DEUX SÉRIES ============================================
+   Même axe des valeurs, deux couleurs distinctes + légende chiffrée. */
+.sa-chart__bar--1 { fill: var(--sa-primary); }
+.sa-chart__bar--2 { fill: var(--sa-turquoise-700); }
+.sa-chart__swatch--1 { background: var(--sa-primary); }
+.sa-chart__swatch--2 { background: var(--sa-turquoise-700); }
+.sa-chart__legend[hidden] { display: none; }
+.sa-chart__legend--series { margin-top: calc(var(--sa-space-2) * -1); }
+.sa-chart__tip-series { color: var(--sa-text-inverse-muted); font-size: var(--sa-text-xs); }
+.sa-chart__tip-series[hidden] { display: none; }
+
+/* Liste « à traiter » des tableaux de bord : l'alerte ne colore que le signal. */
+.sa-todo__count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  padding-inline: var(--sa-space-2);
+  border-radius: var(--sa-radius-pill);
+  background: var(--sa-warning-bg);
+  color: var(--sa-warning);
+  font-size: var(--sa-text-xs);
+  font-weight: var(--sa-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
