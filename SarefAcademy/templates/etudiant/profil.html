@@ -34,8 +34,8 @@
           <span id="profileInitials">{{ etudiant.prenom|first|upper }}{{ etudiant.nom|first|upper }}</span>
           {% endif %}
         </span>
-        <input class="sa-visually-hidden" type="file" id="photoInput" name="photo" form="profileForm" accept="image/jpeg,image/png,image/webp" aria-describedby="photoError" />
-        <label class="sa-avatar-edit__btn" for="photoInput" id="photoTriggerBtn" title="Changer la photo" hidden>
+        <input class="sa-visually-hidden" type="file" id="photoInput" name="photo" form="profileForm" accept="image/jpeg,image/png,image/webp" aria-label="Changer la photo de profil" aria-describedby="photoError" disabled />
+        <label class="sa-avatar-edit__btn" id="photoTriggerBtn" title="Changer la photo" hidden>
           <i class="bi bi-camera-fill" aria-hidden="true"></i><span class="sa-visually-hidden">Changer la photo</span>
         </label>
       </div>
@@ -138,7 +138,7 @@
           </div>
         </div>
         <div class="sa-card__actions">
-          <button class="sa-btn sa-btn--secondary" type="submit"><i class="bi bi-shield-lock" aria-hidden="true"></i>Mettre à jour le mot de passe</button>
+          <button class="sa-btn" type="submit"><i class="bi bi-shield-lock" aria-hidden="true"></i>Mettre à jour le mot de passe</button>
         </div>
       </form>
     </section>
@@ -218,6 +218,8 @@
       actions.hidden = !value;
       edit.hidden = value;
       photoTrigger.hidden = !value;
+      if (value) photoTrigger.htmlFor = "photoInput"; else photoTrigger.removeAttribute("for");
+      photoInput.disabled = !value;
       if (value) fields[0].focus();
     }
 

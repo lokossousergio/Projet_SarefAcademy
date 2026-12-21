@@ -111,12 +111,13 @@ Rôles à préférer dans le code : `--sa-text`, `--sa-text-secondary`, `--sa-te
 | Liste | `.sa-list` > `.sa-list__item` (`__body`, `__title`, `__meta`, `__action`) | `--links` (+ `.sa-list__link`) | survol, `aria-current="page"` (lien en cours) | Une action par ligne ; texte masqué `.sa-visually-hidden` si le libellé se répète |
 | En-tête de carte | `.sa-card__head` | — | — | Titre `<h2>`/`<h3>` + lien « Voir tout » |
 | Badge | `.sa-badge` | `--brand`, `--turquoise`, `--success`, `--warning`, `--danger`, `--new`, `--dot` | — | Toujours un mot, jamais la couleur seule |
-| Alerte | `.sa-alert` | `--success`, `--warning`, `--danger` | — | `role="status"` ou `role="alert"` |
+| Alerte | `.sa-alert` | `--info`, `--success`, `--warning`, `--danger` | — | `role="status"` ou `role="alert"` |
 | État vide | `.sa-empty` | — | — | Titre + action unique |
-| Chiffre clé | `.sa-stat` | — | — | Unité dans `.sa-stat__unit` |
+| Chiffre clé | `.sa-stat` | `--kpi` : en-tête `.sa-stat__head` (`.sa-stat__icon`, `--warning`), corps `.sa-stat__body` avec `svg.sa-spark[data-spark]` (décoratif) | — | Unité dans `.sa-stat__unit` ; jamais de tendance inventée, la sparkline redonne la série réelle |
+| Compteur à traiter | `.sa-todo__count` | — | — | Dans `.sa-list--links` ; l'alerte ne colore que ce qui demande une action |
 | Progression | `.sa-progress` (`--value`) | — | 0 % (point bleu) | `role="progressbar"` + `aria-valuenow` |
 | Étapes | `.sa-steps` > `li` (`.sa-steps__label`) | — | `.is-done`, `aria-current="step"` | Sur mobile, seul le libellé courant est visible |
-| Tableau | `.sa-table-wrap` > `.sa-table` | `.sa-num`, ligne cliquable `tr[data-href]` (curseur main) | survol de ligne | `<th scope="col">` ; une ligne cliquable garde un vrai lien |
+| Tableau | `.sa-table-wrap` > `.sa-table` | `.sa-num`, ligne cliquable `tr[data-href]` (curseur main) | survol de ligne | `<th scope="col">` ; une ligne cliquable garde un vrai lien ; `.sa-table-wrap` défilant porte `tabindex="0" role="region" aria-label="Tableau : …"` |
 | Pied de tableau | `.sa-table-foot` + `.sa-pagination` | — | `aria-current="page"`, `aria-disabled="true"` | `<nav aria-label="Pagination">` |
 | Jauge en cellule | `.sa-meter` > `.sa-progress` + pourcentage | — | — | Pourcentage toujours écrit en texte |
 | Barre de filtres | `.sa-toolbar` (+ `__end`), `.sa-search` | — | — | `<form role="search">` ; chaque filtre a un libellé (visible ou `.sa-visually-hidden`) |
@@ -134,12 +135,14 @@ Rôles à préférer dans le code : `--sa-text`, `--sa-text-secondary`, `--sa-te
 
 Inclure `partials/app/graphique.html` avec `titre`, `sous_titre` (périmètre et période), `type`, `points`
 (liste de `{libelle, valeur, ton}`, voir `SarefAcademy/graphiques.py`), `unite` et `vide` facultatifs.
+Pour deux séries sur le même axe : `deux_series=True`, `serie1`, `serie2` et `valeur2` dans chaque point
+(`graphiques.deux_series_par_mois`, `graphiques.par_jour`).
 Le partial écrit un vrai tableau ; le script le lit, dessine le graphique et referme le tableau dessous
 (« Voir les données ») : sans JavaScript, le tableau reste ouvert.
 
 | Type | Quand | Rendu |
 |---|---|---|
-| `colonnes` | Évolution dans le temps, une série | SVG, colonnes ≤ 24 px à extrémité arrondie, grille en filet, étiquettes sur la dernière période et le maximum |
+| `colonnes` | Évolution dans le temps, une ou deux séries (`deux_series=True`, `serie1`, `serie2`, chaque point porte `valeur2`) | SVG, colonnes ≤ 24 px à extrémité arrondie, grille en filet, un seul axe des valeurs, étiquettes sur la dernière période et le maximum ; légende chiffrée des totaux pour deux séries |
 | `barres` | Comparaison classée (formations, modes de paiement) | Une barre par catégorie, de la plus grande à la plus petite, valeur en bout |
 | `segments` | Répartition d'un tout (statuts, résultats) | Barre segmentée (écart de 2 px) + légende chiffrée (valeur et %) |
 
@@ -170,12 +173,28 @@ Les 6 pages formation étendent `formations/_gabarit.html` et ne contiennent que
 | Élément | Classe | Notes |
 |---|---|---|
 | Coquille | `.sa-shell` | ≥ 992 px : menu fixe de 16 rem + contenu dans un panneau blanc encadré (« inset ») ; en dessous, menu coulissant (offcanvas Bootstrap) |
-| Menu | `.sa-sidebar`, `.sa-nav`, `.sa-nav__item`, `.sa-nav__caption` | Lien actif : `aria-current="page"` (fond blanc, icône bleue) ; cibles de 44 px sur mobile |
+| Menu | `.sa-sidebar`, `.sa-nav`, `.sa-nav__item`, `.sa-nav__caption`, `.sa-nav__count` | Lien actif : `aria-current="page"` (fond gris, liseré bleu) ; compteur bleu = éléments à traiter ; cibles de 44 px sur mobile |
 | Profil | `.sa-profile` | Avatar, nom, rôle, déconnexion en POST avec `csrf_token` |
 | Barre du haut | `.sa-topbar` | Collante, floutée ; fil d'Ariane (dernier niveau seul sur mobile), actions, avatar |
 | En-tête de page | `.sa-page-header` | Surtitre, `<h1>` unique, chapô, actions alignées à droite |
 
 Blocs : voir l'en-tête de `templates/layouts/app.html`. Démonstration : `/design-system/app/`.
+
+#### Espaces connectés : structure Coursewell, couleurs et polices de la charte (déc. 2026)
+
+Décision de l'utilisateur : les interfaces des espaces connectés reprennent la référence Dribbble « LMS admin dashboard Coursewell » pour tout (mise en page, menu, barre du haut, cartes, graphiques, tableaux, densité), **sauf les couleurs et les polices**, qui restent celles de la charte. Le contenu reste celui de SAREF : aucun texte ni aucune donnée de la référence.
+
+- **Traduction des couleurs** : l'orange de la référence (bouton, élément phare, « à traiter ») devient le Saref Blue (`--sa-attention-*`), son orange pâle devient `--sa-blue-200` (`--sa-data-soft`) et son noir devient le Deep Navy (`--sa-data-strong`). Dans `sa-app`, `--sa-warning-*` pointe sur `--sa-attention-*`.
+- **Coquille** (`layouts/app.html`) : menu de 15 rem (carte d'espace, groupes en majuscules, lien actif sur pastille grise avec liseré bleu), et en bas les liens de compte (`app_nav_foot`) et la carte profil (`.sa-profile--card`). Barre du haut : recherche (`app_search`, raccourci « / » géré par `ds.js`) à la place du fil d'Ariane, puis le bouton principal (`app_cta`).
+- **Grille des tableaux de bord** : `.sa-dash` > `__kpis` (4 chiffres clés), `__main` (graphique 2/3 + panneau 1/3), cartes de liste, `__pair` (deux cartes).
+- **Composants** :
+  - `.sa-trend` (`--up` / `--down`), `.sa-spark--attention` ;
+  - `.sa-person` (avatar + nom + ligne secondaire), `.sa-item` / `.sa-item__icon` (icône d'objet encadrée) ;
+  - `.sa-rows` (`--2` pour deux colonnes), `.sa-row` (`--action`) : lignes icône + texte + jauge ;
+  - `.sa-tasks` / `.sa-task` (`--highlight`, `__kicker`, `__title`, `__meta`, `__cta`) : panneau « À traiter » ;
+  - `.sa-table-wrap--flush` : tableau posé dans une carte ; `.sa-table-foot` : bandeau gris.
+- **Jauges** : `.sa-progress` navy, `--mid` grise (40 à 60 %), `--attention` bleue (< 40 %). `--target: 50%` dans le `style` dessine un repère vertical, à légender à côté.
+- **Graphiques** (`charts.js`) : deux séries = colonnes empilées (série 2 en bas, en bleu pâle). La période la plus haute reçoit `is-max` (navy + Saref Blue). Au-dessus du graphique, des chiffres-résumés : total de chaque série et « Période la plus forte ». L'info-bulle montre la période en titre, puis une ligne par série.
 
 Le détail visuel de chaque variante est sur `/design-system/`.
 
@@ -204,3 +223,13 @@ Le détail visuel de chaque variante est sur `/design-system/`.
 - Rôle exact du jaune lime en interface.
 - Direction photo : la page de la charte (p. 42) est vide.
 - Étiquette de contraste erronée p. 33 de la charte.
+
+### Listes, compte et actions (espaces connectés)
+
+- **Pages de liste** : une seule carte `.sa-card.sa-card--list` : en-tête (titre + `sa-badge` du total, légende), onglets avec `sa-tabs__count` (compteur actif en Saref Blue), recherche, puis `sa-table-wrap--flush`. Plus de grilles de cartes pour les formations, formateurs, vagues ou candidatures.
+- **Cellule principale** : `.sa-item` avec `.sa-thumb` (miniature 48 × 36 de la formation) ou `.sa-item__icon`, puis `.sa-person__name` / `.sa-person__sub`.
+- **Action de ligne** : l'action principale est un bouton bleu `sa-btn sa-btn--sm` ; les actions secondaires sont des boutons ronds `sa-btn--secondary sa-btn--round` avec `aria-label`.
+- **Accès au compte** : un seul point d'entrée, la carte profil en bas du menu (`partials/app/profil.html`). Un clic ouvre le menu `.sa-menu` (Mon profil, Aide et contact, Se déconnecter). Plus d'avatar dans la barre du haut ni de lien « Mon compte » dans le menu.
+- **Carte d'astuce** `.sa-tip` (bloc `app_nav_foot`) : au-dessus de la carte profil, un conseil utile à l'espace (raccourci <kbd>/</kbd>, contact de l'équipe).
+- **Bandeau** `.sa-card.sa-banner` : icône (`.sa-banner__icon`, variantes `--success` / `--danger`), texte (`.sa-banner__body`) et action à droite ; sert au résultat final d'une formation.
+- **Fiches formation** : la rangée de chiffres clés `.sa-dash__kpis` ouvre la page (modules, chapitres, part activée, prix ou étudiants), puis le programme et la colonne d'informations.

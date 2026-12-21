@@ -64,6 +64,10 @@ small, .sa-small { font-size: var(--sa-text-sm); }
 .sa-text-brand { color: var(--sa-primary); }
 .sa-text-danger { color: var(--sa-danger); }
 
+/* Code en ligne : couleur tokenisée (Bootstrap impose sinon un rose hors charte) */
+code { color: var(--sa-blue-700); }
+pre code { color: inherit; }
+
 /* --- Liens ------------------------------------------------------------------- */
 a {
   color: var(--sa-link);

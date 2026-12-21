@@ -65,35 +65,38 @@
   {# Indicateurs ----------------------------------------------------------- #}
   <div class="row g-3">
     <div class="col-sm-6 col-xl-4">
-      <div class="sa-stat h-100">
-        <span class="sa-stat__label">Formateurs enregistrés</span>
+      <div class="sa-stat sa-stat--kpi h-100">
+        <div class="sa-stat__head"><span class="sa-stat__icon" aria-hidden="true"><i class="bi bi-person-video3"></i></span><span class="sa-stat__label">Formateurs enregistrés</span></div>
         <span class="sa-stat__value">{{ formateurs|length }}</span>
       </div>
     </div>
     <div class="col-sm-6 col-xl-4">
-      <div class="sa-stat h-100">
-        <span class="sa-stat__label">Comptes actifs</span>
+      <div class="sa-stat sa-stat--kpi h-100">
+        <div class="sa-stat__head"><span class="sa-stat__icon" aria-hidden="true"><i class="bi bi-activity"></i></span><span class="sa-stat__label">Comptes actifs</span></div>
         <span class="sa-stat__value">{{ formateurs_actifs }}</span>
       </div>
     </div>
     <div class="col-sm-6 col-xl-4">
-      <div class="sa-stat h-100">
-        <span class="sa-stat__label">Comptes suspendus</span>
+      <div class="sa-stat sa-stat--kpi h-100">
+        <div class="sa-stat__head"><span class="sa-stat__icon" aria-hidden="true"><i class="bi bi-pause-circle"></i></span><span class="sa-stat__label">Comptes suspendus</span></div>
         <span class="sa-stat__value">{{ formateurs_inactifs }}</span>
       </div>
     </div>
   </div>
 
   {# Liste ----------------------------------------------------------------- #}
-  <section class="sa-stack" aria-labelledby="titre-comptes">
+  <section class="sa-card sa-card--list" aria-labelledby="titre-comptes">
     <div class="sa-card__head">
-      <h2 class="sa-card__title" id="titre-comptes">Comptes formateurs</h2>
+      <div>
+        <h2 class="sa-card__title" id="titre-comptes">Comptes formateurs <span class="sa-badge">{{ formateurs|length }}</span></h2>
+        <p class="sa-caption">Profil, formations assignées et accès de chaque formateur</p>
+      </div>
     </div>
     <div class="sa-toolbar" role="search" aria-label="Filtrer les formateurs">
       <div class="sa-tabs" role="group" aria-label="Statut du compte">
-        <button type="button" class="sa-tabs__item" data-list="#liste-formateurs" data-filter="" aria-pressed="true">Tous</button>
-        <button type="button" class="sa-tabs__item" data-list="#liste-formateurs" data-filter="actif" aria-pressed="false">Actifs</button>
-        <button type="button" class="sa-tabs__item" data-list="#liste-formateurs" data-filter="inactif" aria-pressed="false">Suspendus</button>
+        <button type="button" class="sa-tabs__item" data-list="#liste-formateurs" data-filter="" aria-pressed="true">Tous <span class="sa-tabs__count">{{ formateurs|length }}</span></button>
+        <button type="button" class="sa-tabs__item" data-list="#liste-formateurs" data-filter="actif" aria-pressed="false">Actifs <span class="sa-tabs__count">{{ formateurs_actifs }}</span></button>
+        <button type="button" class="sa-tabs__item" data-list="#liste-formateurs" data-filter="inactif" aria-pressed="false">Suspendus <span class="sa-tabs__count">{{ formateurs_inactifs }}</span></button>
       </div>
       <div class="sa-search sa-toolbar__end">
         <i class="bi bi-search" aria-hidden="true"></i>
@@ -101,62 +104,62 @@
         <input class="sa-input" type="search" id="recherche-formateur" data-list="#liste-formateurs" data-search placeholder="Nom, e-mail, formation…" />
       </div>
     </div>
-
-    <div class="row g-3" id="liste-formateurs" data-empty="#aucun-formateur">
-      {% for formateur in formateurs %}
-      <div class="col-md-6 col-xl-4 team-person" data-status="{% if formateur.actif %}actif{% else %}inactif{% endif %}">
-        <article class="sa-card h-100">
-          <div class="sa-cluster">
-            <span class="sa-avatar sa-avatar--lg" aria-hidden="true">{{ formateur.prenom|first|upper }}{{ formateur.nom|first|upper }}</span>
-            <div class="sa-list__body">
-              <h3 class="sa-card__title">{{ formateur.prenom }} {{ formateur.nom }}</h3>
-              <div>
-                {% if formateur.actif %}
-                <span class="sa-badge sa-badge--brand sa-badge--dot">Actif</span>
-                {% else %}
-                <span class="sa-badge sa-badge--warning"><i class="bi bi-pause-circle" aria-hidden="true"></i>Suspendu</span>
-                {% endif %}
+    {% if formateurs %}
+    <div class="sa-table-wrap sa-table-wrap--flush" tabindex="0" role="region" aria-label="Tableau : Comptes formateurs">
+      <table class="sa-table">
+        <thead>
+          <tr>
+            <th scope="col">Formateur</th>
+            <th scope="col">WhatsApp</th>
+            <th scope="col">Formations assignées</th>
+            <th scope="col">Statut</th>
+            <th scope="col" class="sa-num"><span class="sa-visually-hidden">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody id="liste-formateurs" data-empty="#aucun-formateur">
+          {% for formateur in formateurs %}
+          <tr class="team-person" data-status="{% if formateur.actif %}actif{% else %}inactif{% endif %}">
+            <td>
+              <div class="sa-person">
+                <span class="sa-avatar sa-avatar--sm" aria-hidden="true">{{ formateur.prenom|first|upper }}{{ formateur.nom|first|upper }}</span>
+                <span class="sa-person__text">
+                  <a class="sa-person__name sa-row__link" href="{% url 'admin_formateur_detail' formateur.pk %}">{{ formateur.prenom }} {{ formateur.nom }}</a>
+                  <span class="sa-person__sub">{{ formateur.email }}</span>
+                </span>
               </div>
-            </div>
-          </div>
-          <dl class="sa-details">
-            <div><dt>E-mail</dt><dd class="text-break">{{ formateur.email }}</dd></div>
-            <div><dt>WhatsApp</dt><dd>{{ formateur.telephone|default:'Non renseigné' }}</dd></div>
-          </dl>
-          <div class="sa-stack-sm">
-            <p class="sa-overline">Formations assignées</p>
-            <div class="sa-cluster">
-              {% for formation in formateur.formations.all %}
-              <span class="sa-badge sa-badge--brand text-wrap">{{ formation.nom }}</span>
-              {% empty %}
-              <span class="sa-small sa-text-secondary">Aucune formation assignée</span>
-              {% endfor %}
-            </div>
-          </div>
-          <div class="sa-card__footer">
-            <a class="sa-btn sa-btn--secondary sa-btn--block" href="{% url 'admin_formateur_detail' formateur.pk %}">
-              <i class="bi bi-sliders" aria-hidden="true"></i>Gérer le profil<span class="sa-visually-hidden"> de {{ formateur.prenom }} {{ formateur.nom }}</span>
-            </a>
-            <a class="sa-btn sa-btn--ghost sa-btn--block" href="{% url 'admin_formateur_detail' formateur.pk %}#access">
-              <i class="bi bi-whatsapp" aria-hidden="true"></i>Préparer / renouveler son accès WhatsApp
-            </a>
-          </div>
-        </article>
-      </div>
-      {% empty %}
-      <div class="col-12">
-        <div class="sa-card">
-          <div class="sa-empty">
-            <span class="sa-empty__icon" aria-hidden="true"><i class="bi bi-person-video3"></i></span>
-            <p class="sa-empty__text">Aucun formateur n’est enregistré pour le moment.</p>
-            <button class="sa-btn sa-btn--secondary sa-btn--sm" type="button" data-bs-toggle="modal" data-bs-target="#addFormateurModal">
-              <i class="bi bi-person-plus" aria-hidden="true"></i>Créer un formateur
-            </button>
-          </div>
-        </div>
-      </div>
-      {% endfor %}
+            </td>
+            <td>{{ formateur.telephone|default:'Non renseigné' }}</td>
+            <td>
+              <div class="sa-cluster">
+                {% for formation in formateur.formations.all %}
+                <span class="sa-badge">{{ formation.nom }}</span>
+                {% empty %}
+                <span class="sa-person__sub">Aucune formation</span>
+                {% endfor %}
+              </div>
+            </td>
+            <td>
+              {% if formateur.actif %}<span class="sa-badge sa-badge--success">Actif</span>
+              {% else %}<span class="sa-badge sa-badge--warning"><i class="bi bi-pause-circle" aria-hidden="true"></i>Suspendu</span>{% endif %}
+            </td>
+            <td class="sa-num">
+              <div class="sa-cluster sa-cluster--end">
+                <a class="sa-btn sa-btn--secondary sa-btn--sm sa-btn--round" href="{% url 'admin_formateur_detail' formateur.pk %}#access" aria-label="Préparer ou renouveler l’accès WhatsApp de {{ formateur.prenom }} {{ formateur.nom }}" title="Accès WhatsApp"><i class="bi bi-whatsapp" aria-hidden="true"></i></a>
+                <a class="sa-btn sa-btn--sm" href="{% url 'admin_formateur_detail' formateur.pk %}"><i class="bi bi-sliders" aria-hidden="true"></i>Gérer<span class="sa-visually-hidden"> le profil de {{ formateur.prenom }} {{ formateur.nom }}</span></a>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
     </div>
+    {% else %}
+    <div class="sa-empty">
+      <span class="sa-empty__icon" aria-hidden="true"><i class="bi bi-person-video3"></i></span>
+      <p class="sa-empty__text">Aucun formateur n’est enregistré pour le moment.</p>
+      <button class="sa-btn sa-btn--secondary sa-btn--sm" type="button" data-bs-toggle="modal" data-bs-target="#addFormateurModal"><i class="bi bi-person-plus" aria-hidden="true"></i>Créer un formateur</button>
+    </div>
+    {% endif %}
     <div class="sa-card" id="aucun-formateur" hidden>
       <div class="sa-empty">
         <span class="sa-empty__icon sa-empty__icon--neutral" aria-hidden="true"><i class="bi bi-search"></i></span>

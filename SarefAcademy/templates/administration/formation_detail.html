@@ -37,6 +37,29 @@
 {% endblock %}
 
 {% block content %}
+<div class="sa-stack">
+  <div class="sa-dash__kpis">
+    <div class="sa-stat sa-stat--kpi">
+      <div class="sa-stat__head"><span class="sa-stat__icon" aria-hidden="true"><i class="bi bi-layers"></i></span><span class="sa-stat__label">Modules</span></div>
+      <div class="sa-stat__body"><span class="sa-stat__value">{{ nb_modules }}</span></div>
+      <span class="sa-stat__meta">{{ nb_modules_actifs }} activé{{ nb_modules_actifs|pluralize }} sur {{ formation.nb_modules_prevus|default_if_none:'?' }} prévu{{ formation.nb_modules_prevus|pluralize }}</span>
+    </div>
+    <div class="sa-stat sa-stat--kpi">
+      <div class="sa-stat__head"><span class="sa-stat__icon" aria-hidden="true"><i class="bi bi-collection-play"></i></span><span class="sa-stat__label">Chapitres</span></div>
+      <div class="sa-stat__body"><span class="sa-stat__value">{{ nb_chapitres }}</span></div>
+      <span class="sa-stat__meta">Dans l’ensemble des modules</span>
+    </div>
+    <div class="sa-stat sa-stat--kpi">
+      <div class="sa-stat__head"><span class="sa-stat__icon" aria-hidden="true"><i class="bi bi-check2-circle"></i></span><span class="sa-stat__label">Programme activé</span></div>
+      <div class="sa-stat__body"><span class="sa-stat__value">{{ pourcentage_modules_actifs }}<span class="sa-stat__unit"> %</span></span></div>
+      <span class="sa-stat__meta">Part des modules visibles</span>
+    </div>
+    <div class="sa-stat sa-stat--kpi">
+      <div class="sa-stat__head"><span class="sa-stat__icon" aria-hidden="true"><i class="bi bi-cash"></i></span><span class="sa-stat__label">Prix</span></div>
+      <div class="sa-stat__body"><span class="sa-stat__value">{{ formation.prix|floatformat:"0g" }}<span class="sa-stat__unit"> FCFA</span></span></div>
+      <span class="sa-stat__meta">{{ formation.duree }} mois de formation</span>
+    </div>
+  </div>
 <div class="row g-3">
   <div class="col-xl-8">
     <div class="sa-alert" role="note">
@@ -142,6 +165,7 @@
       </dl>
     </section>
   </aside>
+</div>
 </div>
 
 {# ---------- Modale : nouveau chapitre ---------- #}

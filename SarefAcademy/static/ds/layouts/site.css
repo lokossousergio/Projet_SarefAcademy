@@ -46,7 +46,7 @@
   margin-inline: auto;
   padding-inline: var(--sa-gutter);
 }
-.sa-site-nav__brand { display: inline-flex; flex: none; }
+.sa-site-nav__brand { display: inline-flex; align-items: center; flex: none; min-height: var(--sa-logo-height); }
 .sa-site-nav__brand img { width: auto; height: var(--sa-logo-height-sm); }
 .sa-site-nav__menu {
   display: flex;
@@ -163,6 +163,7 @@ html.sa-nav-lock { overflow: hidden; }
   gap: var(--sa-space-10);
   padding-block: var(--sa-space-16) var(--sa-space-12);
 }
+.sa-site-foot__brand { display: inline-flex; align-items: center; min-height: var(--sa-logo-height); }
 .sa-site-foot__brand img { width: auto; height: var(--sa-logo-height); }
 .sa-site-foot__about p { max-width: 24rem; margin: var(--sa-space-5) 0 0; }
 .sa-site-foot__col h2 {
@@ -177,7 +178,7 @@ html.sa-nav-lock { overflow: hidden; }
 .sa-site-foot__col a {
   display: inline-flex;
   align-items: center;
-  min-height: 2.25rem;
+  min-height: 2.75rem;
   color: var(--sa-text-inverse-muted);
 }
 .sa-site-foot__col a:hover { color: var(--sa-white); }
@@ -190,6 +191,7 @@ html.sa-nav-lock { overflow: hidden; }
   border-top: var(--sa-border-width) solid var(--sa-border-inverse);
 }
 .sa-site-foot__legal p { margin: 0; }
+.sa-site-foot__legal a { display: inline-flex; align-items: center; min-height: 2.75rem; }
 @media (min-width: 768px) {
   .sa-site-foot__main { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .sa-site-foot__about { grid-column: 1 / -1; }
@@ -341,7 +343,7 @@ html.sa-nav-lock { overflow: hidden; }
   transition: transform var(--sa-duration-slow) var(--sa-ease);
 }
 .sa-course:hover .sa-course__media img { transform: scale(1.04); }
-.sa-course__cat { margin: 0; color: var(--sa-text-muted); font-size: var(--sa-text-sm); }
+.sa-course__cat { margin: 0; color: var(--sa-text-secondary); font-size: var(--sa-text-sm); }
 .sa-course__title { margin: 0; font-size: var(--sa-title-3); letter-spacing: var(--sa-tracking-tight); }
 .sa-course__title a { color: inherit; text-decoration: none; }
 /* Toute la tuile est cliquable, le lien reste le titre */
@@ -450,36 +452,87 @@ html.sa-nav-lock { overflow: hidden; }
 .sa-fp-skills li:last-child { border-bottom: var(--sa-border-width) solid var(--sa-border); }
 .sa-fp-skills .bi { color: var(--sa-primary); font-size: var(--sa-text-xl); line-height: 1; }
 
-/* Programme : une carte blanche, une ligne par bloc de contenu */
-.sa-fp-program {
+/* Programme : cinq modules en cartes numérotées (grille 3 + 2 sur grand écran) */
+.sa-fp-formats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sa-space-2);
   margin: 0;
-  padding: var(--sa-space-2) clamp(1.25rem, 0.8rem + 2vw, 2.5rem);
+  padding: 0;
+  list-style: none;
+}
+.sa-fp-formats li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sa-space-2);
+  min-height: 2.25rem;
+  padding: 0 var(--sa-space-4);
   border: var(--sa-border-width) solid var(--sa-border);
-  border-radius: var(--sa-radius-xl);
+  border-radius: var(--sa-radius-pill);
   background: var(--sa-surface);
+  color: var(--sa-text-secondary);
+  font-size: var(--sa-text-sm);
+  font-weight: var(--sa-weight-medium);
+  box-shadow: var(--sa-shadow-xs);
+}
+.sa-fp-formats .bi { color: var(--sa-primary); font-size: 1rem; line-height: 1; }
+
+.sa-fp-program {
+  counter-reset: module;
+  display: grid;
+  gap: var(--sa-space-4);
+  margin: 0;
+  padding: 0;
   list-style: none;
 }
 .sa-fp-program li {
-  display: flex;
-  align-items: center;
-  gap: var(--sa-space-4);
-  min-height: 4.5rem;
-  padding-block: var(--sa-space-4);
+  counter-increment: module;
+  display: grid;
+  align-content: start;
+  gap: var(--sa-space-5);
+  padding: var(--sa-space-6);
+  border: var(--sa-border-width) solid var(--sa-border);
+  border-radius: var(--sa-radius-lg);
+  background: var(--sa-surface);
+  box-shadow: var(--sa-shadow-card);
   font-family: var(--sa-font-display);
-  font-size: var(--sa-text-lg);
+  font-size: var(--sa-text-md);
   font-weight: var(--sa-weight-medium);
   letter-spacing: var(--sa-tracking-tight);
   line-height: var(--sa-leading-snug);
+  transition:
+    transform var(--sa-duration) var(--sa-ease),
+    border-color var(--sa-duration) var(--sa-ease),
+    box-shadow var(--sa-duration) var(--sa-ease);
 }
-.sa-fp-program li + li { border-top: var(--sa-border-width) solid var(--sa-border); }
-/* Trait de marque devant chaque bloc */
+/* Numéro du module, en pastille */
 .sa-fp-program li::before {
-  content: "";
-  flex: none;
-  width: 0.25rem;
-  height: 1.5rem;
-  border-radius: var(--sa-radius-pill);
-  background: var(--sa-gradient-brand);
+  content: counter(module, decimal-leading-zero);
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--sa-radius-md);
+  background: var(--sa-primary-soft);
+  color: var(--sa-primary);
+  font-size: var(--sa-text-sm);
+  font-weight: var(--sa-weight-semibold);
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.sa-fp-program li:hover {
+  border-color: var(--sa-border-brand);
+  box-shadow: var(--sa-shadow-md);
+  transform: translateY(-3px);
+}
+@media (min-width: 640px) {
+  .sa-fp-program { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sa-fp-program:has(> li:nth-child(5):last-child) > li:nth-child(5) { grid-column: 1 / -1; }
+}
+@media (min-width: 1024px) {
+  .sa-fp-program { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--sa-space-5); }
+  .sa-fp-program > li { grid-column: span 2; }
+  .sa-fp-program:has(> li:nth-child(5):last-child) > li:nth-child(n + 4) { grid-column: span 3; }
 }
 
 /* Débouchés : grandes pilules sur navy */

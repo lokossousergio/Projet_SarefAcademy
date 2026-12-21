@@ -5,13 +5,26 @@
   Blocs de page : voir layouts/app.html.
 {% endcomment %}
 {% block app_home %}{% url 'etudiant_dashboard' %}{% endblock %}
+{% block app_home_mobile %}{% url 'etudiant_dashboard' %}{% endblock %}
 {% block app_espace %}Espace étudiant{% endblock %}
+{% block app_espace_initiale %}É{% endblock %}
+{% block app_espace_sub %}Mon parcours de formation{% endblock %}
 {% block app_espace_label %}Menu de l'espace étudiant{% endblock %}
 {% block app_espace_crumb %}Espace étudiant{% endblock %}
 {% block app_nav %}{% include "partials/app/nav_etudiant.html" %}{% endblock %}
 
+{% block app_nav_foot %}
+<aside class="sa-tip" aria-label="Astuce">
+  <span class="sa-tip__icon" aria-hidden="true"><i class="bi bi-chat-heart"></i></span>
+  <p class="sa-tip__title">Une question sur un cours ?</p>
+  <p class="sa-tip__text">L’équipe SAREF vous répond.</p>
+  <a class="sa-tip__link" href="{% url 'contact' %}">Écrire à l’équipe<i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+</aside>
+{% endblock %}
+
 {% block app_user %}
 {% url 'deconnexion-etudiant' as url_deconnexion %}
+{% url 'etudiant_profil' as url_profil %}
 {% if etudiant.photo %}
   {% include "partials/app/profil.html" with nom=etudiant.prenom|add:" "|add:etudiant.nom role="Étudiant" initiale=etudiant.prenom|first|upper photo=etudiant.photo.url %}
 {% else %}
@@ -19,8 +32,3 @@
 {% endif %}
 {% endblock %}
 
-{% block app_avatar %}
-<a class="sa-avatar sa-avatar--sm sa-topbar__avatar" href="{% url 'etudiant_profil' %}" aria-label="Mon profil">
-  {% if etudiant.photo %}<img src="{{ etudiant.photo.url }}" alt="" />{% else %}{{ etudiant.prenom|first|upper|default:"E" }}{% endif %}
-</a>
-{% endblock %}

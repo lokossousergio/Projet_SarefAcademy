@@ -21,29 +21,29 @@
   {# Compteurs ---------------------------------------------------------------- #}
   <div class="row g-3">
     <div class="col-sm-6 col-xl-3">
-      <div class="sa-stat h-100">
-        <span class="sa-stat__label">Formations</span>
+      <div class="sa-stat sa-stat--kpi h-100">
+        <div class="sa-stat__head"><span class="sa-stat__icon" aria-hidden="true"><i class="bi bi-mortarboard"></i></span><span class="sa-stat__label">Formations</span></div>
         <span class="sa-stat__value">{{ nombre_formations }}</span>
         <span class="sa-stat__meta">{{ nombre_formations_actives }} active{{ nombre_formations_actives|pluralize }} · {{ nombre_formations_brouillon }} brouillon{{ nombre_formations_brouillon|pluralize }}</span>
       </div>
     </div>
     <div class="col-sm-6 col-xl-3">
-      <div class="sa-stat h-100">
-        <span class="sa-stat__label">Formateurs</span>
+      <div class="sa-stat sa-stat--kpi h-100">
+        <div class="sa-stat__head"><span class="sa-stat__icon" aria-hidden="true"><i class="bi bi-person-video3"></i></span><span class="sa-stat__label">Formateurs</span></div>
         <span class="sa-stat__value">{{ nombre_formateurs }}</span>
         <span class="sa-stat__meta">{{ nombre_formateurs_affectes }} affecté{{ nombre_formateurs_affectes|pluralize }} à une formation</span>
       </div>
     </div>
     <div class="col-sm-6 col-xl-3">
-      <div class="sa-stat h-100">
-        <span class="sa-stat__label">Modules</span>
+      <div class="sa-stat sa-stat--kpi h-100">
+        <div class="sa-stat__head"><span class="sa-stat__icon" aria-hidden="true"><i class="bi bi-collection"></i></span><span class="sa-stat__label">Modules</span></div>
         <span class="sa-stat__value">{{ nombre_modules }}</span>
         <span class="sa-stat__meta">Dans les formations enregistrées</span>
       </div>
     </div>
     <div class="col-sm-6 col-xl-3">
-      <div class="sa-stat h-100">
-        <span class="sa-stat__label">Chapitres</span>
+      <div class="sa-stat sa-stat--kpi h-100">
+        <div class="sa-stat__head"><span class="sa-stat__icon" aria-hidden="true"><i class="bi bi-journal-text"></i></span><span class="sa-stat__label">Chapitres</span></div>
         <span class="sa-stat__value">{{ nombre_chapitres }}</span>
         <span class="sa-stat__meta">Avec leurs ressources pédagogiques</span>
       </div>
@@ -129,15 +129,15 @@
   </section>
 
   {# Programmes enregistrés --------------------------------------------------- #}
-  <section class="sa-stack" aria-labelledby="titre-programmes">
+  <section class="sa-card" aria-labelledby="titre-programmes">
     <div class="sa-card__head">
-      <div class="sa-stack-sm">
+      <div>
         <h2 class="sa-card__title" id="titre-programmes">Programmes enregistrés</h2>
-        <p class="sa-small sa-text-secondary">État d’avancement des formations et affectation des formateurs.</p>
+        <p class="sa-caption">État d’avancement des formations et affectation des formateurs.</p>
       </div>
-      <a class="sa-btn sa-btn--ghost" href="{% url 'admin_formations' %}">Toutes les formations<i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+      <a class="sa-btn sa-btn--secondary sa-btn--sm" href="{% url 'admin_formations' %}">Toutes les formations<i class="bi bi-chevron-right" aria-hidden="true"></i></a>
     </div>
-    <div class="sa-table-wrap">
+    <div class="sa-table-wrap sa-table-wrap--flush" tabindex="0" role="region" aria-label="Tableau : Programmes enregistrés">
       <table class="sa-table">
         <thead>
           <tr>

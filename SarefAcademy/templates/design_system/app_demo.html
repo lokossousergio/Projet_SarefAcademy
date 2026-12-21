@@ -32,9 +32,83 @@
     <div class="sa-progress" role="progressbar" aria-label="Progression Développement web" aria-valuenow="60" aria-valuemin="0" aria-valuemax="100" style="--value: 60%"></div>
   </section>
 
+  {# Composants du mode application (référence de style : structure Coursewell, couleurs et polices de la charte : données navy/gris, bleu = phare et à traiter) #}
+  <div class="row g-3">
+    <div class="col-sm-6 col-xl-4">
+      <div class="sa-stat sa-stat--kpi h-100">
+        <div class="sa-stat__head"><span class="sa-stat__icon" aria-hidden="true"><i class="bi bi-activity"></i></span><span class="sa-stat__label">Étudiants actifs</span></div>
+        <div class="sa-stat__body"><span class="sa-stat__value">48</span><svg class="sa-spark" data-spark="3,5,4,6,5,8,7" aria-hidden="true" focusable="false"></svg></div>
+        <span class="sa-stat__meta"><span class="sa-trend sa-trend--up"><i class="bi bi-arrow-up-right" aria-hidden="true"></i>+12 %</span> sur 7 jours</span>
+      </div>
+    </div>
+    <div class="col-sm-6 col-xl-4">
+      <div class="sa-stat sa-stat--kpi h-100">
+        <div class="sa-stat__head"><span class="sa-stat__icon sa-stat__icon--warning" aria-hidden="true"><i class="bi bi-clipboard-check"></i></span><span class="sa-stat__label">Candidatures en attente</span></div>
+        <div class="sa-stat__body"><span class="sa-stat__value">7</span><svg class="sa-spark sa-spark--attention" data-spark="2,3,3,5,4,6,7" aria-hidden="true" focusable="false"></svg></div>
+        <span class="sa-stat__meta"><span class="sa-trend sa-trend--down"><i class="bi bi-arrow-down-right" aria-hidden="true"></i>3 de plus</span> qu'hier</span>
+      </div>
+    </div>
+    <div class="col-xl-4">
+      <section class="sa-card h-100" aria-labelledby="titre-jauges">
+        <h2 class="sa-card__title" id="titre-jauges">Jauges à seuils</h2>
+        <p class="sa-caption">Navy ≥ 60 %, gris 40 à 60 %, bleu &lt; 40 %. Trait : moyenne (50 %).</p>
+        <div class="sa-meter"><div class="sa-progress" style="--value: 72%; --target: 50%"></div><b>72 %</b></div>
+        <div class="sa-meter"><div class="sa-progress sa-progress--mid" style="--value: 48%; --target: 50%"></div><b>48 %</b></div>
+        <div class="sa-meter"><div class="sa-progress sa-progress--attention" style="--value: 31%; --target: 50%"></div><b>31 %</b></div>
+      </section>
+    </div>
+  </div>
+
+  <figure class="sa-chart" data-chart="colonnes" data-deux-series="1" data-serie1="Candidatures" data-serie2="Chapitres terminés">
+    <figcaption class="sa-chart__head"><span class="sa-chart__title">Candidatures et chapitres terminés</span><span class="sa-chart__sub">Exemple · 6 derniers mois</span></figcaption>
+    <ul class="sa-chart__legend sa-chart__legend--series" data-chart-legend hidden></ul>
+    <div class="sa-chart__plot" data-chart-plot></div>
+    <ul class="sa-chart__keys" data-chart-keys hidden></ul>
+    <p class="sa-chart__empty" data-chart-empty hidden>Pas encore de données.</p>
+    <div class="sa-chart__data sa-visually-hidden" data-chart-data>
+      <div class="sa-table-wrap" role="region" aria-label="Tableau : données du graphique">
+        <table class="sa-table">
+          <thead><tr><th scope="col">Période</th><th scope="col" class="sa-num">Candidatures</th><th scope="col" class="sa-num">Chapitres terminés</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Juil.</th><td class="sa-num" data-valeur="12">12</td><td class="sa-num" data-valeur2="20">20</td></tr>
+            <tr><th scope="row">Août</th><td class="sa-num" data-valeur="18">18</td><td class="sa-num" data-valeur2="26">26</td></tr>
+            <tr><th scope="row">Sept.</th><td class="sa-num" data-valeur="35">35</td><td class="sa-num" data-valeur2="31">31</td></tr>
+            <tr><th scope="row">Oct.</th><td class="sa-num" data-valeur="22">22</td><td class="sa-num" data-valeur2="40">40</td></tr>
+            <tr><th scope="row">Nov.</th><td class="sa-num" data-valeur="16">16</td><td class="sa-num" data-valeur2="38">38</td></tr>
+            <tr><th scope="row">Déc.</th><td class="sa-num" data-valeur="9">9</td><td class="sa-num" data-valeur2="24">24</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </figure>
+
+  <section class="sa-stack" aria-labelledby="titre-a-traiter-demo">
+    <h2 class="sa-card__title" id="titre-a-traiter-demo">À traiter <span class="sa-badge sa-badge--warning">2 en attente</span></h2>
+    <div class="sa-table-wrap" tabindex="0" role="region" aria-label="Tableau : candidatures à traiter">
+      <table class="sa-table">
+        <thead><tr><th scope="col">Candidat</th><th scope="col">Formation</th><th scope="col">Attente</th><th scope="col" class="sa-num"><span class="sa-visually-hidden">Action</span></th></tr></thead>
+        <tbody>
+          <tr>
+            <td><div class="sa-person"><span class="sa-avatar sa-avatar--sm" aria-hidden="true">KA</span><span class="sa-person__text"><span class="sa-person__name">Koffi Adjovi</span><span class="sa-person__sub">Cotonou</span></span></div></td>
+            <td>Développement web</td>
+            <td><span class="sa-badge sa-badge--warning"><i class="bi bi-clock" aria-hidden="true"></i>4 jours</span></td>
+            <td class="sa-num"><a class="sa-btn sa-btn--secondary sa-btn--sm" href="#">Ouvrir</a></td>
+          </tr>
+          <tr>
+            <td><div class="sa-person"><span class="sa-avatar sa-avatar--sm" aria-hidden="true">SD</span><span class="sa-person__text"><span class="sa-person__name">Sèna Dossou</span><span class="sa-person__sub">Porto-Novo</span></span></div></td>
+            <td>Marketing digital</td>
+            <td><span class="sa-badge"><i class="bi bi-clock" aria-hidden="true"></i>1 jour</span></td>
+            <td class="sa-num"><a class="sa-btn sa-btn--secondary sa-btn--sm" href="#">Ouvrir</a></td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="sa-table-foot">Les candidatures attendant depuis 3 jours ou plus passent en bleu.</p>
+    </div>
+  </section>
+
   <section class="sa-stack" aria-labelledby="titre-candidatures">
     <h2 class="sa-card__title" id="titre-candidatures">Mes candidatures</h2>
-    <div class="sa-table-wrap">
+    <div class="sa-table-wrap" tabindex="0" role="region" aria-label="Tableau : Mes candidatures">
       <table class="sa-table">
         <thead><tr><th scope="col">Formation</th><th scope="col">Vague</th><th scope="col">Statut</th><th scope="col" class="sa-num">Montant</th></tr></thead>
         <tbody>

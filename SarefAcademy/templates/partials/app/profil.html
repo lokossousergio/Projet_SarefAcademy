@@ -1,22 +1,34 @@
 {% comment %}
-  Profil et déconnexion en bas du menu des espaces connectés.
-  Paramètres (include … with) :
+  Carte profil en bas du menu des espaces connectés : seul accès au profil.
+  Un clic ouvre un menu : Mon profil (si url_profil), Aide et contact, Se déconnecter.
+  Paramètres (include … with, ou variables du contexte) :
     nom      nom affiché          role     « Étudiant », « Formateur »…
     initiale lettre de l'avatar   photo    URL d'une photo (facultatif)
+    url_profil       URL de la page profil / compte (facultatif)
     url_deconnexion  URL de la vue de déconnexion (POST, accepte aussi GET)
 {% endcomment %}
-<div class="sa-profile">
-  <span class="sa-avatar sa-avatar--sm" aria-hidden="true">
-    {% if photo %}<img src="{{ photo }}" alt="" />{% else %}{{ initiale }}{% endif %}
-  </span>
-  <span class="sa-profile__text">
-    <span class="sa-profile__name">{{ nom }}</span>
-    <span class="sa-profile__role">{{ role }}</span>
-  </span>
-  <form method="post" action="{{ url_deconnexion }}">
-    {% csrf_token %}
-    <button class="sa-btn sa-btn--ghost sa-btn--icon" type="submit" aria-label="Se déconnecter" title="Se déconnecter">
-      <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
-    </button>
-  </form>
+<div class="sa-profile sa-profile--card dropup">
+  <button class="sa-profile__toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Menu du compte : {{ nom }}">
+    <span class="sa-avatar sa-avatar--sm" aria-hidden="true">
+      {% if photo %}<img src="{{ photo }}" alt="" />{% else %}{{ initiale }}{% endif %}
+    </span>
+    <span class="sa-profile__text">
+      <span class="sa-profile__name">{{ nom }}</span>
+      <span class="sa-profile__role">{{ role }}</span>
+    </span>
+    <i class="bi bi-chevron-expand sa-profile__more" aria-hidden="true"></i>
+  </button>
+  <ul class="dropdown-menu sa-menu">
+    {% if url_profil %}
+    <li><a class="sa-menu__item" href="{{ url_profil }}"><i class="bi bi-person" aria-hidden="true"></i>Mon profil</a></li>
+    {% endif %}
+    <li><a class="sa-menu__item" href="{% url 'contact' %}"><i class="bi bi-life-preserver" aria-hidden="true"></i>Aide et contact</a></li>
+    <li><hr class="sa-menu__sep" /></li>
+    <li>
+      <form method="post" action="{{ url_deconnexion }}">
+        {% csrf_token %}
+        <button class="sa-menu__item sa-menu__item--danger" type="submit"><i class="bi bi-box-arrow-right" aria-hidden="true"></i>Se déconnecter</button>
+      </form>
+    </li>
+  </ul>
 </div>

@@ -5,6 +5,7 @@
     formateur     le formateur connecté (prenom, nom, email, telephone)
     formations    ses formations (avec leurs modules)
     nb_formations leur nombre
+    stats_formateur {etudiants, progression_moyenne, termines} (vague en cours)
     vague_courante, graph_progression, graph_effectifs : graphiques (vague en cours)
   POST : aucun.
 {% endcomment %}
@@ -15,36 +16,74 @@
 
 {% block page_overline %}<p class="sa-overline">Espace pédagogique</p>{% endblock %}
 {% block page_title %}Bienvenue, {{ formateur.prenom }} {{ formateur.nom }}{% endblock %}
-{% block page_lead %}<p>Pilotez vos formations assignées, gérez les modules, publiez vos chapitres et suivez vos étudiants.</p>{% endblock %}
 {% block page_actions %}
-<a class="sa-btn sa-btn--secondary" href="{% url 'formateur_etudiants' %}"><i class="bi bi-people" aria-hidden="true"></i>Mes étudiants</a>
+<a class="sa-btn sa-btn--secondary" href="{% url 'formateur_formations' %}"><i class="bi bi-mortarboard" aria-hidden="true"></i>Mes formations</a>
+<a class="sa-btn" href="{% url 'formateur_etudiants' %}"><i class="bi bi-people" aria-hidden="true"></i>Mes étudiants</a>
 {% endblock %}
 
 {% block content %}
-{# Graphiques : étudiants de la vague en cours dans mes formations #}
-{% if vague_courante %}
-<div class="row g-3 mb-3">
-  <div class="col-lg-6">
-    {% include "partials/app/graphique.html" with titre="Progression moyenne par formation" sous_titre=vague_courante.nom|add:" · modules terminés" type="barres" points=graph_progression unite="%" vide="Aucun étudiant inscrit dans vos formations pour cette vague." %}
+<div class="sa-dash">
+  {# 1. Chiffres clés de la vague en cours dans mes formations #}
+  <div class="sa-dash__kpis">
+    <div class="sa-stat sa-stat--kpi">
+      <div class="sa-stat__head">
+        <span class="sa-stat__icon" aria-hidden="true"><i class="bi bi-people"></i></span>
+        <span class="sa-stat__label">Étudiants inscrits</span>
+      </div>
+      <div class="sa-stat__body"><span class="sa-stat__value">{{ stats_formateur.etudiants }}</span></div>
+      <span class="sa-stat__meta">{% if vague_courante %}{{ vague_courante.nom }}{% else %}Aucune vague en cours{% endif %}</span>
+    </div>
+    <div class="sa-stat sa-stat--kpi">
+      <div class="sa-stat__head">
+        <span class="sa-stat__icon" aria-hidden="true"><i class="bi bi-graph-up-arrow"></i></span>
+        <span class="sa-stat__label">Progression moyenne</span>
+      </div>
+      <div class="sa-stat__body"><span class="sa-stat__value">{{ stats_formateur.progression_moyenne }}<span class="sa-stat__unit"> %</span></span></div>
+      <span class="sa-stat__meta">Modules terminés par mes étudiants</span>
+    </div>
+    <div class="sa-stat sa-stat--kpi">
+      <div class="sa-stat__head">
+        <span class="sa-stat__icon" aria-hidden="true"><i class="bi bi-check2-circle"></i></span>
+        <span class="sa-stat__label">Formations terminées</span>
+      </div>
+      <div class="sa-stat__body"><span class="sa-stat__value">{{ stats_formateur.termines }}</span></div>
+      <span class="sa-stat__meta">Étudiant{{ stats_formateur.termines|pluralize }} à 100 % des modules</span>
+    </div>
+    <div class="sa-stat sa-stat--kpi">
+      <div class="sa-stat__head">
+        <span class="sa-stat__icon" aria-hidden="true"><i class="bi bi-mortarboard"></i></span>
+        <span class="sa-stat__label">Mes formations</span>
+      </div>
+      <div class="sa-stat__body"><span class="sa-stat__value">{{ nb_formations }}</span></div>
+      <span class="sa-stat__meta">Assignées à ce compte</span>
+    </div>
   </div>
-  <div class="col-lg-6">
+
+  {# 2. Analyse : progression et effectifs par formation (vague en cours) #}
+  {% if vague_courante %}
+  <div class="sa-dash__pair">
+    {% include "partials/app/graphique.html" with titre="Progression moyenne par formation" sous_titre=vague_courante.nom|add:" · modules terminés" type="barres" points=graph_progression unite="%" vide="Aucun étudiant inscrit dans vos formations pour cette vague." %}
     {% include "partials/app/graphique.html" with titre="Étudiants inscrits par formation" sous_titre=vague_courante.nom type="barres" points=graph_effectifs vide="Aucun étudiant inscrit dans vos formations pour cette vague." %}
   </div>
-</div>
-{% endif %}
-<div class="row g-3">
-  <div class="col-xl-8 sa-stack-sm">
+  {% endif %}
+
+  {# 3. Liste : mes formations et modules #}
+  <section class="sa-card" aria-labelledby="titre-formations">
     <div class="sa-card__head">
-      <h2 class="sa-card__title">Mes formations et modules</h2>
-      <a class="sa-btn sa-btn--ghost" href="{% url 'formateur_formations' %}">Toutes mes formations <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+      <div>
+        <h2 class="sa-card__title" id="titre-formations">Mes formations et modules <span class="sa-badge">{{ nb_formations }}</span></h2>
+        <p class="sa-caption">Gérez les modules et publiez les chapitres de chaque cours</p>
+      </div>
+      <a class="sa-btn sa-btn--secondary sa-btn--sm" href="{% url 'formateur_formations' %}">Tout voir<i class="bi bi-chevron-right" aria-hidden="true"></i></a>
     </div>
     {% if formations %}
-    <div class="sa-table-wrap">
+    <div class="sa-table-wrap sa-table-wrap--flush" tabindex="0" role="region" aria-label="Tableau : Mes formations et modules">
       <table class="sa-table">
         <thead>
           <tr>
             <th scope="col">Formation</th>
             <th scope="col">Modules</th>
+            <th scope="col" class="sa-num">Prix</th>
             <th scope="col">Statut</th>
             <th scope="col" class="sa-num"><span class="sa-visually-hidden">Action</span></th>
           </tr>
@@ -53,13 +92,19 @@
           {% for f in formations %}
           <tr>
             <td>
-              <span class="sa-list__title">{{ f.nom }}</span>
-              <span class="sa-caption d-block">{{ f.duree }} mois · {{ f.prix|floatformat:"0g" }} FCFA</span>
+              <div class="sa-item">
+                <span class="sa-item__icon" aria-hidden="true"><i class="bi bi-mortarboard"></i></span>
+                <span class="sa-person__text">
+                  <span class="sa-person__name">{{ f.nom }}</span>
+                  <span class="sa-person__sub"><i class="bi bi-clock" aria-hidden="true"></i> {{ f.duree }} mois</span>
+                </span>
+              </div>
             </td>
             <td>{{ f.modules.count }} module{{ f.modules.count|pluralize }}</td>
+            <td class="sa-num">{{ f.prix|floatformat:"0g" }} FCFA</td>
             <td>{% include "partials/app/badge_formation.html" with formation=f %}</td>
             <td class="sa-num">
-              <a class="sa-btn sa-btn--secondary sa-btn--sm" href="{% url 'formateur_formation_detail' f.pk %}">Gérer le cours<span class="sa-visually-hidden"> {{ f.nom }}</span></a>
+              <a class="sa-btn sa-btn--sm" href="{% url 'formateur_formation_detail' f.pk %}"><i class="bi bi-pencil-square" aria-hidden="true"></i>Gérer<span class="sa-visually-hidden"> le cours {{ f.nom }}</span></a>
             </td>
           </tr>
           {% endfor %}
@@ -67,29 +112,12 @@
       </table>
     </div>
     {% else %}
-    <div class="sa-card">
-      <div class="sa-empty">
-        <span class="sa-empty__icon" aria-hidden="true"><i class="bi bi-mortarboard"></i></span>
-        <p class="sa-empty__title">Aucune formation assignée</p>
-        <p class="sa-empty__text">Aucune formation ne vous est assignée pour le moment. Contactez l’administration si vous en attendez une.</p>
-      </div>
+    <div class="sa-empty">
+      <span class="sa-empty__icon" aria-hidden="true"><i class="bi bi-mortarboard"></i></span>
+      <p class="sa-empty__title">Aucune formation assignée</p>
+      <p class="sa-empty__text">Aucune formation ne vous est assignée pour le moment. Contactez l’administration si vous en attendez une.</p>
     </div>
     {% endif %}
-  </div>
-
-  <aside class="col-xl-4 sa-stack" aria-label="Résumé et raccourcis">
-    <div class="sa-stat">
-      <span class="sa-stat__label">Formation{{ nb_formations|pluralize }} assignée{{ nb_formations|pluralize }}</span>
-      <span class="sa-stat__value">{{ nb_formations }}</span>
-      <span class="sa-stat__meta">{{ formateur.email }}{% if formateur.telephone %} · {{ formateur.telephone }}{% endif %}</span>
-    </div>
-    <section class="sa-card" aria-labelledby="titre-raccourcis">
-      <h2 class="sa-card__title" id="titre-raccourcis">Raccourcis</h2>
-      <ul class="sa-list sa-list--links">
-        <li class="sa-list__item"><a class="sa-list__link" href="{% url 'formateur_formations' %}"><i class="bi bi-mortarboard" aria-hidden="true"></i>Gérer mes formations<i class="bi bi-arrow-right" aria-hidden="true"></i></a></li>
-        <li class="sa-list__item"><a class="sa-list__link" href="{% url 'formateur_etudiants' %}"><i class="bi bi-people" aria-hidden="true"></i>Suivre mes étudiants<i class="bi bi-arrow-right" aria-hidden="true"></i></a></li>
-      </ul>
-    </section>
-  </aside>
+  </section>
 </div>
 {% endblock %}

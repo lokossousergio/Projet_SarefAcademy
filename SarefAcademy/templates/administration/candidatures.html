@@ -20,7 +20,7 @@
 {% block breadcrumb %}<li aria-current="page">Candidatures</li>{% endblock %}
 
 {% block page_title %}Candidatures{% endblock %}
-{% block page_lead %}<p>{% if vague_courante %}{{ nb_total }} candidature{{ nb_total|pluralize }} · Vague en cours : {{ vague_courante.nom }}{% else %}Aucune vague en cours{% endif %}. Les dossiers en attente des vagues en suivi sont inclus ; les autres se consultent dans <a class="sa-link" href="{% url 'admin_vagues' %}">Vagues et années</a>.</p>{% endblock %}
+
 {% block page_actions %}
 {# Export PDF de la liste filtrée (mis à jour par les filtres AJAX) #}
 <a class="sa-btn sa-btn--secondary" data-ajax-zone="export" href="?export=pdf{% if filtre_statut %}&statut={{ filtre_statut|urlencode }}{% endif %}{% if filtre_q %}&q={{ filtre_q|urlencode }}{% endif %}{% if filtre_formation %}&formation={{ filtre_formation|urlencode }}{% endif %}{% if filtre_tri %}&tri={{ filtre_tri|urlencode }}{% endif %}">
@@ -29,7 +29,13 @@
 {% endblock %}
 
 {% block content %}
-<div class="sa-stack">
+<section class="sa-card sa-card--list" aria-labelledby="titre-liste">
+  <div class="sa-card__head">
+    <div>
+      <h2 class="sa-card__title" id="titre-liste">Toutes les candidatures <span class="sa-badge">{{ nb_total }}</span>{% if nb_attente %} <span class="sa-badge sa-badge--warning">{{ nb_attente }} en attente</span>{% endif %}</h2>
+      <p class="sa-caption">{% if vague_courante %}{{ nb_total }} candidature{{ nb_total|pluralize }} · Vague en cours : {{ vague_courante.nom }}{% else %}Aucune vague en cours{% endif %}. Les dossiers en attente des vagues en suivi sont inclus ; les autres se consultent dans <a class="sa-link" href="{% url 'admin_vagues' %}">Vagues et années</a>.</p>
+    </div>
+  </div>
   {# Filtres : envoyés en AJAX par filtres_ajax.js #}
   <form method="get" action="{% url 'admin_candidatures' %}" class="sa-toolbar" data-filtre-ajax data-sans-chargement role="search" aria-label="Filtrer les candidatures">
     {# Pastille choisie (statut), gardée quand on tape une recherche #}
@@ -61,7 +67,7 @@
   </form>
 
   {# Résultats : remplacés par AJAX #}
-  <div class="sa-table-wrap" data-ajax-zone="resultats">
+  <div class="sa-table-wrap sa-table-wrap--flush" tabindex="0" role="region" aria-label="Tableau : Candidatures" data-ajax-zone="resultats">
     <table class="sa-table" id="t-cand">
       <thead>
         <tr>
@@ -105,7 +111,7 @@
             {% if candidat.statut == 'en_attente' %}
             <a class="sa-btn sa-btn--sm" href="{% url 'admin_candidature_detail' pk=candidat.pk %}">Examiner<span class="sa-visually-hidden"> la candidature de {{ candidat.etudiant.prenom }} {{ candidat.etudiant.nom }}</span></a>
             {% else %}
-            <a class="sa-btn sa-btn--secondary sa-btn--sm" href="{% url 'admin_candidature_detail' pk=candidat.pk %}">Voir<span class="sa-visually-hidden"> la candidature de {{ candidat.etudiant.prenom }} {{ candidat.etudiant.nom }}</span></a>
+            <a class="sa-btn sa-btn--sm" href="{% url 'admin_candidature_detail' pk=candidat.pk %}">Voir<span class="sa-visually-hidden"> la candidature de {{ candidat.etudiant.prenom }} {{ candidat.etudiant.nom }}</span></a>
             {% endif %}
           </td>
         </tr>
@@ -155,7 +161,7 @@
       {% endif %}
     </div>
   </div>
-</div>
+</section>
 {% endblock %}
 
 {% block scripts %}

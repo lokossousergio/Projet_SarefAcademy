@@ -1,0 +1,150 @@
+{% extends "layouts/app_formateur.html" %}
+{% comment %}
+  Vue : views.formateur_profil · URL : /formateur/profil/ (name="formateur_profil") · @formateur_requis
+  Contexte :
+    formateur   le formateur connecté (prenom, nom, email, telephone)
+    formations  ses formations assignées (lecture seule)
+  POST (champ action) :
+    modifier_profil : prenom, nom, email, telephone, telephone_region
+  Le mot de passe et les formations restent gérés par l'administration.
+{% endcomment %}
+{% block title %}Mon profil{% endblock %}
+{% block meta %}<meta name="robots" content="noindex, nofollow" />{% endblock %}
+{% block styles %}{% include "partials/phone_input_styles.html" %}{% endblock %}
+
+{% block breadcrumb %}<li aria-current="page">Mon profil</li>{% endblock %}
+
+{% block page_overline %}<p class="sa-overline">Mon compte</p>{% endblock %}
+{% block page_title %}Mon profil{% endblock %}
+{% block page_lead %}<p>Consultez et modifiez vos coordonnées et retrouvez les formations qui vous sont assignées.</p>{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+  {# Carte d'identité ------------------------------------------------------- #}
+  <aside class="col-lg-4" aria-label="Résumé du compte">
+    <section class="sa-card">
+      <div class="sa-cluster">
+        <span class="sa-avatar sa-avatar--lg" aria-hidden="true">{{ formateur.prenom|first|upper }}{{ formateur.nom|first|upper }}</span>
+        <div class="sa-list__body">
+          <h2 class="sa-card__title">{{ formateur.prenom }} {{ formateur.nom }}</h2>
+          <p class="sa-caption">Formateur SAREF Academy</p>
+        </div>
+      </div>
+      <dl class="sa-details">
+        <div><dt>E-mail</dt><dd class="text-break">{{ formateur.email|default:'—' }}</dd></div>
+        <div><dt>Téléphone</dt><dd>{{ formateur.telephone|default:'—' }}</dd></div>
+        <div><dt>Formations</dt><dd>{{ formations|length }}</dd></div>
+      </dl>
+    </section>
+  </aside>
+
+  <div class="col-lg-8 sa-stack">
+    {# Coordonnées ---------------------------------------------------------- #}
+    <section class="sa-card" aria-labelledby="titre-coordonnees">
+      <div class="sa-card__head">
+        <h2 class="sa-card__title" id="titre-coordonnees">Coordonnées</h2>
+        <button class="sa-btn sa-btn--secondary sa-btn--sm" id="editProfile" type="button"><i class="bi bi-pencil" aria-hidden="true"></i>Modifier mes informations</button>
+      </div>
+      <form id="profileForm" method="post" action="{% url 'formateur_profil' %}">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="modifier_profil" />
+        <div class="sa-field-row">
+          <div class="sa-field">
+            <label class="sa-label" for="firstName">Prénom</label>
+            <input class="sa-input profile-field" id="firstName" name="prenom" autocomplete="given-name" value="{{ formateur.prenom }}" aria-describedby="firstName-error" readonly required />
+            <p class="sa-error" id="firstName-error" hidden></p>
+          </div>
+          <div class="sa-field">
+            <label class="sa-label" for="lastName">Nom</label>
+            <input class="sa-input profile-field" id="lastName" name="nom" autocomplete="family-name" data-regle="personne" value="{{ formateur.nom }}" aria-describedby="lastName-error" readonly required />
+            <p class="sa-error" id="lastName-error" hidden></p>
+          </div>
+        </div>
+        <div class="sa-field-row">
+          <div class="sa-field">
+            <label class="sa-label" for="profileEmail">Adresse e-mail (identifiant)</label>
+            <input class="sa-input profile-field" id="profileEmail" name="email" type="email" autocomplete="email" value="{{ formateur.email }}" aria-describedby="profileEmail-aide profileEmail-error" readonly required />
+            <p class="sa-help" id="profileEmail-aide">Cette adresse sert aussi d’identifiant de connexion.</p>
+            <p class="sa-error" id="profileEmail-error" hidden></p>
+          </div>
+          <div class="sa-field">
+            <label class="sa-label" for="profilePhone">Téléphone / WhatsApp</label>
+            <input class="sa-input profile-field" id="profilePhone" name="telephone" type="tel" autocomplete="tel" placeholder="Votre numéro de téléphone" data-intl-phone data-phone-region-field="telephone_region" value="{{ formateur.telephone }}" readonly required />
+            <input type="hidden" name="telephone_region" value="BJ" />
+            <p class="sa-error" data-phone-error hidden></p>
+          </div>
+        </div>
+        <div class="sa-card__actions" id="profileActions" hidden>
+          <button class="sa-btn sa-btn--secondary" type="button" id="cancelProfile">Annuler</button>
+          <button class="sa-btn" type="submit"><i class="bi bi-check2" aria-hidden="true"></i>Enregistrer les modifications</button>
+        </div>
+      </form>
+    </section>
+
+    {# Formations assignées -------------------------------------------------- #}
+    <section class="sa-card" aria-labelledby="titre-formations">
+      <h2 class="sa-card__title" id="titre-formations">Mes formations assignées</h2>
+      <p class="sa-small sa-text-secondary">Les formations sont attribuées par l’administration.</p>
+      {% if formations %}
+      <ul class="sa-list">
+        {% for formation in formations %}
+        <li class="sa-list__item">
+          <span class="sa-stat__icon" aria-hidden="true"><i class="bi bi-mortarboard"></i></span>
+          <div class="sa-list__body">
+            <a class="sa-list__title" href="{% url 'formateur_formation_detail' formation.pk %}">{{ formation.nom }}</a>
+          </div>
+          <a class="sa-btn sa-btn--ghost sa-btn--sm" href="{% url 'formateur_formation_detail' formation.pk %}" aria-label="Ouvrir la formation {{ formation.nom }}"><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="sa-empty">
+        <span class="sa-empty__icon" aria-hidden="true"><i class="bi bi-mortarboard"></i></span>
+        <p class="sa-empty__text">Aucune formation ne vous est encore assignée.</p>
+      </div>
+      {% endif %}
+    </section>
+
+    {# Compte ---------------------------------------------------------------- #}
+    <section class="sa-card" aria-labelledby="titre-acces">
+      <h2 class="sa-card__title" id="titre-acces">Accès au compte</h2>
+      <p class="sa-small sa-text-secondary">Votre mot de passe et l’activation de votre compte sont gérés par l’administration. Contactez-la si vous souhaitez les modifier.</p>
+      <div>
+        <a class="sa-btn sa-btn--secondary" href="{% url 'contact' %}"><i class="bi bi-life-preserver" aria-hidden="true"></i>Contacter l’administration</a>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% include "partials/phone_input_scripts.html" %}
+<script>
+  (function () {
+    var form = document.getElementById("profileForm"),
+      fields = form.querySelectorAll(".profile-field"),
+      actions = document.getElementById("profileActions"),
+      edit = document.getElementById("editProfile");
+
+    function setEditing(value) {
+      fields.forEach(function (field) {
+        field.readOnly = !value;
+      });
+      actions.hidden = !value;
+      edit.hidden = value;
+      if (value) {
+        fields[0].focus();
+      } else {
+        edit.focus();
+      }
+    }
+
+    edit.addEventListener("click", function () { setEditing(true); });
+
+    document.getElementById("cancelProfile").addEventListener("click", function () {
+      form.reset();
+      setEditing(false);
+    });
+  })();
+</script>
+{% endblock %}

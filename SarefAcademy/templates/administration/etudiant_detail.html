@@ -3,11 +3,16 @@
   Vue : views.admin_etudiant_detail · URL : /administration/etudiants/<pk>/ (name="admin_etudiant_detail") · @admin_requis
   Contexte :
     etudiant, est_bloque  : l'étudiant et son blocage
-    candidatures          : toutes ses candidatures
+    candidatures          : toutes ses candidatures, chacune avec .suivi (inscription acceptée
+                            enrichie : progression, modules_total, modules_termines, nb_chapitres_*,
+                            finances, dernier_resultat) ou None
+    inscriptions          : ses inscriptions acceptées, avec progression, suivi des chapitres et finances
     nb_candidatures, nb_acceptees : compteurs
     paiements             : tout l'historique des paiements (annulés compris)
     total_paye, total_du, reste_a_payer : totaux des inscriptions acceptées
     inscriptions_a_payer  : inscriptions non soldées (chacune avec .finances)
+    derniere_activite     : dernier ChapitreTermine (avec .chapitre) ou None
+    chapitres_restants    : chapitres publiés encore à faire dans les formations en cours
     whatsapp_url          : lien WhatsApp vers l'étudiant (ou « # »)
   POST (modale #bloquer) : action=bloquer|debloquer.
   GET : aucun.
@@ -22,7 +27,7 @@
 
 {% block page_overline %}<p class="sa-overline">Dossier étudiant</p>{% endblock %}
 {% block page_title %}{{ etudiant.prenom }} {{ etudiant.nom }}{% endblock %}
-{% block page_lead %}<p>Dossier complet : candidatures et paiements.</p>{% endblock %}
+{% block page_lead %}<p>Dossier complet : candidatures, progression pédagogique et paiements.</p>{% endblock %}
 {% block page_actions %}
 <a class="sa-btn sa-btn--secondary" href="{{ whatsapp_url }}" target="_blank" rel="noopener">
   <i class="bi bi-whatsapp" aria-hidden="true"></i>Écrire sur WhatsApp
@@ -39,167 +44,228 @@
 {% endblock %}
 
 {% block content %}
-<div class="row g-3">
-  {# Fiche d'identité ------------------------------------------------------- #}
-  <aside class="col-xl-4" aria-label="Fiche de l’étudiant">
-    <section class="sa-card">
-      <span class="sa-avatar sa-avatar--xl" aria-hidden="true">
-        {% if etudiant.photo %}
-          <img src="{{ etudiant.photo.url }}" alt="" />
-        {% elif etudiant.prenom and etudiant.nom %}
-          {{ etudiant.prenom|slice:":1"|upper }}{{ etudiant.nom|slice:":1"|upper }}
-        {% else %}
-          {{ etudiant.nom|slice:":2"|upper }}
-        {% endif %}
-      </span>
-      <div class="sa-stack-sm">
-        <h2 class="sa-card__title">{{ etudiant.prenom }} {{ etudiant.nom }}</h2>
+<div class="sa-stack">
+  {# En-tête : identité, statut, formation(s), vague et progression #}
+  <section class="sa-card" aria-label="En-tête du dossier étudiant">
+    <div class="row g-3 align-items-center">
+      <div class="col-xl-7">
         <div class="sa-cluster">
-          {% if est_bloque %}
-            <span class="sa-badge sa-badge--danger"><i class="bi bi-slash-circle" aria-hidden="true"></i>Bloqué</span>
-          {% else %}
-            {% if not etudiant.supprime_le %}<span class="sa-badge sa-badge--brand sa-badge--dot">Actif</span>{% endif %}
-          {% endif %}
-          {% if etudiant.supprime_le %}
-            <span class="sa-badge"><i class="bi bi-trash3" aria-hidden="true"></i>Compte supprimé</span>
-          {% endif %}
+          <span class="sa-avatar sa-avatar--xl" aria-hidden="true">
+            {% if etudiant.photo %}
+              <img src="{{ etudiant.photo.url }}" alt="" />
+            {% elif etudiant.prenom and etudiant.nom %}
+              {{ etudiant.prenom|slice:":1"|upper }}{{ etudiant.nom|slice:":1"|upper }}
+            {% else %}
+              {{ etudiant.nom|slice:":2"|upper }}
+            {% endif %}
+          </span>
+          <div class="sa-stack-sm">
+            <div class="sa-cluster">
+              <h2 class="sa-card__title mb-0">{{ etudiant.prenom }} {{ etudiant.nom }}</h2>
+              {% if est_bloque %}
+                <span class="sa-badge sa-badge--danger"><i class="bi bi-slash-circle" aria-hidden="true"></i>Bloqué</span>
+              {% elif not etudiant.supprime_le %}
+                <span class="sa-badge sa-badge--brand sa-badge--dot">Actif</span>
+              {% endif %}
+              {% if etudiant.supprime_le %}
+                <span class="sa-badge"><i class="bi bi-trash3" aria-hidden="true"></i>Compte supprimé</span>
+              {% endif %}
+            </div>
+            <p class="sa-caption mb-0">
+              {{ etudiant.email }} · {{ etudiant.telephone }}
+              {% if etudiant.niveau_etudes %} · {{ etudiant.niveau_etudes }}{% endif %}
+            </p>
+            <p class="sa-caption mb-0">Inscrit(e) le {{ etudiant.date_inscription|date:"j M Y" }}{% if etudiant.supprime_le %} · Compte supprimé le {{ etudiant.supprime_le|date:"j M Y, H\hi" }}{% endif %}</p>
+          </div>
         </div>
       </div>
-      <dl class="sa-details">
-        {% if etudiant.supprime_le %}
-        <div><dt>Compte supprimé le</dt><dd>{{ etudiant.supprime_le|date:"j M Y, H\hi" }}</dd></div>
-        {% endif %}
-        <div><dt>E-mail</dt><dd>{{ etudiant.email }}</dd></div>
-        <div><dt>Téléphone</dt><dd>{{ etudiant.telephone }}</dd></div>
-        <div><dt>Niveau d’études</dt><dd>{{ etudiant.niveau_etudes|default:"Non renseigné" }}</dd></div>
-        <div><dt>Inscrit(e) le</dt><dd>{{ etudiant.date_inscription|date:"j M Y" }}</dd></div>
-      </dl>
-    </section>
-  </aside>
-
-  <div class="col-xl-8 sa-stack">
-    {# Indicateurs --------------------------------------------------------- #}
-    <div class="row g-3">
-      <div class="col-sm-4">
-        <div class="sa-stat h-100">
-          <span class="sa-stat__label">Formations</span>
-          <span class="sa-stat__value">{{ nb_candidatures }}</span>
-          <span class="sa-stat__meta">candidature{{ nb_candidatures|pluralize }}</span>
+      <div class="col-xl-5">
+        {% for inscription in inscriptions %}
+        <div class="{% if not forloop.last %}mb-3{% endif %}">
+          <div class="sa-cluster justify-content-between">
+            <span class="sa-list__title">{{ inscription.formation.nom }}</span>
+            <span class="sa-caption">{{ inscription.configVague.nom }}</span>
+          </div>
+          <div class="sa-progress-label"><span>{{ inscription.modules_termines }} / {{ inscription.modules_total }} module{{ inscription.modules_total|pluralize }} · {{ inscription.nb_chapitres_termines }} / {{ inscription.nb_chapitres_total }} chapitre{{ inscription.nb_chapitres_total|pluralize }}</span><span>{{ inscription.progression }} %</span></div>
+          <div class="sa-progress" role="progressbar" aria-label="Progression de {{ etudiant.prenom }} {{ etudiant.nom }} dans {{ inscription.formation.nom }}" aria-valuenow="{{ inscription.progression }}" aria-valuemin="0" aria-valuemax="100" style="--value: {{ inscription.progression }}%"></div>
         </div>
-      </div>
-      <div class="col-sm-4">
-        <div class="sa-stat h-100">
-          <span class="sa-stat__label">Total payé</span>
-          <span class="sa-stat__value">{{ total_paye|floatformat:"0g" }}<span class="sa-stat__unit"> FCFA</span></span>
-          <span class="sa-stat__meta">montants réglés</span>
-        </div>
-      </div>
-      <div class="col-sm-4">
-        <div class="sa-stat h-100">
-          <span class="sa-stat__label">Reste à payer</span>
-          <span class="sa-stat__value">{{ reste_a_payer|floatformat:"0g" }}<span class="sa-stat__unit"> FCFA</span></span>
-          <span class="sa-stat__meta">solde restant</span>
-        </div>
+        {% empty %}
+        <p class="sa-caption mb-0">Aucune inscription acceptée : la progression apparaîtra après acceptation d’une candidature.</p>
+        {% endfor %}
       </div>
     </div>
+  </section>
 
-    {# Candidatures -------------------------------------------------------- #}
-    <section class="sa-stack-sm" aria-labelledby="titre-candidatures">
-      <h2 class="sa-card__title" id="titre-candidatures">Candidatures et formations</h2>
-      <div class="sa-table-wrap">
-        <table class="sa-table">
-          <thead>
-            <tr>
-              <th scope="col">Formation</th>
-              <th scope="col">Vague</th>
-              <th scope="col">Date de candidature</th>
-              <th scope="col">Statut</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for cand in candidatures %}
-            <tr>
-              <td><span class="sa-list__title">{{ cand.formation.nom }}</span></td>
-              <td>{{ cand.configVague.nom }}</td>
-              <td>{{ cand.date_candidature|date:"j M Y" }}</td>
-              <td>
-                {% if cand.statut == 'en_attente' %}
-                  <span class="sa-badge sa-badge--warning"><i class="bi bi-hourglass-split" aria-hidden="true"></i>En attente</span>
-                {% elif cand.statut == 'accepte' %}
-                  <span class="sa-badge sa-badge--success"><i class="bi bi-check-circle-fill" aria-hidden="true"></i>Accepté</span>
-                {% elif cand.statut == 'refuse' %}
-                  <span class="sa-badge sa-badge--danger"><i class="bi bi-x-circle" aria-hidden="true"></i>Refusé</span>
-                {% endif %}
-              </td>
-            </tr>
-            {% empty %}
-            <tr>
-              <td colspan="4">
-                <div class="sa-empty">
-                  <span class="sa-empty__icon sa-empty__icon--neutral" aria-hidden="true"><i class="bi bi-mortarboard"></i></span>
-                  <p class="sa-empty__text">Aucune candidature pour cet étudiant.</p>
-                </div>
-              </td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    {# Paiements ----------------------------------------------------------- #}
-    <section class="sa-stack-sm" aria-labelledby="titre-paiements">
-      <div class="sa-card__head">
-        <h2 class="sa-card__title" id="titre-paiements">Historique des paiements</h2>
-        {% if inscriptions_a_payer %}
-        <div class="sa-cluster">
-          {% for inscription in inscriptions_a_payer %}
-          <a class="sa-link" href="{% url 'admin_vague_inscription' inscription.configVague_id inscription.pk %}?payer={{ inscription.pk }}">
-            Enregistrer un paiement{% if inscriptions_a_payer|length > 1 %} · {{ inscription.formation.nom }}{% endif %} →
-          </a>
-          {% endfor %}
+  {# Signaux calculés à partir des données réelles #}
+  <div class="row g-3">
+    <div class="col-sm-6 col-xl-3">
+      <div class="sa-stat sa-stat--kpi h-100">
+        <div class="sa-stat__head">
+          <span class="sa-stat__icon" aria-hidden="true"><i class="bi bi-clock-history"></i></span>
+          <span class="sa-stat__label">Dernière activité</span>
         </div>
-        {% endif %}
+        <span class="sa-stat__value">{% if derniere_activite %}{{ derniere_activite.date|date:"j M Y" }}{% else %}—{% endif %}</span>
+        <span class="sa-stat__meta">{% if derniere_activite %}Chapitre terminé : {{ derniere_activite.chapitre.nom }}{% else %}Aucun chapitre terminé{% endif %}</span>
       </div>
-      <div class="sa-table-wrap">
-        <table class="sa-table">
-          <thead>
-            <tr>
-              <th scope="col">Date</th>
-              <th scope="col">Formation</th>
-              <th scope="col" class="sa-num">Montant</th>
-              <th scope="col">Mode</th>
-              <th scope="col">Statut</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for paiement in paiements %}
-            <tr>
-              <td>{{ paiement.date|date:"j M Y" }}</td>
-              <td>{{ paiement.formation.nom }}</td>
-              <td class="sa-num"><b>{{ paiement.montant|floatformat:"0g" }} FCFA</b></td>
-              <td>{{ paiement.get_mode_display }}</td>
-              <td>
-                {% if paiement.annule_le %}<span class="sa-badge sa-badge--danger"><i class="bi bi-x-circle" aria-hidden="true"></i>Annulé</span>
-                {% elif paiement.candidats.statut != 'accepte' %}<span class="sa-badge sa-badge--warning"><i class="bi bi-dash-circle" aria-hidden="true"></i>Non comptabilisé</span>
-                {% else %}<span class="sa-badge sa-badge--success"><i class="bi bi-check-circle-fill" aria-hidden="true"></i>Validé</span>{% endif %}
-              </td>
-            </tr>
-            {% empty %}
-            <tr>
-              <td colspan="5">
-                <div class="sa-empty">
-                  <span class="sa-empty__icon sa-empty__icon--neutral" aria-hidden="true"><i class="bi bi-wallet2"></i></span>
-                  <p class="sa-empty__text">Aucun paiement enregistré pour le moment.</p>
-                </div>
-              </td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+      <div class="sa-stat sa-stat--kpi h-100">
+        <div class="sa-stat__head">
+          <span class="sa-stat__icon" aria-hidden="true"><i class="bi bi-journal-bookmark"></i></span>
+          <span class="sa-stat__label">Chapitres à faire</span>
+        </div>
+        <span class="sa-stat__value">{{ chapitres_restants }}</span>
+        <span class="sa-stat__meta">Sur les formations en cours</span>
       </div>
-    </section>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+      <div class="sa-stat sa-stat--kpi h-100">
+        <div class="sa-stat__head">
+          <span class="sa-stat__icon{% if reste_a_payer > 0 %} sa-stat__icon--warning{% endif %}" aria-hidden="true"><i class="bi bi-wallet2"></i></span>
+          <span class="sa-stat__label">Reste à payer</span>
+        </div>
+        <span class="sa-stat__value">{{ reste_a_payer|floatformat:"0g" }}<span class="sa-stat__unit"> FCFA</span></span>
+        <span class="sa-stat__meta">{% if inscriptions_a_payer %}{{ inscriptions_a_payer|length }} inscription{{ inscriptions_a_payer|length|pluralize }} non soldée{{ inscriptions_a_payer|length|pluralize }}{% else %}Toutes les inscriptions sont soldées{% endif %}</span>
+      </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+      <div class="sa-stat sa-stat--kpi h-100">
+        <div class="sa-stat__head">
+          <span class="sa-stat__icon" aria-hidden="true"><i class="bi bi-cash-coin"></i></span>
+          <span class="sa-stat__label">Total payé</span>
+        </div>
+        <span class="sa-stat__value">{{ total_paye|floatformat:"0g" }}<span class="sa-stat__unit"> FCFA</span></span>
+        <span class="sa-stat__meta">Sur {{ total_du|floatformat:"0g" }} FCFA dus</span>
+      </div>
+    </div>
   </div>
+
+  {# Formations et progression #}
+  <section class="sa-card" aria-labelledby="titre-candidatures">
+    <div class="sa-card__head">
+      <h2 class="sa-card__title" id="titre-candidatures">Formations et progression</h2>
+      <span class="sa-caption">{{ nb_candidatures }} candidature{{ nb_candidatures|pluralize }} · {{ nb_acceptees }} acceptée{{ nb_acceptees|pluralize }}</span>
+    </div>
+    <div class="sa-table-wrap sa-table-wrap--flush" tabindex="0" role="region" aria-label="Tableau : Formations et progression">
+      <table class="sa-table">
+        <thead>
+          <tr>
+            <th scope="col">Formation</th>
+            <th scope="col">Vague</th>
+            <th scope="col">Statut</th>
+            <th scope="col">Progression</th>
+            <th scope="col" class="sa-num">Reste (FCFA)</th>
+            <th scope="col" class="sa-num">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for cand in candidatures %}
+          <tr>
+            <td>
+              <div class="sa-item">
+                <span class="sa-thumb" aria-hidden="true">{% if cand.formation.photo %}<img src="{{ cand.formation.photo.url }}" alt="" loading="lazy" />{% else %}<i class="bi bi-mortarboard"></i>{% endif %}</span>
+                <span class="sa-person__text"><span class="sa-person__name">{{ cand.formation.nom }}</span><span class="sa-person__sub">{{ cand.formation.duree }} mois</span></span>
+              </div>
+            </td>
+            <td>{{ cand.configVague.nom }}</td>
+            <td>
+              {% if cand.statut == 'en_attente' %}
+                <span class="sa-badge sa-badge--warning"><i class="bi bi-hourglass-split" aria-hidden="true"></i>En attente</span>
+              {% elif cand.statut == 'accepte' %}
+                <span class="sa-badge sa-badge--success"><i class="bi bi-check-circle-fill" aria-hidden="true"></i>Accepté</span>
+              {% elif cand.statut == 'refuse' %}
+                <span class="sa-badge sa-badge--danger"><i class="bi bi-x-circle" aria-hidden="true"></i>Refusé</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if cand.suivi %}
+              <div class="sa-meter">
+                <div class="sa-progress" role="progressbar" aria-label="Progression dans {{ cand.formation.nom }}" aria-valuenow="{{ cand.suivi.progression }}" aria-valuemin="0" aria-valuemax="100" style="--value: {{ cand.suivi.progression }}%"></div>
+                <b>{{ cand.suivi.progression }} %</b>
+              </div>
+              <span class="sa-caption">{{ cand.suivi.nb_chapitres_termines }} / {{ cand.suivi.nb_chapitres_total }} chapitre{{ cand.suivi.nb_chapitres_total|pluralize }}</span>
+              {% else %}
+              <span class="sa-caption">—</span>
+              {% endif %}
+            </td>
+            <td class="sa-num">
+              {% if cand.suivi %}{{ cand.suivi.finances.reste|floatformat:"0g" }}{% else %}—{% endif %}
+            </td>
+            <td class="sa-num">
+              {% if cand.suivi %}
+              <a class="sa-btn sa-btn--sm" href="{% url 'admin_vague_inscription' cand.configVague_id cand.pk %}">Ouvrir le dossier<span class="sa-visually-hidden"> de {{ cand.formation.nom }}</span></a>
+              {% else %}
+              <a class="sa-link" href="{% url 'admin_candidature_detail' cand.pk %}">Voir la candidature<span class="sa-visually-hidden"> {{ cand.formation.nom }}</span></a>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="6">
+              <div class="sa-empty">
+                <span class="sa-empty__icon sa-empty__icon--neutral" aria-hidden="true"><i class="bi bi-mortarboard"></i></span>
+                <p class="sa-empty__text">Aucune candidature pour cet étudiant.</p>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  {# Paiements #}
+  <section class="sa-card" aria-labelledby="titre-paiements">
+    <div class="sa-card__head">
+      <h2 class="sa-card__title" id="titre-paiements">Historique des paiements</h2>
+      {% if inscriptions_a_payer %}
+      <div class="sa-cluster">
+        {% for inscription in inscriptions_a_payer %}
+        <a class="sa-link" href="{% url 'admin_vague_inscription' inscription.configVague_id inscription.pk %}?payer={{ inscription.pk }}">
+          Enregistrer un paiement{% if inscriptions_a_payer|length > 1 %} · {{ inscription.formation.nom }}{% endif %} →
+        </a>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+    <div class="sa-table-wrap sa-table-wrap--flush" tabindex="0" role="region" aria-label="Tableau : Historique des paiements">
+      <table class="sa-table">
+        <thead>
+          <tr>
+            <th scope="col">Date</th>
+            <th scope="col">Formation</th>
+            <th scope="col" class="sa-num">Montant (FCFA)</th>
+            <th scope="col">Mode</th>
+            <th scope="col">Statut</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for paiement in paiements %}
+          <tr>
+            <td>{{ paiement.date|date:"j M Y" }}</td>
+            <td>{{ paiement.formation.nom }}</td>
+            <td class="sa-num"><b>{{ paiement.montant|floatformat:"0g" }}</b></td>
+            <td>{{ paiement.get_mode_display }}</td>
+            <td>
+              {% if paiement.annule_le %}<span class="sa-badge sa-badge--danger"><i class="bi bi-x-circle" aria-hidden="true"></i>Annulé</span>
+              {% elif paiement.candidats.statut != 'accepte' %}<span class="sa-badge sa-badge--warning"><i class="bi bi-dash-circle" aria-hidden="true"></i>Non comptabilisé</span>
+              {% else %}<span class="sa-badge sa-badge--success"><i class="bi bi-check-circle-fill" aria-hidden="true"></i>Validé</span>{% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="5">
+              <div class="sa-empty">
+                <span class="sa-empty__icon sa-empty__icon--neutral" aria-hidden="true"><i class="bi bi-wallet2"></i></span>
+                <p class="sa-empty__text">Aucun paiement enregistré pour le moment.</p>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
 </div>
 
 {# ---------- Modale : bloquer / débloquer l'accès ---------- #}

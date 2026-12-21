@@ -123,23 +123,112 @@
 }
 
 /* --- Zone formulaire -------------------------------------------------------- */
+/* Fond clair travaillé : brume, deux lueurs discrètes (bleu en haut à droite,
+   turquoise en bas à gauche) et trame de points estompée derrière la carte. */
 .sa-auth__main {
-  background: var(--sa-surface);
+  /* position: relative;
+  isolation: isolate; */
+  overflow: hidden;
   display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  padding: var(--sa-space-8) var(--sa-gutter) var(--sa-space-12);
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--sa-space-6);
+  padding: var(--sa-space-8) var(--sa-gutter) var(--sa-space-10);
+  /* background:
+    radial-gradient(60% 55% at 100% 0%, color-mix(in srgb, var(--sa-blue-200) 55%, transparent), transparent 72%),
+    radial-gradient(55% 55% at 0% 100%, color-mix(in srgb, var(--sa-turquoise-200) 50%, transparent), transparent 72%),
+    var(--sa-gradient-mist); */
 }
-.sa-auth__panel { width: 100%; max-width: 28rem; }
-.sa-auth__panel--wide { max-width: 36rem; }
+/* Trame de points, estompée sur les bords */
+.sa-auth__main::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: radial-gradient(color-mix(in srgb, var(--sa-navy-900) 16%, transparent) 1px, transparent 1.3px);
+  background-size: 22px 22px;
+  opacity: 0.45;
+  -webkit-mask-image: radial-gradient(70% 65% at 50% 45%, var(--sa-navy-900) 0%, transparent 78%);
+  mask-image: radial-gradient(70% 65% at 50% 45%, var(--sa-navy-900) 0%, transparent 78%);
+  pointer-events: none;
+}
+/* Halo bleu très diffus derrière la carte */
+.sa-auth__main::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 12%;
+  left: 50%;
+  width: min(34rem, 90%);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--sa-blue-400) 22%, transparent), transparent 68%);
+  filter: blur(12px);
+  translate: -50% 0;
+  pointer-events: none;
+}
 
-.sa-auth__heading { margin-bottom: var(--sa-space-6); }
+/* Carte du formulaire : feuille blanche posée sur le fond */
+.sa-auth__panel {
+  position: relative;
+  width: 100%;
+  max-width: 31rem;
+  padding: clamp(1.25rem, 0.9rem + 1.8vw, 2.5rem);
+  border: var(--sa-border-width) solid var(--sa-border);
+  border-radius: var(--sa-radius-xl);
+  background: var(--sa-surface);
+  box-shadow: var(--sa-shadow-lg);
+}
+.sa-auth__panel--wide { max-width: 42rem; }
+
+/* Pastille symbole en tête de carte */
+.sa-auth__mark {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  margin-bottom: var(--sa-space-5);
+  border: var(--sa-border-width) solid var(--sa-border-brand);
+  border-radius: var(--sa-radius-md);
+  background: var(--sa-primary-soft);
+}
+.sa-auth__mark img { width: 1.875rem; height: 1.875rem; }
+
+.sa-auth__heading {
+  display: grid;
+  gap: var(--sa-space-2);
+  margin-bottom: var(--sa-space-8);
+}
 .sa-steps + .sa-auth__heading { margin-top: var(--sa-space-6); }
-.sa-auth__heading h2 { margin-bottom: var(--sa-space-2); font-size: clamp(1.5rem, 1.3rem + 0.8vw, 1.875rem); letter-spacing: var(--sa-tracking-display); }
-.sa-auth__heading p { margin: 0; color: var(--sa-text-secondary); }
+.sa-auth__heading h2 {
+  margin: 0;
+  font-size: clamp(1.625rem, 1.35rem + 1vw, 2rem);
+  line-height: 1.1;
+  letter-spacing: var(--sa-tracking-display);
+}
+.sa-auth__heading p {
+  margin: 0;
+  color: var(--sa-text-secondary);
+  font-size: var(--sa-text-sm);
+  line-height: 1.6;
+}
 
+/* Champs : libellés affirmés, respiration un peu plus large */
+.sa-auth .sa-label { font-weight: var(--sa-weight-semibold); }
+.sa-auth .sa-field + .sa-field { margin-top: var(--sa-space-6); }
+.sa-auth .sa-field-row > .sa-field + .sa-field { margin-top: 0; }
+.sa-auth .sa-form-actions { margin-top: var(--sa-space-8); }
+.sa-auth .sa-form-actions .sa-btn--lg { min-height: 3rem; }
+.sa-auth .sa-form-actions .sa-btn--block:not(.sa-btn--secondary):not(.sa-btn--ghost):not(.sa-btn--inverse) {
+  box-shadow: 0 12px 24px -14px color-mix(in srgb, var(--sa-primary) 70%, transparent);
+}
+
+/* Pied de formulaire : « Pas encore de compte ? » séparé par un filet */
 .sa-auth__switch {
   margin: var(--sa-space-6) 0 0;
+  padding-top: var(--sa-space-5);
+  border-top: var(--sa-border-width) solid var(--sa-border);
   text-align: center;
   font-size: var(--sa-text-sm);
   color: var(--sa-text-secondary);
@@ -151,6 +240,27 @@
   font-size: var(--sa-text-xs);
   color: var(--sa-text-muted);
 }
+
+/* Liens utiles sous la carte */
+.sa-auth__foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 var(--sa-space-2);
+  font-size: var(--sa-text-sm);
+}
+.sa-auth__foot a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding-inline: var(--sa-space-2);
+  border-radius: var(--sa-radius-sm);
+  color: var(--sa-text-secondary);
+  font-weight: var(--sa-weight-medium);
+  text-decoration: none;
+  transition: color var(--sa-duration-fast) var(--sa-ease);
+}
+.sa-auth__foot a:hover { color: var(--sa-primary); }
 
 /* --- Desktop : écran partagé ----------------------------------------------- */
 @media (min-width: 992px) {
@@ -170,7 +280,7 @@
   .sa-auth__signature { display: block; }
 
   .sa-auth__main {
-    align-items: center;
+    justify-content: center;
     padding: var(--sa-space-12) clamp(2rem, 5vw, 5rem);
   }
 }

@@ -8,12 +8,16 @@
         .finances = {prix, total_paye, reste, pourcentage, solde} et
         .statut_finance = "solde" | "partiel" | "aucun"
     tarifs        : liste de {formation, nb_inscrits}
-    stats         : {total, encaisse, reste, solde, partiel, aucun} (suivent la formation choisie)
+    stats         : {total, encaisse, reste, attendu, solde, partiel, aucun,
+                    taux_encaissement, taux_solde} (suivent la formation choisie)
+    detail_situation : répartition par statut (nb, part %, encaissé, reste)
+    periodes, periode, libelle_periode : filtre de période des encaissements
     formations, filtre_formation, filtre_statut, filtre_q : filtres
     a_encaisser   : inscriptions non soldées (liste de la fenêtre de paiement)
     payer         : identifiant à ouvrir directement dans la fenêtre (ou None)
     modes, jeton, aujourdhui : pour la fenêtre de paiement (jeton = anti-doublon)
-  GET : vague, formation, statut (solde | partiel | aucun), q, page, payer.
+  GET : vague, formation, statut (solde | partiel | aucun), q, page, payer,
+        periode (1 | 3 | 6 | 12 | tout).
   POST : voir partials/modale_paiement.html (action=payer, jeton, vague, candidat, montant, mode, date).
   Les blocs data-ajax-zone (onglets, resultats) sont remplacés par static/js/filtres_ajax.js
   sans recharger la page. Les classes pill-tabs / pill des onglets sont lues par ce script
@@ -53,43 +57,144 @@
   {# Indicateurs de la vague (suivent la formation choisie) #}
   <div class="row g-3">
     <div class="col-6 col-xl-3">
-      <div class="sa-stat h-100">
-        <span class="sa-stat__label">Total encaissé</span>
+      <div class="sa-stat sa-stat--kpi h-100">
+        <div class="sa-stat__head">
+          <span class="sa-stat__icon" aria-hidden="true"><i class="bi bi-cash-coin"></i></span>
+          <span class="sa-stat__label">Total encaissé</span>
+        </div>
         <span class="sa-stat__value">{{ stats.encaisse|floatformat:"0g" }}<span class="sa-stat__unit"> FCFA</span></span>
-        <span class="sa-stat__meta">{{ vague.nom }}</span>
+        <span class="sa-stat__meta">{{ stats.taux_encaissement }} % de l’attendu ({{ stats.attendu|floatformat:"0g" }} FCFA)</span>
       </div>
     </div>
     <div class="col-6 col-xl-3">
-      <div class="sa-stat h-100">
-        <span class="sa-stat__label">Reste à payer</span>
+      <div class="sa-stat sa-stat--kpi h-100">
+        <div class="sa-stat__head">
+          <span class="sa-stat__icon" aria-hidden="true"><i class="bi bi-hourglass-split"></i></span>
+          <span class="sa-stat__label">Reste à payer</span>
+        </div>
         <span class="sa-stat__value">{{ stats.reste|floatformat:"0g" }}<span class="sa-stat__unit"> FCFA</span></span>
-        <span class="sa-stat__meta">Montant attendu</span>
+        <span class="sa-stat__meta">{{ stats.partiel }} partiel{{ stats.partiel|pluralize }} · {{ stats.aucun }} sans paiement</span>
       </div>
     </div>
     <div class="col-6 col-xl-3">
-      <div class="sa-stat h-100">
-        <span class="sa-stat__label">Étudiants soldés</span>
+      <div class="sa-stat sa-stat--kpi h-100">
+        <div class="sa-stat__head">
+          <span class="sa-stat__icon" aria-hidden="true"><i class="bi bi-check2-circle"></i></span>
+          <span class="sa-stat__label">Étudiants soldés</span>
+        </div>
         <span class="sa-stat__value">{{ stats.solde }}</span>
-        <span class="sa-stat__meta">sur {{ stats.total }} inscrit{{ stats.total|pluralize }}</span>
+        <span class="sa-stat__meta">sur {{ stats.total }} inscrit{{ stats.total|pluralize }} · {{ stats.taux_solde }} %</span>
       </div>
     </div>
     <div class="col-6 col-xl-3">
-      <div class="sa-stat h-100">
-        <span class="sa-stat__label">Aucun paiement</span>
+      <div class="sa-stat sa-stat--kpi h-100">
+        <div class="sa-stat__head">
+          <span class="sa-stat__icon sa-stat__icon--warning" aria-hidden="true"><i class="bi bi-exclamation-circle"></i></span>
+          <span class="sa-stat__label">Aucun paiement</span>
+        </div>
         <span class="sa-stat__value">{{ stats.aucun }}</span>
         <span class="sa-stat__meta">À relancer</span>
       </div>
     </div>
   </div>
 
-  {# Graphiques : situation des inscriptions, encaissements par mois et par mode #}
+  {# Période des encaissements : 1, 3, 6, 12 derniers mois, ou tout l'historique #}
+  <div class="sa-card__head">
+    <h2 class="sa-card__title" id="titre-encaissements">Encaissements</h2>
+    <nav class="sa-tabs pill-tabs" aria-label="Période des encaissements">
+      {% for valeur, libelle in periodes %}
+      <a class="sa-tabs__item pill" href="?vague={{ vague.pk }}&periode={{ valeur }}{% if filtre_formation %}&formation={{ filtre_formation }}{% endif %}{% if filtre_statut %}&statut={{ filtre_statut }}{% endif %}{% if filtre_q %}&q={{ filtre_q|urlencode }}{% endif %}" {% if periode == valeur %}aria-current="page"{% endif %}>{{ libelle }}</a>
+      {% endfor %}
+    </nav>
+  </div>
+
+  {# Graphiques : encaissements sur la période, encaissé vs attendu et modes #}
+  <div class="row g-3">
+    <div class="col-xl-8">
+      {% include "partials/app/graphique.html" with titre="Montants encaissés par mois" sous_titre=vague.nom|add:" · "|add:libelle_periode|add:" · paiements annulés exclus" type="colonnes" points=graph_encaisse_mois unite="FCFA" vide="Aucun paiement enregistré sur cette période." %}
+    </div>
+    <div class="col-xl-4 sa-stack">
+      <section class="sa-card" aria-labelledby="titre-encaisse-attendu">
+        <h2 class="sa-card__title" id="titre-encaisse-attendu">Encaissé vs attendu</h2>
+        <div class="sa-cluster justify-content-between align-items-end">
+          <div>
+            <span class="sa-caption">Encaissé</span>
+            <p class="sa-stat__value mb-0">{{ stats.encaisse|floatformat:"0g" }}<span class="sa-stat__unit"> FCFA</span></p>
+          </div>
+          <div class="text-end">
+            <span class="sa-caption">Attendu</span>
+            <p class="sa-list__title mb-0">{{ stats.attendu|floatformat:"0g" }} FCFA</p>
+          </div>
+        </div>
+        <div>
+          <div class="sa-progress-label"><span>Part encaissée</span><span>{{ stats.taux_encaissement }} %</span></div>
+          <div class="sa-progress" role="progressbar" aria-label="Part encaissée sur le montant attendu" aria-valuenow="{{ stats.taux_encaissement }}" aria-valuemin="0" aria-valuemax="100" style="--value: {{ stats.taux_encaissement }}%"></div>
+        </div>
+        <dl class="sa-details">
+          <div><dt>Montant attendu</dt><dd>{{ stats.attendu|floatformat:"0g" }} FCFA</dd></div>
+          <div><dt>Encaissé</dt><dd>{{ stats.encaisse|floatformat:"0g" }} FCFA</dd></div>
+          <div><dt>Reste à encaisser</dt><dd>{{ stats.reste|floatformat:"0g" }} FCFA</dd></div>
+        </dl>
+      </section>
+      {% include "partials/app/graphique.html" with titre="Montants par mode de paiement" sous_titre=vague.nom|add:" · "|add:libelle_periode type="barres" points=graph_modes unite="FCFA" vide="Aucun paiement enregistré sur cette période." %}
+    </div>
+  </div>
+
+  {# Répartition par statut : effectif, part, montants encaissés et restants #}
   <div class="row g-3">
     <div class="col-xl-7">
-      {% include "partials/app/graphique.html" with titre="Montants encaissés par mois" sous_titre=vague.nom|add:" · 6 derniers mois, paiements annulés exclus" type="colonnes" points=graph_encaisse_mois unite="FCFA" vide="Aucun paiement enregistré sur cette période." %}
+    <section class="sa-card h-100" aria-labelledby="titre-situation">
+      <div class="sa-card__head">
+        <div>
+          <h2 class="sa-card__title" id="titre-situation">Répartition par statut de paiement</h2>
+          <p class="sa-caption">Effectif, part, montants encaissés et restants</p>
+        </div>
+      </div>
+      <div class="sa-table-wrap sa-table-wrap--flush" tabindex="0" role="region" aria-label="Tableau : Répartition par statut de paiement">
+        <table class="sa-table">
+          <thead>
+            <tr>
+              <th scope="col">Statut</th>
+              <th scope="col" class="sa-num">Inscriptions</th>
+              <th scope="col" class="sa-num">Part</th>
+              <th scope="col" class="sa-num">Encaissé (FCFA)</th>
+              <th scope="col" class="sa-num">Reste (FCFA)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for ligne in detail_situation %}
+            <tr>
+              <th scope="row">
+                {% if ligne.ton == "success" %}
+                <span class="sa-badge sa-badge--success"><i class="bi bi-check2" aria-hidden="true"></i>{{ ligne.libelle }}</span>
+                {% elif ligne.ton == "brand" %}
+                <span class="sa-badge sa-badge--brand sa-badge--dot">{{ ligne.libelle }}</span>
+                {% else %}
+                <span class="sa-badge sa-badge--danger"><i class="bi bi-exclamation-circle" aria-hidden="true"></i>{{ ligne.libelle }}</span>
+                {% endif %}
+              </th>
+              <td class="sa-num">{{ ligne.nb }}</td>
+              <td class="sa-num">{{ ligne.part }} %</td>
+              <td class="sa-num">{{ ligne.encaisse|floatformat:"0g" }}</td>
+              <td class="sa-num">{{ ligne.reste|floatformat:"0g" }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row">Total</th>
+              <td class="sa-num">{{ stats.total }}</td>
+              <td class="sa-num">{% if stats.total %}100 %{% else %}—{% endif %}</td>
+              <td class="sa-num">{{ stats.encaisse|floatformat:"0g" }}</td>
+              <td class="sa-num">{{ stats.reste|floatformat:"0g" }}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
     </div>
-    <div class="col-xl-5 sa-stack">
+    <div class="col-xl-5">
       {% include "partials/app/graphique.html" with titre="Situation des inscriptions" sous_titre=vague.nom type="segments" points=graph_situation vide="Aucune inscription dans cette vague." %}
-      {% include "partials/app/graphique.html" with titre="Montants par mode de paiement" sous_titre=vague.nom type="barres" points=graph_modes unite="FCFA" vide="Aucun paiement enregistré." %}
     </div>
   </div>
 
@@ -100,8 +205,8 @@
     <div class="row g-3">
       {% for tarif in tarifs %}
       <div class="col-md-6 col-xl-4">
-        <div class="sa-stat h-100">
-          <span class="sa-stat__label">{{ tarif.formation.nom }}</span>
+        <div class="sa-stat sa-stat--kpi h-100">
+          <div class="sa-stat__head"><span class="sa-stat__icon" aria-hidden="true"><i class="bi bi-tag"></i></span><span class="sa-stat__label">{{ tarif.formation.nom }}</span></div>
           <span class="sa-stat__value">{{ tarif.formation.prix|floatformat:"0g" }}<span class="sa-stat__unit"> FCFA</span></span>
           <span class="sa-stat__meta">Tarif actuel · {{ tarif.nb_inscrits }} inscrit{{ tarif.nb_inscrits|pluralize }}</span>
         </div>
@@ -111,21 +216,29 @@
   </section>
   {% endif %}
 
-  {# Filtres #}
+  <section class="sa-card sa-card--list" aria-labelledby="titre-liste">
+  <div class="sa-card__head">
+    <div>
+      <h2 class="sa-card__title" id="titre-liste">Suivi des paiements</h2>
+      <p class="sa-caption">Une ligne par inscription · montant réglé et reste dû</p>
+    </div>
+  </div>
+{# Filtres #}
   <form method="get" action="{% url 'admin_finance' %}" class="sa-toolbar" data-filtre-ajax data-sans-chargement role="search" aria-label="Filtrer les paiements">
     <input type="hidden" name="vague" value="{{ vague.pk }}" />
+    <input type="hidden" name="periode" value="{{ periode }}" />
     {# Pastilles : remplacées par AJAX (compteurs et pastille active) #}
     <nav class="sa-tabs pill-tabs" aria-label="Filtrer par statut de paiement" data-ajax-zone="onglets">
-      <a class="sa-tabs__item pill" href="?vague={{ vague.pk }}{% if filtre_formation %}&formation={{ filtre_formation }}{% endif %}" {% if not filtre_statut %}aria-current="page"{% endif %}>
+      <a class="sa-tabs__item pill" href="?vague={{ vague.pk }}&periode={{ periode }}{% if filtre_formation %}&formation={{ filtre_formation }}{% endif %}" {% if not filtre_statut %}aria-current="page"{% endif %}>
         Tous <span class="sa-tabs__count">{{ stats.total }}</span>
       </a>
-      <a class="sa-tabs__item pill" href="?vague={{ vague.pk }}&statut=solde{% if filtre_formation %}&formation={{ filtre_formation }}{% endif %}" {% if filtre_statut == 'solde' %}aria-current="page"{% endif %}>
+      <a class="sa-tabs__item pill" href="?vague={{ vague.pk }}&periode={{ periode }}&statut=solde{% if filtre_formation %}&formation={{ filtre_formation }}{% endif %}" {% if filtre_statut == 'solde' %}aria-current="page"{% endif %}>
         Soldés <span class="sa-tabs__count">{{ stats.solde }}</span>
       </a>
-      <a class="sa-tabs__item pill" href="?vague={{ vague.pk }}&statut=partiel{% if filtre_formation %}&formation={{ filtre_formation }}{% endif %}" {% if filtre_statut == 'partiel' %}aria-current="page"{% endif %}>
+      <a class="sa-tabs__item pill" href="?vague={{ vague.pk }}&periode={{ periode }}&statut=partiel{% if filtre_formation %}&formation={{ filtre_formation }}{% endif %}" {% if filtre_statut == 'partiel' %}aria-current="page"{% endif %}>
         Partiels <span class="sa-tabs__count">{{ stats.partiel }}</span>
       </a>
-      <a class="sa-tabs__item pill" href="?vague={{ vague.pk }}&statut=aucun{% if filtre_formation %}&formation={{ filtre_formation }}{% endif %}" {% if filtre_statut == 'aucun' %}aria-current="page"{% endif %}>
+      <a class="sa-tabs__item pill" href="?vague={{ vague.pk }}&periode={{ periode }}&statut=aucun{% if filtre_formation %}&formation={{ filtre_formation }}{% endif %}" {% if filtre_statut == 'aucun' %}aria-current="page"{% endif %}>
         Aucun paiement <span class="sa-tabs__count">{{ stats.aucun }}</span>
       </a>
     </nav>
@@ -145,18 +258,18 @@
   </form>
 
   {# Liste des inscriptions : remplacée par AJAX #}
-  <div class="sa-table-wrap" data-ajax-zone="resultats">
+  <div class="sa-table-wrap sa-table-wrap--flush" tabindex="0" role="region" aria-label="Tableau : Suivi des paiements" data-ajax-zone="resultats">
     <table class="sa-table">
       <thead>
         <tr>
           <th scope="col">Étudiant</th>
           <th scope="col">Formation</th>
-          <th scope="col" class="sa-num">Montant total</th>
-          <th scope="col" class="sa-num">Payé</th>
-          <th scope="col" class="sa-num">Reste</th>
+          <th scope="col" class="sa-num">Montant total (FCFA)</th>
+          <th scope="col" class="sa-num">Payé (FCFA)</th>
+          <th scope="col" class="sa-num">Reste (FCFA)</th>
           <th scope="col">Part payée</th>
           <th scope="col">Statut</th>
-          <th scope="col" class="sa-num"><span class="sa-visually-hidden">Actions</span></th>
+          <th scope="col" class="sa-num">Actions</th>
         </tr>
       </thead>
       <tbody>
@@ -213,13 +326,14 @@
     <div class="sa-table-foot">
       <span>Affichage {{ page_obj.start_index }}–{{ page_obj.end_index }} sur {{ page_obj.paginator.count }}</span>
       <nav class="sa-pagination" aria-label="Pagination">
-        {% if page_obj.has_previous %}<a href="?vague={{ vague.pk }}&statut={{ filtre_statut }}&formation={{ filtre_formation }}&q={{ filtre_q|urlencode }}&page={{ page_obj.previous_page_number }}">← Précédent</a>{% else %}<span aria-disabled="true">← Précédent</span>{% endif %}
+        {% if page_obj.has_previous %}<a href="?vague={{ vague.pk }}&statut={{ filtre_statut }}&formation={{ filtre_formation }}&q={{ filtre_q|urlencode }}&periode={{ periode }}&page={{ page_obj.previous_page_number }}">← Précédent</a>{% else %}<span aria-disabled="true">← Précédent</span>{% endif %}
         <span aria-current="page">{{ page_obj.number }}</span>
-        {% if page_obj.has_next %}<a href="?vague={{ vague.pk }}&statut={{ filtre_statut }}&formation={{ filtre_formation }}&q={{ filtre_q|urlencode }}&page={{ page_obj.next_page_number }}">Suivant →</a>{% else %}<span aria-disabled="true">Suivant →</span>{% endif %}
+        {% if page_obj.has_next %}<a href="?vague={{ vague.pk }}&statut={{ filtre_statut }}&formation={{ filtre_formation }}&q={{ filtre_q|urlencode }}&periode={{ periode }}&page={{ page_obj.next_page_number }}">Suivant →</a>{% else %}<span aria-disabled="true">Suivant →</span>{% endif %}
       </nav>
     </div>
     {% endif %}
   </div>
+</section>
   {% else %}
   <div class="sa-card">
     <div class="sa-empty">

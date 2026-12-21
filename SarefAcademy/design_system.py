@@ -18,7 +18,7 @@ PALETTES = [
         "token": "--sa-blue",
         "teintes": [
             ("50", "#EAEFFD", "dark"), ("100", "#D6DEFB", "dark"), ("200", "#ADBDF7", "dark"),
-            ("300", "#839DF2", "dark"), ("400", "#5A7CEE", "light"), ("500", "#315BEA", "light"),
+            ("300", "#839DF2", "dark"), ("400", "#5A7CEE", "dark"), ("500", "#315BEA", "light"),
             ("600", "#2648CF", "light"), ("700", "#1F3BA8", "light"), ("800", "#1A3087", "light"),
             ("900", "#14255E", "light"),
         ],
@@ -90,6 +90,13 @@ GRAPHIQUES_EXEMPLE = {
         {"libelle": "Acceptées", "valeur": 18, "ton": "success"},
         {"libelle": "En attente", "valeur": 7, "ton": "warning"},
         {"libelle": "Refusées", "valeur": 4, "ton": "danger"},
+    ],
+    "deux_series": [
+        {"libelle": l, "valeur": a, "valeur2": b, "ton": ""}
+        for l, a, b in [
+            ("juil.", 3, 1), ("août", 5, 2), ("sept.", 12, 4),
+            ("oct.", 9, 6), ("nov.", 14, 8), ("déc.", 6, 3),
+        ]
     ],
 }
 

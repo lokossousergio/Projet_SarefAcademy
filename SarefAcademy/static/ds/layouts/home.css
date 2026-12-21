@@ -197,3 +197,133 @@
 @media (min-width: 992px) {
   .sa-home-split > .sa-site-head { position: sticky; top: 6rem; margin-bottom: 0; }
 }
+
+/* 4 bis. CONTACT : canaux + carte de formulaire sur fond clair ============== */
+.sa-home-contact .sa-site-head { margin-bottom: var(--sa-space-8); }
+
+.sa-home-channels {
+  display: grid;
+  gap: var(--sa-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sa-home-channel {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sa-space-4);
+  padding: var(--sa-space-5) var(--sa-space-6);
+  border: var(--sa-border-width) solid var(--sa-border);
+  border-radius: var(--sa-radius-lg);
+  background: var(--sa-surface);
+  color: var(--sa-text);
+  text-decoration: none;
+  box-shadow: var(--sa-shadow-card);
+  transition:
+    background-color var(--sa-duration) var(--sa-ease),
+    border-color var(--sa-duration) var(--sa-ease),
+    box-shadow var(--sa-duration) var(--sa-ease),
+    transform var(--sa-duration) var(--sa-ease);
+}
+.sa-home-channel:hover {
+  border-color: var(--sa-border-brand);
+  background: var(--sa-surface);
+  color: var(--sa-text);
+  box-shadow: var(--sa-shadow-md);
+  transform: translateY(-2px);
+}
+.sa-home-channel:focus-visible {
+  outline: 2px solid var(--sa-focus);
+  outline-offset: 2px;
+}
+.sa-home-channel__icon {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--sa-radius-md);
+  background: var(--sa-blue-500);
+  color: var(--sa-white);
+  font-size: 1.15rem;
+}
+.sa-home-channel--turquoise .sa-home-channel__icon {
+  background: var(--sa-turquoise-50);
+  color: var(--sa-turquoise-700);
+}
+.sa-home-channel__body { display: grid; gap: var(--sa-space-1); min-width: 0; }
+.sa-home-channel__label {
+  color: var(--sa-text-secondary);
+  font-size: var(--sa-text-xs);
+  font-weight: var(--sa-weight-semibold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.sa-home-channel__value {
+  font-family: var(--sa-font-display);
+  font-size: var(--sa-text-md);
+  font-weight: var(--sa-weight-semibold);
+  letter-spacing: var(--sa-tracking-tight);
+  line-height: var(--sa-leading-snug);
+  overflow-wrap: anywhere;
+}
+.sa-home-channel__meta { color: var(--sa-text-secondary); font-size: var(--sa-text-sm); }
+.sa-home-channel__arrow {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: var(--sa-border-width) solid var(--sa-border);
+  border-radius: var(--sa-radius-pill);
+  color: var(--sa-text-secondary);
+  transition:
+    background-color var(--sa-duration) var(--sa-ease),
+    border-color var(--sa-duration) var(--sa-ease),
+    color var(--sa-duration) var(--sa-ease),
+    transform var(--sa-duration) var(--sa-ease);
+}
+.sa-home-channel:hover .sa-home-channel__arrow {
+  border-color: var(--sa-primary);
+  background: var(--sa-primary);
+  color: var(--sa-white);
+  transform: translate(2px, -2px);
+}
+
+.sa-home-contact__note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sa-space-3);
+  margin: var(--sa-space-6) 0 0;
+  color: var(--sa-text-secondary);
+  font-size: var(--sa-text-sm);
+}
+.sa-home-contact__note .bi { flex: none; color: var(--sa-primary); font-size: 1.1em; line-height: 1.5; }
+.sa-home-contact__note a {
+  color: var(--sa-link);
+  font-weight: var(--sa-weight-medium);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.sa-home-contact__note a:hover { color: var(--sa-link-hover); }
+
+/* Carte du formulaire */
+.sa-home-contact__form {
+  border-color: var(--sa-border);
+  box-shadow: var(--sa-shadow-md);
+  color: var(--sa-text);
+}
+.sa-home-contact__form-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sa-space-4);
+  margin-bottom: var(--sa-space-2);
+}
+.sa-home-contact__form-head .sa-card__icon { flex: none; }
+.sa-home-contact__form-head .sa-card__title { margin: 0 0 var(--sa-space-1); }
+.sa-home-contact__form-head .sa-caption { margin: 0; }
+
+@media (max-width: 575.98px) {
+  .sa-home-channel { padding: var(--sa-space-4); gap: var(--sa-space-3); }
+  .sa-home-channel__arrow { display: none; }
+  .sa-home-channel__value { font-size: var(--sa-text-base); letter-spacing: 0; }
+}
