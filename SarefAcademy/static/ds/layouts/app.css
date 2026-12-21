@@ -2,17 +2,17 @@
    SAREF Academy — layout des espaces connectés (templates/layouts/app.html)
    Structure et composants repris de la référence Coursewell (LMS admin
    dashboard, Dribbble) ; seules les couleurs et les polices viennent de la
-   charte : l'orange de la référence devient le Saref Blue, son noir le
-   Deep Navy. Menu latéral blanc (carte d'espace, groupes en majuscules,
-   lien actif sur pastille grise avec liseré bleu, liens de compte et carte
-   profil en bas) ; barre du haut blanche avec recherche et bouton
-   principal ; contenu sur fond gris, cartes blanches à filet fin, 16 px.
-   Sous 992 px : le menu devient un panneau coulissant (offcanvas Bootstrap).
+   charte : le vert de la référence devient le Saref Blue. Menu latéral en
+   carte blanche flottante (espace, recherche, groupes de liens, lien actif
+   bordé de bleu, profil en bas) ; pas de barre de haut : le contenu commence
+   directement par le fil d'Ariane et le titre de la page. Sous 992 px : le
+   menu devient un panneau coulissant (offcanvas Bootstrap) et une barre
+   mobile (logo + menu) reste en haut.
    ========================================================================== */
 
 .sa-shell {
-  --sa-sidebar-w: 15rem;
-  --sa-topbar-h: 4rem;
+  --sa-sidebar-w: 16rem;
+  --sa-sidebar-gap: var(--sa-space-3);
   min-height: 100vh;
   min-height: 100dvh;
   background: var(--sa-bg);
@@ -32,7 +32,6 @@
   gap: var(--sa-space-3);
   height: 100%;
   padding: var(--sa-space-5) var(--sa-space-4) var(--sa-space-4);
-  overflow-y: auto;
 }
 
 .sa-sidebar__head {
@@ -44,46 +43,41 @@
 }
 .sa-sidebar__head .sa-logo { min-height: var(--sa-control-h); }
 .sa-sidebar__head .sa-logo img { height: 1.875rem; }
+.sa-sidebar__head .sa-sidebar__logo-mark { display: none; }
+.sa-sidebar__head-actions { display: flex; align-items: center; gap: var(--sa-space-1); }
+.sa-sidebar__collapse { color: var(--sa-text-muted); }
 
-/* Sélecteur d'espace (façon sélecteur d'établissement de Coursewell) */
+/* Sélecteur d'espace : pastille claire avec un point d'état et le nom
+   de l'espace (façon « Espace guichet » de la référence Minuta). */
 .sa-workspace {
   display: flex;
   align-items: center;
-  gap: var(--sa-space-3);
-  min-height: 3.5rem;
-  padding: var(--sa-space-2) var(--sa-space-3);
-  border: var(--sa-border-width) solid var(--sa-border);
-  border-radius: var(--sa-radius-md);
-  background: var(--sa-surface);
-  box-shadow: var(--sa-shadow-xs);
+  gap: var(--sa-space-2);
+  min-height: 2.5rem;
+  padding: var(--sa-space-2) var(--sa-space-4);
+  border: var(--sa-border-width) solid transparent;
+  border-radius: var(--sa-radius-pill);
+  background: var(--sa-gray-50);
   color: var(--sa-text);
   text-decoration: none;
-  transition: border-color var(--sa-duration-fast) var(--sa-ease),
-              box-shadow var(--sa-duration-fast) var(--sa-ease);
+  transition: background-color var(--sa-duration-fast) var(--sa-ease);
 }
 .sa-workspace:hover {
-  border-color: var(--sa-border-strong);
-  box-shadow: var(--sa-shadow-sm);
+  background: var(--sa-gray-100);
   color: var(--sa-text);
 }
 .sa-workspace__mark {
-  display: grid;
   flex: none;
-  place-items: center;
-  width: 2rem;
-  height: 2rem;
-  border-radius: var(--sa-radius-sm);
-  background: var(--sa-gray-100);
-  color: var(--sa-text);
-  font-family: var(--sa-font-display);
-  font-size: var(--sa-text-sm);
-  font-weight: var(--sa-weight-bold);
-  line-height: 1;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--sa-success);
+  font-size: 0;
+  line-height: 0;
 }
 .sa-workspace__text {
   display: grid;
   flex: 1;
-  gap: 1px;
   min-width: 0;
   line-height: 1.25;
 }
@@ -94,20 +88,60 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.sa-workspace__sub {
-  font-size: var(--sa-text-xs);
-  color: var(--sa-text-secondary);
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
+.sa-workspace__sub { display: none; }
 .sa-workspace > .bi {
   flex: none;
   color: var(--sa-text-muted);
   font-size: 0.8rem;
 }
 
-.sa-sidebar__nav { display: grid; gap: 0; }
+/* Recherche globale, dans le menu (remplace l'ancienne barre du haut) */
+.sa-sidebar__search {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.sa-sidebar__search > .bi {
+  position: absolute;
+  top: 50%;
+  left: var(--sa-space-3);
+  translate: 0 -50%;
+  color: var(--sa-text-muted);
+  font-size: 0.9rem;
+  pointer-events: none;
+}
+.sa-sidebar__search .sa-input {
+  padding-block: 0;
+  padding-left: 2.25rem;
+  padding-right: 2rem;
+  border-color: var(--sa-gray-200);
+  border-radius: var(--sa-radius-sm);
+  background: var(--sa-gray-50);
+}
+.sa-sidebar__search .sa-input:hover { border-color: var(--sa-border-strong); }
+.sa-sidebar__search .sa-input:focus {
+  background: var(--sa-surface);
+  border-color: var(--sa-primary);
+}
+.sa-sidebar__kbd {
+  position: absolute;
+  top: 50%;
+  right: var(--sa-space-2);
+  translate: 0 -50%;
+  padding: 0.0625rem 0.4375rem;
+  border: var(--sa-border-width) solid var(--sa-gray-200);
+  border-radius: var(--sa-radius-xs);
+  background: var(--sa-surface);
+  color: var(--sa-text-muted);
+  font-family: var(--sa-font-body);
+  font-size: var(--sa-text-xs);
+  line-height: 1.4;
+  pointer-events: none;
+}
+/* En mode rail, la recherche devient une icône qui déplie le menu */
+.sa-sidebar__rail-search { display: none; }
+
+.sa-sidebar__nav { display: grid; gap: 0; min-height: 0; overflow-y: auto; }
 
 .sa-sidebar__foot {
   display: grid;
@@ -126,12 +160,12 @@
 }
 
 .sa-nav__caption {
-  margin: var(--sa-space-5) 0 var(--sa-space-1);
-  padding-inline: var(--sa-space-2);
-  font-size: var(--sa-text-2xs);
-  font-weight: var(--sa-weight-semibold);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  margin: var(--sa-space-5) 0 var(--sa-space-2);
+  padding-inline: var(--sa-space-3);
+  font-size: var(--sa-text-xs);
+  font-weight: var(--sa-weight-medium);
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--sa-text-muted);
 }
 .sa-nav__caption:first-child { margin-top: 0; }
@@ -143,12 +177,14 @@
   gap: var(--sa-space-3);
   min-height: 2.25rem;
   padding: 0 var(--sa-space-3);
+  border: var(--sa-border-width) solid transparent;
   border-radius: var(--sa-radius-sm);
   font-size: var(--sa-text-sm);
   font-weight: var(--sa-weight-medium);
   color: var(--sa-gray-700);
   text-decoration: none;
   transition: background-color var(--sa-duration-fast) var(--sa-ease),
+              border-color var(--sa-duration-fast) var(--sa-ease),
               color var(--sa-duration-fast) var(--sa-ease);
 }
 .sa-nav__item .bi {
@@ -161,21 +197,13 @@
   color: var(--sa-text);
 }
 .sa-nav__item[aria-current="page"] {
-  background: var(--sa-gray-100);
-  color: var(--sa-text);
+  background: var(--sa-surface);
+  border-color: var(--sa-primary);
+  color: var(--sa-primary);
   font-weight: var(--sa-weight-semibold);
+  box-shadow: var(--sa-shadow-xs);
 }
-.sa-nav__item[aria-current="page"] .bi { color: var(--sa-text); }
-.sa-nav__item[aria-current="page"]::before {
-  content: "";
-  position: absolute;
-  top: 22%;
-  bottom: 22%;
-  left: calc(var(--sa-space-4) * -1);
-  width: 3px;
-  border-radius: 0 3px 3px 0;
-  background: var(--sa-attention-strong);
-}
+.sa-nav__item[aria-current="page"] .bi { color: var(--sa-primary); }
 /* Compteur d'éléments à traiter, aligné à droite du lien (bleu plein) */
 .sa-nav__count {
   display: inline-grid;
@@ -228,12 +256,14 @@
 .sa-profile form { margin: 0; }
 /* Carte profil en bas du menu (avatar, nom, rôle, déconnexion) */
 .sa-profile--card {
-  padding: var(--sa-space-2) var(--sa-space-2) var(--sa-space-2) var(--sa-space-3);
-  border: var(--sa-border-width) solid var(--sa-border);
-  border-radius: var(--sa-radius-md);
-  background: var(--sa-surface);
-  box-shadow: var(--sa-shadow-xs);
+  padding: var(--sa-space-3) 0 0;
+  border: 0;
+  border-top: var(--sa-border-width) solid var(--sa-border);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
+.sa-sidebar .sa-avatar { border-radius: var(--sa-radius-sm); }
 .sa-profile form .sa-btn { color: var(--sa-text-secondary); }
 
 /* 2. ZONE PRINCIPALE ====================================================== */
@@ -246,89 +276,25 @@
   background: var(--sa-bg);
 }
 
-.sa-topbar {
+.sa-mobilebar {
   position: sticky;
   top: 0;
   z-index: var(--sa-z-sticky);
   display: flex;
   align-items: center;
-  gap: var(--sa-space-2);
-  min-height: var(--sa-topbar-h);
+  justify-content: space-between;
+  min-height: 3.5rem;
   padding: 0 var(--sa-space-4);
   border-bottom: var(--sa-border-width) solid var(--sa-border);
   background: var(--sa-surface);
 }
-.sa-topbar__symbol { display: none; }
+.sa-mobilebar .sa-logo img { height: 1.75rem; width: auto; }
 
-/* Recherche de la barre du haut : champ gris clair, loupe, raccourci « / » */
-.sa-topbar__search {
-  position: relative;
-  flex: 0 1 20rem;
-  min-width: 0;
-}
-.sa-topbar__search > .bi {
-  position: absolute;
-  top: 50%;
-  left: var(--sa-space-3);
-  translate: 0 -50%;
-  color: var(--sa-text-muted);
-  pointer-events: none;
-}
-.sa-topbar__search .sa-input {
-  padding-inline: calc(var(--sa-space-3) * 2 + 1rem) var(--sa-space-10);
-  border-color: var(--sa-gray-200);
-  background: var(--sa-gray-50);
-}
-.sa-topbar__search .sa-input:focus { background: var(--sa-surface); }
-.sa-topbar__kbd {
-  position: absolute;
-  top: 50%;
-  right: var(--sa-space-2);
-  translate: 0 -50%;
-  padding: 0.0625rem 0.4375rem;
-  border: var(--sa-border-width) solid var(--sa-gray-200);
-  border-radius: var(--sa-radius-xs);
-  background: var(--sa-surface);
-  color: var(--sa-text-muted);
-  font-family: var(--sa-font-body);
-  font-size: var(--sa-text-xs);
-  pointer-events: none;
-}
-/* Avec une recherche, le fil d'Ariane ne reste que pour les lecteurs d'écran */
-.sa-topbar:has(.sa-topbar__search) .sa-topbar__crumbs {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-@media (max-width: 575.98px) {
-  .sa-topbar__search { flex: 1 1 auto; }
-  .sa-topbar__kbd { display: none; }
-  .sa-topbar__actions > .sa-btn { display: none; } /* le bouton principal reste dans la page */
-}
-.sa-topbar__crumbs { min-width: 0; }
-.sa-topbar__crumbs ol {
-  gap: var(--sa-space-2);
-  font-size: var(--sa-text-sm);
-  color: var(--sa-text-muted);
-}
-.sa-topbar__crumbs li {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.sa-topbar__crumbs li + li::before { color: var(--sa-gray-300); }
-.sa-topbar__crumbs [aria-current="page"] { color: var(--sa-text); font-weight: var(--sa-weight-medium); }
-.sa-topbar__actions {
-  display: flex;
-  align-items: center;
-  gap: var(--sa-space-2);
-  margin-left: auto;
-}
-.sa-topbar__avatar { width: 2.75rem; height: 2.75rem; font-size: var(--sa-text-sm); text-decoration: none; } /* cible tactile 44 px */
-.sa-topbar__avatar:hover { color: var(--sa-text); box-shadow: var(--sa-ring); }
+/* Fil d'Ariane discret au-dessus du titre de page */
+.sa-page__crumbs { margin-bottom: var(--sa-space-3); }
+.sa-page__crumbs ol { font-size: var(--sa-text-xs); color: var(--sa-text-muted); }
+.sa-page__crumbs [aria-current="page"] { color: var(--sa-text-secondary); font-weight: var(--sa-weight-medium); }
+
 /* Avatars à initiales : neutres en mode application (les photos restent telles quelles) */
 .sa-app .sa-avatar { background: var(--sa-gray-200); color: var(--sa-text); }
 .sa-app .sa-avatar--attention { background: var(--sa-attention-bg); color: var(--sa-attention); }
@@ -377,32 +343,129 @@
 
 /* Sur mobile, le fil d'Ariane est réduit à son dernier niveau. */
 @media (max-width: 575.98px) {
-  .sa-topbar__crumbs li:not(:last-child) { display: none; }
-  .sa-topbar__crumbs li::before { display: none; }
+  .sa-page__crumbs li:not(:last-child) { display: none; }
+  .sa-page__crumbs li::before { display: none; }
   .sa-page-header__actions { width: 100%; }
   .sa-page-header__actions .sa-btn { flex: 1 1 auto; }
 }
 
-/* 3. DESKTOP (≥ 992 px) : menu fixe blanc + contenu sur fond gris ========== */
+/* 3. DESKTOP (≥ 992 px) : menu en carte flottante blanche + contenu sur fond gris */
 @media (min-width: 992px) {
   .sa-shell {
     display: grid;
-    grid-template-columns: var(--sa-sidebar-w) minmax(0, 1fr);
+    grid-template-columns: calc(var(--sa-sidebar-w) + var(--sa-sidebar-gap) * 2) minmax(0, 1fr);
+    transition: grid-template-columns var(--sa-duration-base) var(--sa-ease);
   }
 
+  /* Le menu devient une carte blanche détachée des bords (comme la référence),
+     avec marge autour, coins arrondis et filet fin. */
   .sa-sidebar {
     position: sticky;
     top: 0;
     height: 100vh;
     height: 100dvh;
-    border-right: var(--sa-border-width) solid var(--sa-border);
+    padding: var(--sa-sidebar-gap);
+    border-right: 0;
+    background: transparent;
   }
-  .sa-sidebar__close,
-  .sa-topbar__menu,
-  .sa-topbar__me { display: none; } /* le profil est en bas du menu */
+  .sa-sidebar__inner {
+    height: 100%;
+    padding: var(--sa-space-4) var(--sa-space-3) var(--sa-space-3);
+    border: var(--sa-border-width) solid var(--sa-border);
+    border-radius: var(--sa-radius-lg);
+    background: var(--sa-surface);
+    box-shadow: var(--sa-shadow-xs);
+  }
+  .sa-mobilebar { display: none; }
+  .sa-sidebar__close { display: none; } /* le profil est en bas du menu */
 
-  .sa-topbar { padding-inline: var(--sa-space-8); }
   .sa-page { padding: var(--sa-space-6) var(--sa-space-8) var(--sa-space-16); }
+
+  /* --- Sidebar repliable (rail d'icônes) --- */
+  .sa-shell.sa-shell--collapsed { --sa-sidebar-w: 4.5rem; }
+  .sa-shell--collapsed .sa-sidebar__inner { padding-inline: var(--sa-space-2); align-items: stretch; }
+  .sa-shell--collapsed .sa-sidebar__head {
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--sa-space-2);
+    padding-inline: 0;
+  }
+  .sa-shell--collapsed .sa-sidebar__logo-full { display: none; }
+  .sa-shell--collapsed .sa-sidebar__head .sa-sidebar__logo-mark { display: block; height: 2rem; width: 2rem; }
+  .sa-shell--collapsed .sa-workspace,
+  .sa-shell--collapsed .sa-sidebar__search { display: none; }
+  .sa-shell--collapsed .sa-sidebar__rail-search {
+    display: inline-grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    margin-inline: auto;
+    border: 0;
+    border-radius: var(--sa-radius-sm);
+    background: transparent;
+    color: var(--sa-text-secondary);
+    font-size: 1.15rem;
+    cursor: pointer;
+    transition: background-color var(--sa-duration-fast) var(--sa-ease),
+                color var(--sa-duration-fast) var(--sa-ease);
+  }
+  .sa-shell--collapsed .sa-sidebar__rail-search:hover {
+    background: var(--sa-gray-50);
+    color: var(--sa-text);
+  }
+  .sa-shell--collapsed .sa-nav__count { display: none; }
+  .sa-shell--collapsed .sa-nav__caption {
+    position: relative;
+    margin: var(--sa-space-4) 0 var(--sa-space-1);
+    padding: 0;
+    font-size: 0;
+    line-height: 0;
+    color: transparent;
+    text-align: center;
+  }
+  .sa-shell--collapsed .sa-nav__caption::after {
+    content: "";
+    display: block;
+    height: 1px;
+    margin-inline: var(--sa-space-2);
+    background: var(--sa-border);
+  }
+  .sa-shell--collapsed .sa-nav__item {
+    justify-content: center;
+    gap: 0;
+    width: 2.5rem;
+    min-height: 2.5rem;
+    margin-inline: auto;
+    padding-inline: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    font-size: 0; /* masque le texte, icône conservée */
+  }
+  .sa-shell--collapsed .sa-nav__item .bi { font-size: 1.15rem; }
+  .sa-shell--collapsed .sa-sidebar__foot { align-items: stretch; }
+  .sa-shell--collapsed .sa-profile__card,
+  .sa-shell--collapsed .sa-profile--card { padding-top: var(--sa-space-3); }
+  .sa-shell--collapsed .sa-profile__text,
+  .sa-shell--collapsed .sa-profile__more { display: none; }
+  .sa-shell--collapsed .sa-profile__toggle { justify-content: center; padding-inline: var(--sa-space-1); }
+  .sa-shell--collapsed .sa-profile--card .sa-menu {
+    --bs-dropdown-min-width: 12.5rem;
+    min-width: 12.5rem;
+    left: calc(100% + var(--sa-space-2)) !important;
+    right: auto !important;
+    bottom: 0 !important;
+    top: auto !important;
+    transform: none !important;
+  }
+  .sa-shell--collapsed .sa-tip { display: none; }
+  .sa-shell--collapsed .sa-nav__item { font-size: 0; }
+}
+
+@media (max-width: 991.98px) {
+  .sa-sidebar__collapse,
+  .sa-sidebar__rail-search { display: none !important; }
+  .sa-sidebar__head .sa-sidebar__logo-mark { display: none; }
+  .sa-page__crumbs { margin-bottom: var(--sa-space-2); }
 }
 
 /* 4. HABILLAGE COURSEWELL DES COMPOSANTS EN MODE APPLICATION ==============
@@ -545,7 +608,6 @@
 .sa-app .sa-chart__legend--series .sa-chart__swatch { grid-area: point; }
 .sa-app .sa-chart__legend--series .sa-chart__legend-label { grid-area: libelle; font-size: var(--sa-text-caption); }
 .sa-app .sa-chart__legend-peak .sa-chart__legend-label { grid-column: 1 / -1; }
-.sa-app .sa-chart__data summary { font-size: var(--sa-text-caption); font-weight: var(--sa-weight-semibold); }
 .sa-app .sa-chart .sa-table-wrap {
   padding-inline: 0;
   border: var(--sa-border-width) solid var(--sa-border);
@@ -1027,7 +1089,7 @@
 /* 9. COMPTE ================================================================
    Carte profil cliquable (seul accès au profil) qui ouvre un menu vers le
    haut, et carte d'astuce au-dessus. */
-.sa-profile--card { position: relative; padding: 0; }
+.sa-profile--card { position: relative; padding: var(--sa-space-3) 0 0; }
 .sa-profile__toggle {
   display: flex;
   align-items: center;

@@ -65,9 +65,8 @@
     <div class="sa-chart__plot" data-chart-plot></div>
     <ul class="sa-chart__keys" data-chart-keys hidden></ul>
     <p class="sa-chart__empty" data-chart-empty hidden>Pas encore de données.</p>
-    <details class="sa-chart__data" data-chart-data>
-      <summary>Voir les données</summary>
-      <div class="sa-table-wrap" tabindex="0" role="region" aria-label="Tableau : données du graphique">
+    <div class="sa-chart__data sa-visually-hidden" data-chart-data>
+      <div class="sa-table-wrap" role="region" aria-label="Tableau : données du graphique">
         <table class="sa-table">
           <thead><tr><th scope="col">Période</th><th scope="col" class="sa-num">Candidatures</th><th scope="col" class="sa-num">Chapitres terminés</th></tr></thead>
           <tbody>
@@ -80,7 +79,7 @@
           </tbody>
         </table>
       </div>
-    </details>
+    </div>
   </figure>
 
   <section class="sa-stack" aria-labelledby="titre-a-traiter-demo">

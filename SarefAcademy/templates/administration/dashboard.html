@@ -30,6 +30,7 @@
 {% block page_actions %}
 <a class="sa-btn sa-btn--secondary" href="{% url 'admin_vagues' %}"><i class="bi bi-calendar3" aria-hidden="true"></i>{% if vague_courante %}{{ vague_courante.nom }}{% else %}Toutes les vagues{% endif %}</a>
 <a class="sa-btn sa-btn--secondary" href="{% url 'admin_candidatures' %}"><i class="bi bi-sliders" aria-hidden="true"></i>Candidatures</a>
+<a class="sa-btn" href="{% url 'admin_configuration_vague' %}"><i class="bi bi-plus-lg" aria-hidden="true"></i>Nouvelle vague</a>
 {% endblock %}
 
 {% block content %}

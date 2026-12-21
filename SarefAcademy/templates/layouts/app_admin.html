@@ -4,6 +4,7 @@
   Contexte : request.user (superuser, vues @admin_requis).
 {% endcomment %}
 {% block app_home %}{% url 'admin_dashboard' %}{% endblock %}
+{% block app_home_mobile %}{% url 'admin_dashboard' %}{% endblock %}
 {% block app_espace %}Administration{% endblock %}
 {% block app_espace_initiale %}A{% endblock %}
 {% block app_espace_sub %}Pilotage SAREF Academy{% endblock %}
@@ -12,24 +13,15 @@
 {% block app_nav %}{% include "partials/app/nav_admin.html" %}{% endblock %}
 
 {% block app_search %}
-<form class="sa-topbar__search" method="get" action="{% url 'admin_etudiants' %}" role="search">
+<form class="sa-sidebar__search" method="get" action="{% url 'admin_etudiants' %}" role="search">
   <label class="sa-visually-hidden" for="recherche-globale">Rechercher un étudiant</label>
   <i class="bi bi-search" aria-hidden="true"></i>
-  <input class="sa-input" type="search" id="recherche-globale" name="q" placeholder="Rechercher un étudiant" autocomplete="off" value="{{ request.GET.q|default:'' }}" />
-  <kbd class="sa-topbar__kbd" aria-hidden="true">/</kbd>
+  <input class="sa-input" type="search" id="recherche-globale" name="q" placeholder="Rechercher…" autocomplete="off" value="{{ request.GET.q|default:'' }}" />
+  <kbd class="sa-sidebar__kbd" aria-hidden="true">/</kbd>
 </form>
-{% endblock %}
-
-{% block app_cta %}
-<a class="sa-btn" href="{% url 'admin_configuration_vague' %}"><i class="bi bi-plus-lg" aria-hidden="true"></i>Nouvelle vague</a>
-{% endblock %}
-
-{% block app_nav_foot %}
-<aside class="sa-tip" aria-label="Astuce">
-  <span class="sa-tip__icon" aria-hidden="true"><i class="bi bi-lightning-charge"></i></span>
-  <p class="sa-tip__title">Recherche rapide</p>
-  <p class="sa-tip__text">Appuyez sur <kbd>/</kbd> pour trouver un étudiant par son nom ou son e-mail.</p>
-</aside>
+<button type="button" class="sa-sidebar__rail-search" data-sa-sidebar-search aria-label="Rechercher un étudiant" title="Rechercher (/)">
+  <i class="bi bi-search" aria-hidden="true"></i>
+</button>
 {% endblock %}
 
 {% block app_user %}

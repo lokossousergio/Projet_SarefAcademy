@@ -34,6 +34,7 @@ urlpatterns = [
     path('formateur/formations/<int:formation_id>/', views.formateur_formation_detail, name='formateur_formation_detail'),
     path('formateur/chapitre/<int:formation_id>/<int:chapitre_id>/', views.formateur_chapitre_detail, name='formateur_chapitre_detail'),
     path('formateur/etudiants/', views.formateur_etudiants, name='formateur_etudiants'),
+    path('formateur/profil/', views.formateur_profil, name='formateur_profil'),
 
     # ===== Espace Étudiant =====
     path('etudiant/', views.etudiant_dashboard, name='etudiant_dashboard'),

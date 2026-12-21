@@ -164,7 +164,13 @@
         }
 
         form.dataset.phoneValidated = "1";
-        form.requestSubmit(event.submitter || undefined);
+        // Hors de la tâche de l'événement en cours : le navigateur ignore un
+        // requestSubmit appelé pendant que l'événement « submit » se propage
+        // encore (le formulaire ne partirait jamais).
+        const submitter = event.submitter || undefined;
+        window.setTimeout(function () {
+          form.requestSubmit(submitter);
+        }, 0);
       });
     });
   }

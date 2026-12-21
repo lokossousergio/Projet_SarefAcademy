@@ -1542,6 +1542,78 @@ def formateur_dashboard(request):
     })
 
 
+def _formateur_modifier_profil(request, formateur):
+    """Action « modifier_profil » : coordonnées du formateur connecté.
+
+    Les formations, l'activation du compte et le mot de passe restent gérés
+    par l'administration : le formateur ne modifie que ses informations.
+    """
+    donnees = {
+        "prenom": request.POST.get("prenom", "").strip(),
+        "nom": request.POST.get("nom", "").strip(),
+        "email": request.POST.get("email", "").strip().lower(),
+        "telephone": request.POST.get("telephone", "").strip(),
+    }
+    telephone, erreur_telephone = normaliser_telephone(
+        donnees["telephone"], request.POST.get("telephone_region", "BJ")
+    )
+    if not all(donnees.values()):
+        messages.error(request, "Le prénom, le nom, l’adresse e-mail et le téléphone sont obligatoires.")
+        return False
+    if not nom_personne_valide(donnees["prenom"]) or not nom_personne_valide(donnees["nom"]):
+        messages.error(request, "Le prénom et le nom doivent contenir au moins 2 caractères (lettres, espaces, apostrophes ou tirets).")
+        return False
+    if erreur_telephone:
+        messages.error(request, erreur_telephone)
+        return False
+    try:
+        validate_email(donnees["email"])
+    except ValidationError:
+        messages.error(request, "Saisissez une adresse e-mail valide.")
+        return False
+    if _email_deja_pris(donnees["email"], formateur):
+        messages.error(request, "Cette adresse e-mail est déjà utilisée par un autre compte.")
+        return False
+
+    try:
+        with transaction.atomic():
+            formateur.prenom = donnees["prenom"]
+            formateur.nom = donnees["nom"]
+            formateur.email = donnees["email"]
+            formateur.telephone = telephone
+            user = formateur.user
+            if user is not None:
+                # L'adresse e-mail sert aussi d'identifiant de connexion.
+                user.username = donnees["email"]
+                user.email = donnees["email"]
+                user.save(update_fields=["username", "email"])
+            formateur.save()
+    except IntegrityError:
+        messages.error(request, "Impossible d’enregistrer le profil : cette adresse e-mail est déjà utilisée.")
+        return False
+
+    messages.success(request, "Vos informations ont été mises à jour.")
+    return True
+
+
+@formateur_requis
+def formateur_profil(request):
+    """Profil du formateur connecté : coordination et formations assignées.
+
+    POST (champ action) : modifier_profil (prenom, nom, email, telephone,
+    telephone_region). Le mot de passe reste défini par l'administration.
+    """
+    formateur = request.formateur
+    if request.method == "POST":
+        if request.POST.get("action") == "modifier_profil":
+            _formateur_modifier_profil(request, formateur)
+        return redirect("formateur_profil")
+    return render(request, "formateur/profil.html", {
+        "formateur": formateur,
+        "formations": formateur.formations.order_by("nom"),
+    })
+
+
 @formateur_requis
 def formateur_etudiants(request):
     """Étudiants inscrits dans les formations du formateur, dans un tableau.

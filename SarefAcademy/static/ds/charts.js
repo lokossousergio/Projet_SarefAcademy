@@ -2,7 +2,7 @@
    SAREF Academy — Graphiques (design system)
    Dessine chaque <figure class="sa-chart" data-chart="..."> à partir de son
    tableau (partials/app/graphique.html). Le tableau reste la source et la vue
-   accessible : il est refermé sous le graphique, jamais supprimé.
+   accessible : il est masqué visuellement (lecteurs d'écran), jamais supprimé.
 
    Types (data-chart) :
      colonnes   évolution dans le temps, une ou deux séries (SVG, un seul axe)
@@ -331,9 +331,10 @@
     majLegendeSeries(figure, points, unite, vide);
     if (!vide) dessin(figure, zone, points, unite);
     if (!figure.dataset.pret) {
-      // Graphique dessiné : le tableau reste disponible, refermé dessous
+      // Graphique dessiné : le tableau reste disponible pour les lecteurs d'écran
       figure.dataset.pret = "1";
-      figure.querySelector("[data-chart-data]").open = false;
+      var donnees = figure.querySelector("[data-chart-data]");
+      if (donnees && "open" in donnees) donnees.open = false;
     }
   }
 

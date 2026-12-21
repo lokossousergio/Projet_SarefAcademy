@@ -1,7 +1,7 @@
 {% comment %}
   Graphique des espaces connectés (mode sa-app). Dessiné par static/ds/charts.js
   à partir du tableau ci-dessous, qui reste la vue accessible des données
-  (lisible sans JavaScript, et ouvrable sous le graphique).
+  (conservé pour les lecteurs d'écran, invisible à l'écran).
 
   Paramètres :
     titre        ce que montre le graphique (pas la conclusion)
@@ -25,9 +25,8 @@
   <div class="sa-chart__plot" data-chart-plot></div>
   <ul class="sa-chart__keys" data-chart-keys hidden></ul>
   <p class="sa-chart__empty" data-chart-empty hidden>{{ vide|default:"Pas encore de données sur cette période." }}</p>
-  <details class="sa-chart__data" open data-chart-data>
-    <summary>Voir les données</summary>
-    <div class="sa-table-wrap" tabindex="0" role="region" aria-label="Tableau : Données du graphique {{ titre }}">
+  <div class="sa-chart__data sa-visually-hidden" data-chart-data>
+    <div class="sa-table-wrap" role="region" aria-label="Tableau : Données du graphique {{ titre }}">
       <table class="sa-table">
         <thead>
           <tr>
@@ -53,5 +52,5 @@
         </tbody>
       </table>
     </div>
-  </details>
+  </div>
 </figure>

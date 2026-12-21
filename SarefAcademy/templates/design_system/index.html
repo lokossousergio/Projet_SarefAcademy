@@ -438,7 +438,7 @@
     <!-- GRAPHIQUES ========================================================== -->
     <section class="ds-section sa-app" id="graphiques">
       <h2>Graphiques</h2>
-      <p class="sa-text-secondary">Partial <code>partials/app/graphique.html</code>, dessiné par <code>static/ds/charts.js</code> à partir de son tableau (vue accessible, refermée sous le graphique). Une série = bleu SAREF ; répartitions = couleurs d’état réservées, toujours avec une légende chiffrée. Survol et focus clavier affichent la valeur. Données d’exemple.</p>
+      <p class="sa-text-secondary">Partial <code>partials/app/graphique.html</code>, dessiné par <code>static/ds/charts.js</code> à partir de son tableau (vue accessible pour les lecteurs d'écran, masquée à l'écran). Une série = bleu SAREF ; répartitions = couleurs d’état réservées, toujours avec une légende chiffrée. Survol et focus clavier affichent la valeur. Données d’exemple.</p>
       <div class="row g-3">
         <div class="col-lg-7 sa-stack">
           {% include "partials/app/graphique.html" with titre="Colonnes : évolution dans le temps" sous_titre="Exemple · 6 mois" type="colonnes" points=graphiques.colonnes %}
