@@ -21,7 +21,7 @@
   flex-direction: column;
   gap: var(--sa-space-6);
   padding: var(--sa-space-6) var(--sa-gutter) var(--sa-space-8);
-  background: var(--sa-navy-950);
+  background: linear-gradient(155deg, var(--sa-blue-800) 0%, var(--sa-blue-700) 30%, var(--sa-blue-600) 62%, var(--sa-blue-500) 100%);
   color: var(--sa-text-inverse);
 }
 /* Lueurs diffuses (Saref Blue en haut, Turquoise en bas) : dégradés de la charte,
@@ -40,14 +40,14 @@
   left: -30%;
   width: 90%;
   aspect-ratio: 1;
-  background: rgb(49 91 234 / 0.6);
+  background: color-mix(in srgb, var(--sa-blue-300) 55%, transparent);
 }
 .sa-auth__brand::after {
   right: -25%;
   bottom: -30%;
   width: 70%;
   aspect-ratio: 1;
-  background: rgb(41 171 187 / 0.22);
+  background: color-mix(in srgb, var(--sa-turquoise-400) 55%, transparent);
 }
 
 .sa-auth__top {
@@ -61,7 +61,7 @@
   align-items: center;
   gap: var(--sa-space-2);
   min-height: 2.75rem;
-  color: var(--sa-text-inverse-muted);
+  color: var(--sa-blue-50);
   font-size: var(--sa-text-sm);
   font-weight: var(--sa-weight-semibold);
   text-decoration: none;
@@ -76,11 +76,12 @@
   letter-spacing: var(--sa-tracking-display);
   color: var(--sa-white);
 }
+.sa-auth__brand .sa-overline { color: var(--sa-blue-50); }
 .sa-auth__lead {
   margin: 0;
   font-size: var(--sa-text-md);
   line-height: 1.55;
-  color: rgb(255 255 255 / 0.68);
+  color: var(--sa-blue-50);
 }
 
 .sa-auth__points {
@@ -98,7 +99,7 @@
   padding-block: var(--sa-space-4);
   border-bottom: var(--sa-border-width) solid var(--sa-border-inverse);
   font-size: var(--sa-text-sm);
-  color: rgb(255 255 255 / 0.62);
+  color: var(--sa-blue-50);
 }
 .sa-auth__points strong { display: block; margin-bottom: 0.1rem; color: var(--sa-white); font-weight: var(--sa-weight-medium); font-size: var(--sa-text-base); }
 .sa-auth__points .bi {
@@ -109,7 +110,7 @@
   border: var(--sa-border-width) solid var(--sa-border-inverse);
   border-radius: var(--sa-radius-sm);
   background: rgb(255 255 255 / 0.04);
-  color: var(--sa-green-400);
+  color: var(--sa-white);
   font-size: 0.95rem;
 }
 
@@ -119,7 +120,7 @@
   font-family: var(--sa-font-display);
   font-weight: var(--sa-weight-medium);
   font-size: var(--sa-text-sm);
-  color: rgb(255 255 255 / 0.5);
+  color: var(--sa-blue-100);
 }
 
 /* --- Zone formulaire -------------------------------------------------------- */

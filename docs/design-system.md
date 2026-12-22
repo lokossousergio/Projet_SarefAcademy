@@ -184,7 +184,7 @@ Blocs : voir l'en-tête de `templates/layouts/app.html`. Démonstration : `/desi
 
 Décision de l'utilisateur : les interfaces des espaces connectés reprennent la référence Dribbble « LMS admin dashboard Coursewell » pour tout (mise en page, menu, barre du haut, cartes, graphiques, tableaux, densité), **sauf les couleurs et les polices**, qui restent celles de la charte. Le contenu reste celui de SAREF : aucun texte ni aucune donnée de la référence.
 
-- **Traduction des couleurs** : l'orange de la référence (bouton, élément phare, « à traiter ») devient le Saref Blue (`--sa-attention-*`), son orange pâle devient `--sa-blue-200` (`--sa-data-soft`) et son noir devient le Deep Navy (`--sa-data-strong`). Dans `sa-app`, `--sa-warning-*` pointe sur `--sa-attention-*`.
+- **Traduction des couleurs** : l'orange de la référence (bouton, élément phare, « à traiter ») devient le Saref Blue (`--sa-attention-*`), son orange pâle devient le Turquoise (`--sa-data-soft`) et son noir devient le Saref Blue (`--sa-data-strong`). La coquille et les cartes sont blanches, séparées par un filet fin. Dans `sa-app`, `--sa-warning-*` pointe sur `--sa-attention-*`.
 - **Coquille** (`layouts/app.html`) : menu de 15 rem (carte d'espace, groupes en majuscules, lien actif sur pastille grise avec liseré bleu), et en bas les liens de compte (`app_nav_foot`) et la carte profil (`.sa-profile--card`). Barre du haut : recherche (`app_search`, raccourci « / » géré par `ds.js`) à la place du fil d'Ariane, puis le bouton principal (`app_cta`).
 - **Grille des tableaux de bord** : `.sa-dash` > `__kpis` (4 chiffres clés), `__main` (graphique 2/3 + panneau 1/3), cartes de liste, `__pair` (deux cartes).
 - **Composants** :
