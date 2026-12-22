@@ -327,3 +327,112 @@
   .sa-home-channel__arrow { display: none; }
   .sa-home-channel__value { font-size: var(--sa-text-base); letter-spacing: 0; }
 }
+
+/* 5. CHIFFRES CLÉS ET TÉMOIGNAGES ==========================================
+   Bande de chiffres sous le hero, puis trois avis en cartes.
+   ⚠️ Contenus de démonstration (index.html) à remplacer par des données réelles. */
+
+.sa-home-trust {
+  border-bottom: var(--sa-border-width) solid var(--sa-border);
+  background: var(--sa-surface);
+}
+.sa-home-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sa-space-6) var(--sa-space-4);
+  margin: 0;
+  padding-block: var(--sa-space-8);
+}
+.sa-home-stat {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: var(--sa-space-1);
+  min-width: 0;
+}
+.sa-home-stat dd {
+  margin: 0;
+  color: var(--sa-primary);
+  font-family: var(--sa-font-display);
+  font-size: clamp(1.75rem, 1.35rem + 1.4vw, 2.5rem);
+  font-weight: var(--sa-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--sa-tracking-display);
+  line-height: 1;
+}
+.sa-home-stat dd span { font-size: 0.7em; vertical-align: 0.12em; margin-left: 0.05em; }
+.sa-home-stat dt {
+  color: var(--sa-text-secondary);
+  font-size: var(--sa-text-xs);
+  font-weight: var(--sa-weight-medium);
+  letter-spacing: 0.04em;
+  line-height: 1.4;
+}
+@media (min-width: 992px) {
+  .sa-home-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0;
+    padding-block: var(--sa-space-10);
+  }
+  .sa-home-stat {
+    padding-inline: var(--sa-space-6);
+    border-left: var(--sa-border-width) solid var(--sa-border);
+  }
+  .sa-home-stat:first-child { padding-left: 0; border-left: 0; }
+  .sa-home-stat:last-child { padding-right: 0; }
+}
+
+.sa-home-reviews {
+  display: grid;
+  gap: var(--sa-space-5);
+  margin-top: var(--sa-space-10);
+}
+@media (min-width: 768px) {
+  .sa-home-reviews { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.sa-home-review {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sa-space-4);
+  margin: 0;
+  padding: var(--sa-space-6);
+  border: var(--sa-border-width) solid var(--sa-border);
+  border-radius: var(--sa-radius-lg);
+  background: var(--sa-surface);
+  box-shadow: var(--sa-shadow-card);
+}
+.sa-home-review__mark {
+  color: var(--sa-blue-200);
+  font-size: 2rem;
+  line-height: 0.8;
+}
+.sa-home-review blockquote {
+  flex: 1;
+  margin: 0;
+  color: var(--sa-text);
+  font-size: var(--sa-text-base);
+  line-height: 1.6;
+}
+.sa-home-review figcaption {
+  display: flex;
+  align-items: center;
+  gap: var(--sa-space-3);
+  padding-top: var(--sa-space-4);
+  border-top: var(--sa-border-width) solid var(--sa-border);
+}
+.sa-home-review__avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--sa-radius-pill);
+  background: var(--sa-primary-soft);
+  color: var(--sa-blue-600);
+  font-family: var(--sa-font-display);
+  font-size: var(--sa-text-sm);
+  font-weight: var(--sa-weight-semibold);
+  letter-spacing: 0.01em;
+}
+.sa-home-review__who { display: grid; gap: 2px; min-width: 0; line-height: 1.35; }
+.sa-home-review__name { color: var(--sa-text); font-weight: var(--sa-weight-semibold); }
+.sa-home-review__meta { color: var(--sa-text-secondary); font-size: var(--sa-text-xs); }
