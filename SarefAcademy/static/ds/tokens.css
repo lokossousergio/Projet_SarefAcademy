@@ -95,10 +95,10 @@
   --sa-attention-border: var(--sa-blue-100);
 
   /* Données (graphiques et jauges du mode application) */
-  --sa-data-strong: var(--sa-navy-900);
+  --sa-data-strong: var(--sa-blue-500);
   --sa-data-mid: var(--sa-gray-400);
   --sa-data-muted: var(--sa-gray-300);
-  --sa-data-soft: var(--sa-blue-200);
+  --sa-data-soft: var(--sa-turquoise-500);
   --sa-data-track: var(--sa-gray-100);
 
   --sa-info: var(--sa-blue-600);
@@ -142,8 +142,8 @@
   --sa-gradient-growth: linear-gradient(135deg, var(--sa-blue-500) 0%, var(--sa-green-500) 100%);
   --sa-gradient-night: linear-gradient(135deg, var(--sa-navy-900) 0%, var(--sa-blue-500) 100%);
   --sa-gradient-night-teal: radial-gradient(120% 120% at 50% 40%, var(--sa-turquoise-500) 0%, var(--sa-navy-900) 60%);
-  /* Aurore : lueur Saref Blue en haut, Turquoise en bas, sur Nuit profonde.
-     Même lumière que l'écran de connexion. Le fond navy est compris dans la valeur. */
+  /* Aurore : lueur Saref Blue en haut, Turquoise en bas, sur bleu profond.
+     Même lumière que l'écran de connexion. Le fond bleu est compris dans la valeur. */
   --sa-aurora-blue: color-mix(in srgb, var(--sa-blue-500) 62%, transparent);
   --sa-aurora-blue-mid: color-mix(in srgb, var(--sa-blue-500) 30%, transparent);
   --sa-aurora-teal: color-mix(in srgb, var(--sa-turquoise-500) 26%, transparent);
@@ -153,12 +153,12 @@
   --sa-gradient-aurora:
     radial-gradient(var(--sa-aurora-blue-size) at 8% 0%, var(--sa-aurora-blue) 35%, var(--sa-aurora-blue-mid) 68%, transparent 100%),
     radial-gradient(var(--sa-aurora-teal-size) at 92% 105%, var(--sa-aurora-teal) 35%, var(--sa-aurora-teal-mid) 68%, transparent 100%),
-    var(--sa-navy-950);
+    var(--sa-blue-800);
   /* Version retournée : bleu à droite, pour deux aurores sur une même page. */
   --sa-gradient-aurora-flip:
     radial-gradient(var(--sa-aurora-blue-size) at 92% 0%, var(--sa-aurora-blue) 35%, var(--sa-aurora-blue-mid) 68%, transparent 100%),
     radial-gradient(var(--sa-aurora-teal-size) at 8% 105%, var(--sa-aurora-teal) 35%, var(--sa-aurora-teal-mid) 68%, transparent 100%),
-    var(--sa-navy-950);
+    var(--sa-blue-800);
   --sa-gradient-mist: linear-gradient(180deg, var(--sa-mist) 0%, var(--sa-blue-100) 100%);
 
   /* ---------------------------------------------------------------------------
@@ -287,13 +287,13 @@
 /* -----------------------------------------------------------------------------
    MODE APPLICATION — espaces connectés (admin, formateur, étudiant)
    Structure de la référence Coursewell, couleurs et polices de la charte :
-   fond gris, cartes blanches à filet fin (16 px), contrôles à 8 px, texte
-   14 px, données navy / gris / bleu.
+   fond blanc, cartes blanches à filet fin (16 px), contrôles à 8 px, texte
+   14 px, données bleu / turquoise / gris.
    Activation : class="sa-app" sur <body> (ou sur un conteneur).
    Sur mobile, les contrôles gardent 44 px de haut et les champs 16 px de texte.
    ----------------------------------------------------------------------------- */
 .sa-app {
-  --sa-bg: var(--sa-gray-100);
+  --sa-bg: var(--sa-white);
   /* « En attente / à traiter » : le rôle de l'orange de la référence, en bleu */
   --sa-warning: var(--sa-attention);
   --sa-warning-strong: var(--sa-attention-strong);
