@@ -349,7 +349,7 @@
   .sa-page-header__actions .sa-btn { flex: 1 1 auto; }
 }
 
-/* 3. DESKTOP (≥ 992 px) : menu en carte flottante blanche + contenu sur fond gris */
+/* 3. DESKTOP (≥ 992 px) : menu en carte flottante blanche + contenu sur fond blanc */
 @media (min-width: 992px) {
   .sa-shell {
     display: grid;
@@ -544,23 +544,27 @@
 }
 .sa-trend--down { border-color: var(--sa-attention-border); color: var(--sa-attention); }
 
-/* 4.4 Graphiques : barres grises, la valeur phare en navy, seconde série en
-   bleu pâle (phare : Saref Blue), légende à points, info-bulle blanche */
+/* 4.4 Graphiques : barres grises, la valeur phare en Saref Blue, seconde série
+   en turquoise, légende à points, info-bulle blanche */
 .sa-app .sa-chart { --sa-chart-fill: var(--sa-data-muted); gap: var(--sa-space-3); }
 .sa-app .sa-chart__bar--2,
 .sa-app .sa-chart__swatch--2 { fill: var(--sa-data-soft); background: var(--sa-data-soft); }
 .sa-app .sa-chart__swatch--1 { background: var(--sa-data-muted); }
 .sa-app .sa-chart__bar--1 { fill: var(--sa-chart-fill); }
 .sa-app .sa-chart__mark.is-max .sa-chart__bar--1 { fill: var(--sa-data-strong); }
-.sa-app .sa-chart__mark.is-max .sa-chart__bar--2 { fill: var(--sa-attention-strong); }
+.sa-app .sa-chart__mark.is-max .sa-chart__bar--2 { fill: var(--sa-turquoise-500); }
 .sa-app .sa-chart__mark.is-active .sa-chart__hit { fill: var(--sa-gray-50); }
 .sa-app .sa-chart__grid { stroke: var(--sa-gray-100); stroke-dasharray: 0; }
 .sa-app .sa-chart__base { stroke: var(--sa-gray-200); }
 .sa-app .sa-chart__hbar { background: var(--sa-data-strong); }
 .sa-app .sa-chart__track { border-radius: var(--sa-radius-pill); background: var(--sa-data-track); }
-/* Tons d'état : validé = navy, en attente = Saref Blue, refusé = gris moyen,
+/* Tons d'état : validé = vert, en attente = Saref Blue, refusé = gris moyen,
    sans décision = gris clair (la légende chiffrée porte le sens). */
-.sa-app .sa-chart__mark--success, .sa-app .sa-chart__hbar--success, .sa-app .sa-chart__seg--success { --sa-chart-fill: var(--sa-data-strong); }
+/* Segments sans ton d'état : Saref Blue par défaut (« En cours »), gris clair
+   seulement pour les tons neutral / danger. */
+.sa-app .sa-chart__seg { --sa-chart-fill: var(--sa-data-strong); }
+.sa-app .sa-chart__legend--rows .sa-chart__swatch:not([class*="--"]) { background: var(--sa-data-strong); }
+.sa-app .sa-chart__mark--success, .sa-app .sa-chart__hbar--success, .sa-app .sa-chart__seg--success { --sa-chart-fill: var(--sa-green-500); }
 .sa-app .sa-chart__mark--warning, .sa-app .sa-chart__hbar--warning, .sa-app .sa-chart__seg--warning { --sa-chart-fill: var(--sa-attention-strong); }
 .sa-app .sa-chart__mark--danger, .sa-app .sa-chart__hbar--danger, .sa-app .sa-chart__seg--danger { --sa-chart-fill: var(--sa-data-mid); }
 .sa-app .sa-chart__mark--neutral, .sa-app .sa-chart__hbar--neutral, .sa-app .sa-chart__seg--neutral { --sa-chart-fill: var(--sa-data-muted); }
